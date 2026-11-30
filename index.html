@@ -30,7 +30,16 @@ h3{font-size:17px;margin:0 0 8px}
 .store{display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap;font-size:15px}
 .store select{flex:1;min-width:140px}
 .setrow{display:flex;gap:10px 16px;flex-wrap:wrap;align-items:center}.setrow .store{margin-top:12px}.setrow .store:first-child{flex:1}
-.pupd{border:1.5px solid var(--line);border-radius:14px;padding:11px 13px;margin:12px 0 10px;background:light-dark(#f7f9fc,#161b22)}
+.pupd{border:1.5px solid var(--line);border-radius:14px;padding:11px 13px;margin:12px 0 10px;background:light-dark(#f7f9fc,#161b22);position:relative;overflow:hidden}
+.pupd::after{content:"";position:absolute;top:0;bottom:0;width:45%;background:linear-gradient(100deg,transparent,light-dark(rgba(255,255,255,.65),rgba(255,255,255,.14)),transparent);transform:translateX(-160%) skewX(-18deg);pointer-events:none;opacity:0}
+.pupd.shine::after{animation:pshine 1.15s ease-out .15s}
+@keyframes pshine{0%{transform:translateX(-160%) skewX(-18deg);opacity:1}100%{transform:translateX(260%) skewX(-18deg);opacity:1}}
+@keyframes glowdn{0%,100%{text-shadow:none}50%{text-shadow:0 0 9px rgba(31,138,76,.85)}}
+@keyframes glowup{0%,100%{text-shadow:none}50%{text-shadow:0 0 9px rgba(179,38,30,.85)}}
+.pupd.shine .pupd-chg b.dn{animation:glowdn 1.5s ease-in-out .3s 2}
+.pupd.shine .pupd-chg b.upp{animation:glowup 1.5s ease-in-out .3s 2}
+@keyframes confFall{0%{transform:translateY(-10vh) rotate(0);opacity:1}100%{transform:translateY(100vh) rotate(720deg);opacity:.9}}
+.conf{position:fixed;top:0;z-index:2147483600;width:10px;height:14px;border-radius:2px;pointer-events:none;will-change:transform}
 .pupd[hidden]{display:none!important}
 .pupd-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
 .pupd-top b{font-size:15px}
@@ -879,6 +888,18 @@ function pupdRender(){const el=document.getElementById('pupd');if(!el)return;
   if(list.length>MAX)rows.push('<div class="pupd-row sm"><span></span><span>ועוד '+(list.length-MAX)+' מוצרים</span></div>');
  }else{rows.push('<div class="pupd-row sm"><span class="pupd-k">שינויי מחיר אחרונים</span><span>אין שינויים ב'+esc(CHAIN)+'</span></div>');}
  document.getElementById('pupdBody').innerHTML=rows.join('');
+ if(list.length){el.classList.remove('shine');void el.offsetWidth;el.classList.add('shine')}else{el.classList.remove('shine')}
+}
+let CONF_T=0,WASDONE=false;
+function confetti(){
+ if(Date.now()-CONF_T<1500)return;CONF_T=Date.now();
+ const cols=['#46b05a','#e0b347','#d2574e','#3f9fd0','#e0813f','#9aa83e'];
+ for(let i=0;i<30;i++){const d=document.createElement('div');d.className='conf';
+  d.style.left=(5+Math.random()*90)+'vw';d.style.background=cols[i%cols.length];
+  const dur=1.1+Math.random()*0.9,delay=Math.random()*0.25;
+  d.style.animation=`confFall ${dur}s cubic-bezier(.3,.6,.5,1) ${delay}s forwards`;
+  if(i%2)d.style.borderRadius='50%';
+  document.body.appendChild(d);setTimeout(()=>d.remove(),(dur+delay)*1000+100)}
 }
 loadOff();setInterval(()=>{if(document.visibilityState==='visible')loadOff()},30*60*1000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')loadOff()});
 const resolve=(n,c)=>{const e=CP[CHAIN]&&CP[CHAIN][n];
@@ -1231,6 +1252,7 @@ function shopRender(){
  if(left.length&&left.every(x=>isOos(x)))h='<div class="sdone">📦 כל מה שנשאר לא היה במלאי<br><br><button type="button" class="add" id="shopFin" style="padding:0 22px;min-height:54px">לשמור את הקנייה</button></div>'+h;
  if(!left.length)h='<div class="sdone">🎉 סיימתם את הרשימה<br><br><button type="button" class="add" id="shopFin" style="padding:0 22px;min-height:54px">לשמור את הקנייה</button></div>';
  $('shopList').innerHTML=h;adders();
+ if(!left.length&&!WASDONE){WASDONE=true;try{confetti()}catch(e){}}else if(left.length)WASDONE=false;
 }
 let WL=null;
 async function wakeOn(){try{if('wakeLock' in navigator&&SHOP&&!document.hidden){WL=await navigator.wakeLock.request('screen');WL.addEventListener('release',()=>{WL=null})}}catch(e){}}
