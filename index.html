@@ -779,7 +779,7 @@ const guess=n=>{const w=' '+norm(n)+' ';const w2=norm(n);if(IDX[n]!=null)return 
  for(const k of ALL){const ks=norm(k).split(/\s+/);for(const a of ww)if(ks.includes(a))return IDX[k]}
  return AISLES.length-1};
 let last=null,tt;
-const toast=(m,undo)=>{$('tmsg').textContent=m;$('undo').style.display=undo?'':'none';last=undo||null;$('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('on'),4500)};
+const toast=(m,undo)=>{$('tmsg').textContent=(typeof LANG!=='undefined'&&LANG!=='he'&&typeof tr==='function')?tr(m):m;$('undo').style.display=undo?'':'none';last=undo||null;$('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('on'),4500)};
 const money=v=>'₪'+v.toLocaleString('he-IL',{minimumFractionDigits:2,maximumFractionDigits:2});
 const list=()=>Object.entries(ITEMS).map(([id,x])=>({id,...x}));
 function status(t){
@@ -939,15 +939,67 @@ const I18N={
  en:{name:'English',subtitle:'The family shopping list',buyAt:'Buy at:',budget:'Budget:',near:'📍 Open stores near me',video:'🎬 Video: how it works',catalog:'Catalog',list:'List',history:'History',add:'Add',search:'Search a product, or type one not in the catalog',pricesTitle:'💰 Store prices',langTitle:'Choose language'}
 };
 let LANG='he';try{LANG=localStorage.getItem('shop-lang')||'he'}catch(e){}if(!I18N[LANG])LANG='he';
+/* full-coverage dictionary (machine-assisted; product names excluded by design) */
+const TX={en:{},ru:{},ar:{}};
+(function(){
+const EN={
+'הכול בעגלה!':'All in the cart!','הכול בעגלה':'All in the cart','סיימתם את הרשימה':'You finished the list','כל מה שנשאר לא היה במלאי':'Everything left was out of stock','לשמור את הקנייה':'Save the shopping','נכנסתי לסופר':'I\'m at the store','יצאתי מהסופר':'I left the store','סריקה':'Scan','דחוף · לא לשכוח!':'Urgent · don\'t forget!','נוסף עכשיו':'Just added','לא היה במלאי · לבדוק פעם הבאה':'Out of stock · check next time','לא היה בפעם שעברה · לבדוק שוב':'Wasn\'t there last time · check again','אחר כך':'Later','מסודר לפי המסלול שלכם':'Sorted by your route','סיימתי קנייה':'Finished shopping','מחירי הסופרים':'Store prices','עודכן היום':'Updated today','עודכן אתמול':'Updated yesterday','שינויי מחיר אחרונים':'Latest price changes','הוזלו':'cheaper','התייקרו':'more expensive','הכי ירד':'Biggest drop','לחיצה — והמוצר ישר ברשימה':'Tap — and it\'s in the list','מחירים אמיתיים':'Real prices','סגירה':'Close','כמה הרשימה עולה בכל רשת':'What the list costs at each store','קנייה חכמה — פיצול בין רשתות':'Smart shopping — split between stores','סה״כ בפיצול':'Split total','הקטלוג':'Catalog','הרשימה':'List','היסטוריה':'History','הוסף':'Add','קונה ב:':'Buy at:','תקציב:':'Budget:','ללא':'None','בחירת שפה':'Choose language','שפה / Language':'Language','סלים מוכנים:':'Ready baskets:','קונים בדרך כלל:':'Usually bought:','איך משתמשים':'How to use','הסמל שלי':'My icon','הביאו חברים':'Invite friends','יציאה מהרשימה במכשיר הזה':'Leave the list on this device','הערה':'Note','מחק':'Delete','שמור':'Save','דילוג':'Skip','הבא':'Next','הוסיפו מחיר ליד הפריטים כדי לראות סה״כ והשוואה בין רשתות.':'Add prices next to items to see a total and compare stores.','הוסיפו מוצרים לרשימה, ותראו כאן כמה הרשימה שלכם עולה בכל רשת לפי המחירים של היום.':'Add items to the list and see here what it costs at each store by today\'s prices.','עוד אין קניות שמורות. בסוף הקנייה לחצו ברשימה על ״סיימתי קנייה ✓״, והיא תישמר כאן עם התאריך והסכום.':'No saved shopping yet. When done, tap "Finished shopping ✓" and it will be saved here with the date and total.','מחיר ליחידה':'Unit price','מוצר קבוע: להוסיף לבד לכל רשימה חדשה':'Staple: add automatically to every new list','לסמן כדחוף · לא לשכוח!':'Mark urgent · don\'t forget!','דחוף ✓ · לחצו לביטול':'Urgent ✓ · tap to cancel','המחלקה מזוהה לבד':'Department detected automatically','זוהתה אוטומטית':'auto-detected','שם המוצר':'Product name','מחלקה':'Department','מוצר חדש לקטלוג':'New product for the catalog','להוסיף גם לרשימה עכשיו':'Also add to the list now','רשימה משפחתית · מתעדכנת בזמן אמת':'Family list · updates in real time','אין חיבור לשרת':'No server connection','נשמר':'saved'
+};
+const RU={
+'הכול בעגלה!':'Всё в корзине!','סיימתם את הרשימה':'Вы завершили список','לשמור את הקנייה':'Сохранить покупку','נכנסתי לסופר':'Я в магазине','יצאתי מהסופר':'Я вышел из магазина','סריקה':'Скан','נוסף עכשיו':'Только что','אחר כך':'Позже','מחירי הסופרים':'Цены магазинов','עודכן היום':'Обновлено сегодня','עודכן אתמול':'Обновлено вчера','שינויי מחיר אחרונים':'Последние изменения цен','הוזלו':'подешевели','התייקרו':'подорожали','הכי ירד':'Больше всего снизилась','לחיצה — והמוצר ישר ברשימה':'Нажмите — и товар в списке','מחירים אמיתיים':'Реальные цены','סגירה':'Закрыть','כמה הרשימה עולה בכל רשת':'Сколько стоит список в каждом магазине','קנייה חכמה — פיצול בין רשתות':'Умная покупка — разделение по магазинам','סה״כ בפיצול':'Итого при разделении','הקטלוג':'Каталог','הרשימה':'Список','היסטוריה':'История','הוסף':'Добавить','קונה ב:':'Магазин:','תקציב:':'Бюджет:','ללא':'Нет','בחירת שפה':'Выбор языка','סלים מוכנים:':'Готовые наборы:','קונים בדרך כלל:':'Обычно покупают:','איך משתמשים':'Как пользоваться','הסמל שלי':'Мой значок','הביאו חברים':'Пригласить друзей','הערה':'Заметка','מחק':'Удалить','שמור':'Сохранить','דילוג':'Пропустить','הבא':'Далее','המחלקה מזוהה לבד':'Отдел определяется автоматически','שם המוצר':'Название товара','מחלקה':'Отдел','רשימה משפחתית · מתעדכנת בזמן אמת':'Семейный список · обновляется в реальном времени','אין חיבור לשרת':'Нет связи с сервером'
+};
+const AR={
+'הכול בעגלה!':'كل شيء في العربة!','סיימתם את הרשימה':'أنهيت القائمة','לשמור את הקנייה':'حفظ التسوّق','נכנסתי לסופר':'أنا في المتجر','יצאתי מהסופר':'غادرت المتجر','סריקה':'مسح','נוסף עכשיו':'أُضيف الآن','אחר כך':'لاحقًا','מחירי הסופרים':'أسعار المتاجر','עודכן היום':'تم التحديث اليوم','עודכן אתמול':'تم التحديث أمس','שינויי מחיר אחרונים':'آخر تغييرات الأسعار','הוזלו':'انخفضت','התייקרו':'ارتفعت','הכי ירד':'الأكثر انخفاضًا','לחיצה — והמוצר ישר ברשימה':'انقر — ويُضاف إلى القائمة','מחירים אמיתיים':'أسعار حقيقية','סגירה':'إغلاق','כמה הרשימה עולה בכל רשת':'كم تكلّف القائمة في كل متجر','קנייה חכמה — פיצול בין רשתות':'تسوّق ذكي — التوزيع بين المتاجر','סה״כ בפיצול':'الإجمالي عند التوزيع','הקטלוג':'الكتالوج','הרשימה':'القائمة','היסטוריה':'السجل','הוסף':'إضافة','קונה ב:':'الشراء من:','תקציב:':'الميزانية:','ללא':'بدون','בחירת שפה':'اختيار اللغة','סלים מוכנים:':'سلال جاهزة:','קונים בדרך כלל:':'يُشترى عادةً:','איך משתמשים':'طريقة الاستخدام','הסמל שלי':'رمزي','הביאו חברים':'دعوة الأصدقاء','הערה':'ملاحظة','מחק':'حذف','שמור':'حفظ','דילוג':'تخطٍّ','הבא':'التالي','המחלקה מזוהה לבד':'يتم تحديد القسم تلقائيًا','שם המוצר':'اسم المنتج','מחלקה':'القسم','רשימה משפחתית · מתעדכנת בזמן אמת':'قائمة عائلية · تُحدَّث فوريًا','אין חיבור לשרת':'لا اتصال بالخادم'
+};
+TX.en=EN;TX.ru=RU;TX.ar=AR;
+Object.assign(TX.en,{'הפעלת התראות כשמוסיפים מוצר':'Enable alerts when a product is added','נגמר לי':'Running out','מתכונים':'Recipes','מבצעים':'Deals','לרשימה':'To the list','חדש':'New','אין שינויים':'No changes','דחוף':'Urgent','כל אחד מוסיף מה שחסר':'Everyone adds what\'s missing','מתעדכנת אצל כולם בזמן אמת':'updates for everyone in real time','סומן כנקנה':'Marked as bought','הערה למוצר':'Note for the product','סמן':'Mark','פחות':'Less','יותר':'More','בחינם':'Free','בלי הורדה':'No download'});
+Object.assign(TX.ru,{'הפעלת התראות כשמוסיפים מוצר':'Включить уведомления о добавлении','נגמר לי':'Заканчивается','מתכונים':'Рецепты','מבצעים':'Акции','לרשימה':'К списку','חדש':'Новое','אין שינויים':'Без изменений','דחוף':'Срочно','בחינם':'Бесплатно','בלי הורדה':'Без установки'});
+Object.assign(TX.ar,{'הפעלת התראות כשמוסיפים מוצר':'تفعيل التنبيهات عند إضافة منتج','נגמר לי':'على وشك النفاد','מתכונים':'وصفات','מבצעים':'عروض','לרשימה':'إلى القائمة','חדש':'جديد','אין שינויים':'لا تغييرات','דחוף':'عاجل','בחינם':'مجانًا','בלי הורדה':'بدون تنزيل'});
+})();
+const TXPAT=[
+ [/^נשארו (\d+) מוצרים$/,(m,d)=>d==TX.en?`${m[1]} items left`:d==TX.ru?`Осталось ${m[1]}`:`بقي ${m[1]} منتجًا`],
+ [/^בערך (.+) לשאר$/,(m,d)=>d==TX.en?`about ${m[1]} left`:d==TX.ru?`около ${m[1]}`:`نحو ${m[1]}`],
+ [/^מציג מחירים של (.+)$/,(m,d)=>d==TX.en?`Showing prices for ${m[1]}`:d==TX.ru?`Цены: ${m[1]}`:`عرض أسعار ${m[1]}`],
+ [/^נוסף: (.+)$/,(m,d)=>d==TX.en?`Added: ${m[1]}`:d==TX.ru?`Добавлено: ${m[1]}`:`أُضيف: ${m[1]}`],
+ [/^״(.+)״ נמחק$/,(m,d)=>d==TX.en?`"${m[1]}" deleted`:d==TX.ru?`«${m[1]}» удалён`:`تم حذف «${m[1]}»`],
+ [/^(\d+)\/(\d+)$/,m=>null],
+ [/^(\d+) מתוך (\d+) בעגלה$/,(m,d)=>d==TX.en?`${m[1]} of ${m[2]} in cart`:d==TX.ru?`${m[1]} из ${m[2]} в корзине`:`${m[1]} من ${m[2]} في العربة`],
+ [/^מחירים אמיתיים ב(.+)$/,(m,d)=>d==TX.en?`Real prices at ${m[1]}`:d==TX.ru?`Реальные цены: ${m[1]}`:`أسعار حقيقية في ${m[1]}`],
+ [/^▼ (\d+) הוזלו$/,(m,d)=>d==TX.en?`▼ ${m[1]} cheaper`:d==TX.ru?`▼ ${m[1]} дешевле`:`▼ ${m[1]} أرخص`],
+ [/^▲ (\d+) התייקרו$/,(m,d)=>d==TX.en?`▲ ${m[1]} dearer`:d==TX.ru?`▲ ${m[1]} дороже`:`▲ ${m[1]} أغلى`],
+ [/^אין שינויי מחיר ב(.+)$/,(m,d)=>d==TX.en?`No price changes at ${m[1]}`:d==TX.ru?`Нет изменений цен: ${m[1]}`:`لا تغييرات أسعار في ${m[1]}`],
+ [/^עודכן לפני (\d+) ימים$/,(m,d)=>d==TX.en?`Updated ${m[1]} days ago`:d==TX.ru?`Обновлено ${m[1]} дн. назад`:`تم التحديث قبل ${m[1]} أيام`],
+ [/^נשארו (\d+) מוצרים ·/,(m,d)=>null]
+];
 function applyI18n(){const d=I18N[LANG]||I18N.he;document.querySelectorAll('[data-i18n]').forEach(e=>{const t=d[e.dataset.i18n];if(t!=null)e.textContent=t});document.querySelectorAll('[data-i18n-ph]').forEach(e=>{const t=d[e.dataset.i18nPh];if(t!=null)e.placeholder=t})}
-function setLang(l){if(!I18N[l])l='he';LANG=l;try{localStorage.setItem('shop-lang',l)}catch(e){}document.documentElement.lang=l;document.documentElement.dir=(l==='he'||l==='ar')?'rtl':'ltr';applyI18n()}
+/* full DOM translation layer: translates any Hebrew string present in TX (product names, not in TX, stay Hebrew) */
+function tr(v){
+ if(LANG==='he'||!v)return v;const d=TX[LANG];if(!d)return v;
+ const key=v.trim();if(!key)return v;
+ if(d[key]!=null)return v.replace(key,d[key]);
+ for(const[re,fn]of TXPAT){const m=key.match(re);if(m){const r=fn(m,d);if(r!=null)return v.replace(key,r)}}
+ return v;
+}
+let TRANSLATING=false;
+function translateDOM(root){
+ if(LANG==='he'||TRANSLATING)return;TRANSLATING=true;
+ try{root=root||document.body;
+  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>/[֐-׿]/.test(n.nodeValue||'')?1:2});
+  const ns=[];let nd;while(nd=w.nextNode())ns.push(nd);
+  ns.forEach(n=>{const t=tr(n.nodeValue);if(t!==n.nodeValue)n.nodeValue=t});
+  root.querySelectorAll('[placeholder],[aria-label],[title]').forEach(e=>{['placeholder','aria-label','title'].forEach(a=>{const v=e.getAttribute(a);if(v&&/[֐-׿]/.test(v)){const t=tr(v);if(t!==v)e.setAttribute(a,t)}})});
+ }catch(e){}TRANSLATING=false;
+}
+function setLang(l){if(!I18N[l])l='he';const was=LANG;LANG=l;try{localStorage.setItem('shop-lang',l)}catch(e){}document.documentElement.lang=l;document.documentElement.dir=(l==='he'||l==='ar')?'rtl':'ltr';applyI18n();if(l==='he'&&was!=='he'){location.reload();return}translateDOM(document.body)}
 window.openLang=()=>{let el=document.getElementById('langsheet');if(!el){el=document.createElement('div');el.id='langsheet';el.className='sheet';document.body.appendChild(el)}
  el.innerHTML=`<div class="sheetin" role="dialog" aria-modal="true" aria-label="${(I18N[LANG]||I18N.he).langTitle}" style="text-align:center"><div style="font-size:48px">🌐</div><h3 style="margin:4px 0 12px">${(I18N[LANG]||I18N.he).langTitle}</h3>`+
   Object.keys(I18N).map(l=>`<button type="button" data-lang="${l}" class="${l===LANG?'add':'ghost'}" style="display:block;width:100%;margin:6px 0;min-height:50px;font-size:17px">${I18N[l].name}${l===LANG?' ✓':''}</button>`).join('')+
   `<button type="button" class="ghost" id="langX" style="width:100%;margin-top:8px">✕</button></div>`;
  el.hidden=false;el.onclick=e=>{if(e.target===el||e.target.id==='langX'){el.hidden=true;return}const b=e.target.closest('[data-lang]');if(b){setLang(b.dataset.lang);el.hidden=true;toast(I18N[LANG].name)}}};
 document.getElementById('langBtn')&&document.getElementById('langBtn').addEventListener('click',()=>openLang());
-setLang(LANG);
+let trT=0;const trObs=new MutationObserver(()=>{if(LANG==='he'||TRANSLATING)return;clearTimeout(trT);trT=setTimeout(()=>translateDOM(document.body),60)});
+try{trObs.observe(document.body,{childList:true,subtree:true,characterData:true})}catch(e){}
+setLang(LANG);if(LANG!=='he')setTimeout(()=>translateDOM(document.body),200);
 const resolve=(n,c)=>{const e=CP[CHAIN]&&CP[CHAIN][n];
  if(e&&e.s>0&&e.u>=Date.now())return[e.s,'sale'];
  if(e&&e.p>0)return[e.p,'memo'];
@@ -1198,6 +1250,7 @@ function render(){try{quickBtn()}catch(e){}try{if(navigator.clearAppBadge)naviga
   +(fr.length?'<b style="margin-top:6px">קונים בדרך כלל:</b>'+fr.map(([n])=>`<button class="chip" type="button" data-n="${esc(n)}">+ ${esc(n)}</button>`).join(''):'');
  if($('chain').value!==CHAIN)$('chain').value=CHAIN;
  totals();grid();shopRender();presBanner();try{pupdRender()}catch(e){}
+ if(LANG!=='he')try{translateDOM($('list'));translateDOM($('grid'));translateDOM(document.getElementById('pupd'))}catch(e){}
 }
 function promoOf(n,ch){const o=offChain(ch);const m=o&&o.items&&o.items[n];return m&&m.s?m.s:null}
 function pdate(e){const p=String(e).split('-');return p.length===3?(+p[2])+'/'+(+p[1]):e}
@@ -1312,6 +1365,7 @@ function shopRender(){
  if(left.length&&left.every(x=>isOos(x)))h='<div class="sdone">📦 כל מה שנשאר לא היה במלאי<br><br><button type="button" class="add" id="shopFin" style="padding:0 22px;min-height:54px">לשמור את הקנייה</button></div>'+h;
  if(!left.length)h='<div class="sdone">🎉 סיימתם את הרשימה<br><br><button type="button" class="add" id="shopFin" style="padding:0 22px;min-height:54px">לשמור את הקנייה</button></div>';
  $('shopList').innerHTML=h;adders();
+ if(LANG!=='he')try{translateDOM($('shop'))}catch(e){}
  if(!left.length&&!WASDONE){WASDONE=true;try{confetti()}catch(e){}}else if(left.length)WASDONE=false;
 }
 let WL=null;
