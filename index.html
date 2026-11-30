@@ -15,7 +15,7 @@
 :root{color-scheme:light dark;
 --bg:light-dark(#f3efe6,#14171a);--paper:light-dark(#fffdf8,#1e2226);
 --ink:light-dark(#1d2327,#eef0ee);--mute:light-dark(#646b70,#9aa3a8);
---line:light-dark(#e6dfd1,#2d3338);--acc:#d93a28;--acc2:light-dark(#fde6e2,#3a1f1c);--ok:light-dark(#2f7d4f,#6fcf97)}
+--line:light-dark(#e6dfd1,#2d3338);--acc:#d93a28;--acc2:light-dark(#fde6e2,#3a1f1c);--ok:light-dark(#2f7d4f,#6fcf97);--shadow:0 6px 20px -10px light-dark(rgba(30,25,15,.28),rgba(0,0,0,.5));--shadow-sm:0 2px 8px -4px light-dark(rgba(30,25,15,.22),rgba(0,0,0,.45))}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,Arial,sans-serif;overflow-x:clip}
@@ -31,7 +31,7 @@ h3{font-size:17px;margin:0 0 8px;font-weight:700}
 .store{display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap;font-size:15px}
 .store select{flex:1;min-width:140px}
 .setrow{display:flex;gap:10px 16px;flex-wrap:wrap;align-items:center}.setrow .store{margin-top:12px}.setrow .store:first-child{flex:1}
-.pupd{border:1.5px solid var(--line);border-radius:14px;padding:11px 13px;margin:12px 0 10px;background:light-dark(#f7f9fc,#161b22);position:relative;overflow:hidden}
+.pupd{border:1px solid var(--line);border-radius:16px;padding:13px 15px;margin:16px 0 14px;background:light-dark(#f7f9fc,#161b22);position:relative;overflow:hidden;box-shadow:var(--shadow)}
 .pupd::after{content:"";position:absolute;top:0;bottom:0;width:45%;background:linear-gradient(100deg,transparent,light-dark(rgba(255,255,255,.65),rgba(255,255,255,.14)),transparent);transform:translateX(-160%) skewX(-18deg);pointer-events:none;opacity:0}
 .pupd.shine::after{animation:pshine 1.15s ease-out .15s}
 @keyframes pshine{0%{transform:translateX(-160%) skewX(-18deg);opacity:1}100%{transform:translateX(260%) skewX(-18deg);opacity:1}}
@@ -58,6 +58,9 @@ h3{font-size:17px;margin:0 0 8px;font-weight:700}
 .pupd[hidden]{display:none!important}
 .pupd-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
 .pupd-top b{font-size:15px}
+.bic{flex:none;vertical-align:-3px}
+.pupd-t{display:inline-flex;align-items:center;gap:7px}
+#nearGo .bic,#vidGo .bic{color:var(--acc)}
 .pupd-fresh{font-size:13px;color:var(--mute);display:flex;align-items:center;gap:6px;white-space:nowrap}
 .pupd-fresh .fdot{width:8px;height:8px;border-radius:50%;background:var(--ok);flex:none}
 .pupd-fresh .fdot.amber{background:#c9a227}
@@ -143,7 +146,7 @@ button.urgb{opacity:.45}button.urgb.on{opacity:1;color:#d8452e}
 .shop .hfresh{color:light-dark(#8a6500,#f2c94c);font-weight:700}
 @media(prefers-reduced-motion:reduce){.pres .dot,.shopnew.flash{animation:none}}
 .shop h2{font-size:15px;color:var(--mute);font-weight:500;margin:20px max(5vw,16px) 6px}
-.srow{display:flex;align-items:center;gap:14px;width:calc(100% - 2*max(5vw,16px));margin:0 max(5vw,16px) 8px;background:var(--paper);border:0;border-radius:14px;padding:14px 16px;min-height:72px;text-align:start;color:var(--ink);font-size:21px;box-shadow:0 1px 0 var(--line);transition:opacity .25s,transform .25s}
+.srow{display:flex;align-items:center;gap:14px;width:calc(100% - 2*max(5vw,16px));margin:0 max(5vw,16px) 10px;background:var(--paper);border:0;border-radius:16px;padding:14px 16px;min-height:72px;text-align:start;color:var(--ink);font-size:21px;box-shadow:var(--shadow-sm);transition:opacity .25s,transform .25s,box-shadow .2s}
 .srow .box{width:38px;height:38px;border:3px solid var(--mute);border-radius:11px;flex:none;position:relative;transition:background .15s,border-color .15s}
 .srow:active{transform:scale(.99)}
 .srow:active .box{background:var(--ok);border-color:var(--ok)}
@@ -195,7 +198,10 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .tab{flex:none;border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:20px;padding:0 14px;min-height:40px;font-size:15px;display:flex;align-items:center;gap:6px;white-space:nowrap}
 .tab[aria-selected=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;margin-top:12px;max-height:min(62vh,560px);overflow-y:auto;padding:2px}
-.tile{--tilebg:light-dark(#fff,#24292e);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation;position:relative;border:1px solid var(--line);background:light-dark(#fff,#24292e);color:var(--ink);border-radius:14px;padding:12px 6px 10px;display:flex;flex-direction:column;align-items:center;gap:4px;min-height:118px;text-align:center;transition:transform .12s,border-color .12s}
+.tile{--tilebg:light-dark(#fff,#24292e);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation;position:relative;border:1px solid var(--line);background:light-dark(#fff,#24292e);color:var(--ink);border-radius:14px;padding:12px 6px 10px;display:flex;flex-direction:column;align-items:center;gap:4px;min-height:118px;text-align:center;transition:transform .12s,border-color .12s,box-shadow .12s;box-shadow:var(--shadow-sm)}
+#nearGo,#vidGo{box-shadow:var(--shadow-sm)}
+.sheetin,.onb-in{box-shadow:0 -10px 44px -12px light-dark(rgba(30,25,15,.35),rgba(0,0,0,.6))}
+.setrow{margin-top:4px}.setrow .store{margin-top:16px}
 .tile:hover{border-color:var(--acc)}
 .tile:active{transform:scale(.95)}
 .tile::before{content:"";position:absolute;top:0;inset-inline:0;height:3px;border-radius:14px 14px 0 0;background:var(--ac,transparent);opacity:.9}
@@ -521,7 +527,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="gShine" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".35" stop-color="#fff" stop-opacity=".05"/><stop offset=".7" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".16"/></linearGradient><radialGradient id="gRound" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".25"/><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".28"/></radialGradient></defs></svg>
 <div class="wrap">
   <div class="pad">
-    <header><h1>תביא גם <small class="h1s" data-i18n="subtitle">רשימת הקניות של המשפחה</small></h1><button id="langBtn" type="button" aria-label="שפה / Language" style="margin-inline-start:auto;background:transparent;border:1.5px solid var(--line);border-radius:12px;min-height:40px;padding:0 12px;font-size:18px;color:inherit;cursor:pointer">🌐</button><span class="count" id="count"></span></header>
+    <header><h1>תביא גם <small class="h1s" data-i18n="subtitle">רשימת הקניות של המשפחה</small></h1><button id="langBtn" type="button" aria-label="שפה / Language" style="margin-inline-start:auto;background:transparent;border:1.5px solid var(--line);border-radius:12px;min-height:40px;padding:0 12px;font-size:18px;color:inherit;cursor:pointer;display:grid;place-items:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 2.5 15 0 18M12 3c-2.5 2.5-2.5 15 0 18"/></svg></button><span class="count" id="count"></span></header>
     <p class="sync" id="sync" role="status"></p>
     <div class="setrow">
       <label class="store"><span data-i18n="buyAt">קונה ב:</span>
@@ -532,11 +538,11 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       </label>
     </div>
     <div class="pupd" id="pupd" hidden>
-      <div class="pupd-top"><b data-i18n="pricesTitle">💰 מחירי הסופרים</b><span class="pupd-fresh" id="pupdFresh"></span></div>
+      <div class="pupd-top"><b class="pupd-t"><svg class="bic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0l-7.2-7.2a2 2 0 0 1-.6-1.4V5a2 2 0 0 1 2-2h6.9a2 2 0 0 1 1.4.6l7.5 7.5a2 2 0 0 1 0 2.8Z"/><circle cx="7.5" cy="7.5" r="1.5" fill="currentColor" stroke="none"/></svg><span data-i18n="pricesTitle">מחירי הסופרים</span></b><span class="pupd-fresh" id="pupdFresh"></span></div>
       <div id="pupdBody"></div>
     </div>
-    <button type="button" id="nearGo" style="display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:2px 0 10px;min-height:44px;border:1.5px solid var(--line);border-radius:14px;background:transparent;color:inherit;font:600 15px system-ui;cursor:pointer" data-i18n="near">📍 סופרים פתוחים קרוב אליי</button>
-    <button type="button" id="vidGo" onclick="window.openGuide&&openGuide()" style="display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:-4px 0 10px;min-height:44px;border:1.5px solid var(--line);border-radius:14px;background:transparent;color:inherit;font:600 15px system-ui;cursor:pointer" data-i18n="video">🎬 סרטון: איך משתמשים</button>
+    <button type="button" id="nearGo" style="display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:2px 0 10px;min-height:44px;border:1.5px solid var(--line);border-radius:14px;background:transparent;color:inherit;font:600 15px Rubik,system-ui;cursor:pointer"><svg class="bic" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 21s7-6 7-11a7 7 0 1 0-14 0c0 5 7 11 7 11Z"/><circle cx="12" cy="10" r="2.5"/></svg><span data-i18n="near">סופרים פתוחים קרוב אליי</span></button>
+    <button type="button" id="vidGo" onclick="window.openGuide&&openGuide()" style="display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:-4px 0 10px;min-height:44px;border:1.5px solid var(--line);border-radius:14px;background:transparent;color:inherit;font:600 15px Rubik,system-ui;cursor:pointer"><svg class="bic" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9l5 3-5 3V9Z" fill="currentColor" stroke="none"/></svg><span data-i18n="video">סרטון: איך משתמשים</span></button>
     <div class="bar"><i id="prog"></i></div>
     <div class="pres" id="pres" hidden role="status"><span class="pav" id="presAv" aria-hidden="true"><span class="dot"></span></span><div><b></b><span></span></div></div>
     <div class="views" role="tablist">
@@ -938,10 +944,10 @@ loadOff();setInterval(()=>{if(document.visibilityState==='visible')loadOff()},30
 offlineBar();setTimeout(flushPending,3500);
 /* ---------- language (phase 1: core UI) ---------- */
 const I18N={
- he:{name:'עברית',subtitle:'רשימת הקניות של המשפחה',buyAt:'קונה ב:',budget:'תקציב:',near:'📍 סופרים פתוחים קרוב אליי',video:'🎬 סרטון: איך משתמשים',catalog:'קטלוג',list:'הרשימה',history:'היסטוריה',add:'הוסף',search:'חיפוש מוצר, או הקלדת מוצר שלא בקטלוג',pricesTitle:'💰 מחירי הסופרים',langTitle:'בחירת שפה'},
- ar:{name:'العربية',subtitle:'قائمة تسوّق العائلة',buyAt:'الشراء من:',budget:'الميزانية:',near:'📍 متاجر مفتوحة بالقرب مني',video:'🎬 فيديو: طريقة الاستخدام',catalog:'الكتالوج',list:'القائمة',history:'السجل',add:'إضافة',search:'ابحث عن منتج أو اكتب منتجًا غير موجود',pricesTitle:'💰 أسعار المتاجر',langTitle:'اختيار اللغة'},
- ru:{name:'Русский',subtitle:'Семейный список покупок',buyAt:'Магазин:',budget:'Бюджет:',near:'📍 Открытые магазины рядом',video:'🎬 Видео: как пользоваться',catalog:'Каталог',list:'Список',history:'История',add:'Добавить',search:'Найдите товар или введите новый',pricesTitle:'💰 Цены магазинов',langTitle:'Выбор языка'},
- en:{name:'English',subtitle:'The family shopping list',buyAt:'Buy at:',budget:'Budget:',near:'📍 Open stores near me',video:'🎬 Video: how it works',catalog:'Catalog',list:'List',history:'History',add:'Add',search:'Search a product, or type one not in the catalog',pricesTitle:'💰 Store prices',langTitle:'Choose language'}
+ he:{name:'עברית',subtitle:'רשימת הקניות של המשפחה',buyAt:'קונה ב:',budget:'תקציב:',near:'סופרים פתוחים קרוב אליי',video:'סרטון: איך משתמשים',catalog:'קטלוג',list:'הרשימה',history:'היסטוריה',add:'הוסף',search:'חיפוש מוצר, או הקלדת מוצר שלא בקטלוג',pricesTitle:'מחירי הסופרים',langTitle:'בחירת שפה'},
+ ar:{name:'العربية',subtitle:'قائمة تسوّق العائلة',buyAt:'الشراء من:',budget:'الميزانية:',near:'متاجر مفتوحة بالقرب مني',video:'فيديو: طريقة الاستخدام',catalog:'الكتالوج',list:'القائمة',history:'السجل',add:'إضافة',search:'ابحث عن منتج أو اكتب منتجًا غير موجود',pricesTitle:'أسعار المتاجر',langTitle:'اختيار اللغة'},
+ ru:{name:'Русский',subtitle:'Семейный список покупок',buyAt:'Магазин:',budget:'Бюджет:',near:'Открытые магазины рядом',video:'Видео: как пользоваться',catalog:'Каталог',list:'Список',history:'История',add:'Добавить',search:'Найдите товар или введите новый',pricesTitle:'Цены магазинов',langTitle:'Выбор языка'},
+ en:{name:'English',subtitle:'The family shopping list',buyAt:'Buy at:',budget:'Budget:',near:'Open stores near me',video:'Video: how it works',catalog:'Catalog',list:'List',history:'History',add:'Add',search:'Search a product, or type one not in the catalog',pricesTitle:'Store prices',langTitle:'Choose language'}
 };
 let LANG='he';try{LANG=localStorage.getItem('shop-lang')||'he'}catch(e){}if(!I18N[LANG])LANG='he';
 /* full-coverage dictionary (machine-assisted; product names excluded by design) */
@@ -1775,9 +1781,12 @@ render();status('מתחבר לרשימה המשותפת…');
 .onb{position:fixed;inset:0;z-index:28;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center}
 .onb[hidden]{display:none}
 .onb-in{background:var(--paper);color:var(--ink);width:min(520px,100%);border-radius:22px 22px 0 0;padding:26px 22px calc(20px + env(safe-area-inset-bottom));text-align:center}
-.onb-ic{font-size:64px;line-height:1;margin-bottom:10px}
+.onb-ic{font-size:54px;line-height:1;width:104px;height:104px;margin:4px auto 16px;display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle at 50% 35%,var(--acc2),light-dark(#f4ede0,#20262b));box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.4)}
 .onb-in h2{margin:0 0 10px;font-size:23px}
-.onb-in ul{text-align:right;margin:0 auto 6px;padding:0 18px 0 0;line-height:1.7;font-size:16px;max-width:420px}
+.onb-in ul{text-align:start;margin:0 auto 6px;padding:0 18px 0 0;line-height:1.75;font-size:16px;max-width:420px;list-style:none}
+.onb-in ul li{position:relative;padding-inline-start:26px;margin-bottom:9px}
+.onb-in ul li::before{content:"✓";position:absolute;inset-inline-start:0;top:0;color:var(--ok);font-weight:900}
+.onb-dots i{transition:width .25s,background .25s}
 .onb-dots{display:flex;gap:7px;justify-content:center;margin:16px 0}
 .onb-dots i{width:9px;height:9px;border-radius:50%;background:var(--line)}
 .onb-dots i.on{background:var(--acc,#d8452e);width:22px;border-radius:5px}
