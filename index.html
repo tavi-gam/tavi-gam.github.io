@@ -40,6 +40,20 @@ h3{font-size:17px;margin:0 0 8px}
 .pupd.shine .pupd-chg b.upp{animation:glowup 1.5s ease-in-out .3s 2}
 @keyframes confFall{0%{transform:translateY(-10vh) rotate(0);opacity:1}100%{transform:translateY(100vh) rotate(720deg);opacity:.9}}
 .conf{position:fixed;top:0;z-index:2147483600;width:10px;height:14px;border-radius:2px;pointer-events:none;will-change:transform}
+.flyer{position:fixed;z-index:2147483600;font-size:36px;line-height:1;pointer-events:none;will-change:transform,opacity;transition:transform .5s cubic-bezier(.3,.7,.3,1),opacity .5s;filter:drop-shadow(0 4px 6px rgba(0,0,0,.25))}
+@keyframes badgeBump{0%{transform:scale(1)}35%{transform:scale(1.6)}100%{transform:scale(1)}}
+#vCount.bump{animation:badgeBump .45s cubic-bezier(.3,1.4,.5,1)}
+.items li.jd{position:relative}
+.items li.jd::after{content:"";position:absolute;inset:0;border-radius:inherit;background:light-dark(#dcefe3,#1f3a2a);opacity:0;animation:jdflash .5s ease-out forwards;pointer-events:none;z-index:0}
+@keyframes jdflash{0%{opacity:.8}100%{opacity:0}}
+.items li.jd .tick span{animation:tickpop .4s cubic-bezier(.3,1.5,.5,1)}
+@keyframes tickpop{0%{transform:scale(.6)}60%{transform:scale(1.28)}100%{transform:scale(1)}}
+.pres .pav{position:relative;width:34px;height:34px;flex:none;display:grid;place-items:center;border-radius:50%;background:var(--acc2)}
+.pres .pav .pavemo{font-size:20px;line-height:1}
+.pres .pav .dot{position:absolute;bottom:-1px;inset-inline-end:-1px;width:12px;height:12px;border:2px solid light-dark(#e6f4ea,#173324)}
+.pres .pav::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:2px solid var(--ok);opacity:.6;animation:pavring 1.8s ease-out infinite;pointer-events:none}
+@keyframes pavring{0%{transform:scale(.82);opacity:.6}100%{transform:scale(1.4);opacity:0}}
+@media(prefers-reduced-motion:reduce){.flyer,.items li.jd,.pres .pav::after,#vCount.bump{animation:none!important;transition:none!important}}
 .pupd[hidden]{display:none!important}
 .pupd-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
 .pupd-top b{font-size:15px}
@@ -519,7 +533,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     <button type="button" id="nearGo" style="display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:2px 0 10px;min-height:44px;border:1.5px solid var(--line);border-radius:14px;background:transparent;color:inherit;font:600 15px system-ui;cursor:pointer">📍 סופרים פתוחים קרוב אליי</button>
     <button type="button" id="vidGo" onclick="window.openGuide&&openGuide()" style="display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:-4px 0 10px;min-height:44px;border:1.5px solid var(--line);border-radius:14px;background:transparent;color:inherit;font:600 15px system-ui;cursor:pointer">🎬 סרטון: איך משתמשים</button>
     <div class="bar"><i id="prog"></i></div>
-    <div class="pres" id="pres" hidden role="status"><span class="dot"></span><div><b></b><span></span></div></div>
+    <div class="pres" id="pres" hidden role="status"><span class="pav" id="presAv" aria-hidden="true"><span class="dot"></span></span><div><b></b><span></span></div></div>
     <div class="views" role="tablist">
       <button type="button" role="tab" id="vCat" aria-selected="true">קטלוג</button>
       <button type="button" role="tab" id="vList" aria-selected="false">הרשימה <span id="vCount"></span></button>
@@ -890,7 +904,7 @@ function pupdRender(){const el=document.getElementById('pupd');if(!el)return;
  document.getElementById('pupdBody').innerHTML=rows.join('');
  if(list.length){el.classList.remove('shine');void el.offsetWidth;el.classList.add('shine')}else{el.classList.remove('shine')}
 }
-let CONF_T=0,WASDONE=false;
+let CONF_T=0,WASDONE=false,JUSTDONE=null;
 function confetti(){
  if(Date.now()-CONF_T<1500)return;CONF_T=Date.now();
  const cols=['#46b05a','#e0b347','#d2574e','#3f9fd0','#e0813f','#9aa83e'];
@@ -1084,8 +1098,21 @@ $('rsheet').addEventListener('click',e=>{
 $('rsheet').addEventListener('change',e=>{const i=e.target.dataset.i;if(i==null)return;e.target.checked?RSKIP.delete(+i):RSKIP.add(+i);recSheet()});
 $('psheet').addEventListener('click',e=>{if(e.target.id==='psheet')closePrice()});
 $('grid').addEventListener('click',e=>{const t=e.target.closest('.tile');if(!t)return;if(lpFired){lpFired=false;return}if(t.dataset.newprod!=null){openNew(t.dataset.newprod);return}if(t.dataset.newrec){openEditor(null);return}if(t.dataset.r!=null){openRecipe(t.dataset.r);return}const n=t.dataset.n;
+ try{flyToList(t,n)}catch(_e){}
  add(n);render();const nt=$('grid').querySelector(`.tile[data-n="${CSS.escape(n)}"]`);if(nt){nt.classList.add('pop')}
  toast(`נוסף: ${n}`)});
+function flyToList(src,n){
+ const tab=document.getElementById('vList');if(!src||!tab)return;
+ if(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches){bounceCount();return}
+ const s=src.getBoundingClientRect(),t=tab.getBoundingClientRect();
+ const f=document.createElement('div');f.className='flyer';f.textContent=(typeof pic==='function'?pic(n):'🛒')||'🛒';
+ f.style.left=(s.left+s.width/2-18)+'px';f.style.top=(s.top+s.height/2-18)+'px';
+ document.body.appendChild(f);
+ const dx=(t.left+t.width/2)-(s.left+s.width/2),dy=(t.top+t.height/2)-(s.top+s.height/2);
+ requestAnimationFrame(()=>{f.style.transform=`translate(${dx}px,${dy}px) scale(.28)`;f.style.opacity='.15'});
+ setTimeout(()=>{f.remove();bounceCount()},520);
+}
+function bounceCount(){const c=document.getElementById('vCount');if(c){c.classList.remove('bump');void c.offsetWidth;c.classList.add('bump')}}
 /* ---------- swipe: right = bought, left = delete (list); either way = bought (shop mode) ---------- */
 function swipe(root,sel,onDone){
  let el=null,x0=0,y0=0,dx=0,locked=null,pid=null;
@@ -1119,7 +1146,7 @@ function render(){try{quickBtn()}catch(e){}try{if(navigator.clearAppBadge)naviga
  [['📦 לא היה במלאי · לבדוק פעם הבאה',-1]].concat(AISLES.map((a,ci)=>[a,ci])).forEach(([a,ci])=>{
   const g=(ci<0?OOS:it.filter(x=>x.c===ci&&!(!x.d&&x.oos))).sort((x,y)=>x.d-y.d||x.n.localeCompare(y.n,'he'));
   if(!g.length)return;stop++;
-  h+=`<section class="aisle" style="--ac:${acOf(ci)}"><h2><em>${stop}</em>${a}</h2><ul class="items">`+g.map(x=>`<li class="${x.d?'done':''}" data-id="${esc(x.id)}">
+  h+=`<section class="aisle" style="--ac:${acOf(ci)}"><h2><em>${stop}</em>${a}</h2><ul class="items">`+g.map(x=>`<li class="${x.d?'done':''}${x.id===JUSTDONE?' jd':''}" data-id="${esc(x.id)}">
    <button class="tick" data-a="t" aria-label="סמן ${esc(x.n)}"><span></span></button>
    <span class="name" data-a="t">${x.add&&DB?`<span class="av" data-uid="${esc(x.add)}"></span>`:''}${PHOTOS[x.n]?`<img class="ph" src="${PHOTOS[x.n]}" alt="">`:''}${x.u&&!x.d?'<span class="urg">🎯 דחוף</span>':''}${STAPLES.includes(x.n)?'<span class="star" title="מוצר קבוע">★</span> ':''}${esc(x.n)}${x.note?`<small class="note-l">״${esc(x.note)}״</small>`:''}${x.d&&x.by?`<small class="who" data-by="${esc(x.by)}">סומן כנקנה</small>`:sub(x)}${!x.d&&x.add&&DB?`<small class="adder" data-uid="${esc(x.add)}"></small>`:''}</span>
    <span class="qty"><button data-a="m" aria-label="פחות">−</button><output>${esc(x.q)}</output><button data-a="p" aria-label="יותר">+</button></span>
@@ -1211,8 +1238,9 @@ async function presBanner(){
  const ago=t=>{const m=Math.max(1,Math.round((Date.now()-t)/60000));return m<60?m+' דק׳':Math.round(m/60)+' שע׳'};
  if(PRES_READY&&presSeen===null)presSeen=p?p.by+':'+p.on+':'+p.t:'none';
  if(!p||p.by===ME||SHOP||p.quiet||(p.on&&Date.now()-p.t>PRES_TTL)||(!p.on&&Date.now()-p.t>LEFT_TTL)){el.hidden=true;if(p&&p.quiet)presSeen=p.by+':'+p.on+':'+p.t;return}
- let nm='';try{if(USER&&USER.profiles){const ps=await USER.profiles([p.by]);nm=(ps[p.by]&&ps[p.by].name)||''}}catch(e){}
+ let nm='',emo='';try{if(USER&&USER.profiles){const ps=await USER.profiles([p.by]);nm=(ps[p.by]&&ps[p.by].name)||'';emo=(ps[p.by]&&ps[p.by].emo)||''}}catch(e){}
  nm=nm||'מישהו מהבית';
+ {const av=document.getElementById('presAv');if(av)av.innerHTML=(emo?`<span class="pavemo">${emo}</span>`:'')+'<span class="dot"></span>'}
  if(p!==PRES)return;
  const key=p.by+':'+p.on+':'+p.t;
  if(presSeen&&presSeen!==key&&Date.now()-p.t<5*60000)toast(p.on?`🛒 ${nm} נכנס/ה לסופר`:`✅ ${nm} יצא/ה מהסופר`);
@@ -1524,7 +1552,7 @@ $('list').addEventListener('click',e=>{
  const k=a.dataset.a;
  if(k==='n'){EDIT=EDIT===id?null:id;render();const f=$('list').querySelector('.noteed input');if(f)f.focus();return}
  if(k==='u'){x.u=!x.u;push(id);render();if(x.u){toast(`🎯 ${x.n} סומן כדחוף`);meName().then(nm=>window.__push&&window.__push(`🎯 ${nm||'מישהו'} סימן/ה משהו דחוף`,`${x.n} · לא לשכוח!`,'urg-'+id))}return}
- if(k==='t'){x.d=!x.d;x.by=x.d?ME:''}
+ if(k==='t'){x.d=!x.d;x.by=x.d?ME:'';if(x.d){JUSTDONE=id;setTimeout(()=>{if(JUSTDONE===id){JUSTDONE=null;const li=$('list').querySelector(`li[data-id="${CSS.escape(id)}"].jd`);if(li)li.classList.remove('jd')}},650);try{navigator.vibrate&&navigator.vibrate(18)}catch(_e){}}}
  if(k==='p')x.q=Math.min(99,x.q+1);
  if(k==='m')x.q=Math.max(1,x.q-1);
  if(k==='x'){const s=[{id,...x}];delete ITEMS[id];toast(`"${x.n}" נמחק`,()=>restore(s))}
