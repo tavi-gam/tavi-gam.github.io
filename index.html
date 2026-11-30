@@ -41,9 +41,13 @@ h3{font-size:17px;margin:0 0 8px}
 .pupd-row.sm{font-size:13px;color:var(--mute)}
 .pupd-row .pupd-k{color:var(--mute)}
 .pupd-row .dn,.pupd-chg .dn{color:#1f8a4c;font-weight:700}.pupd-row .upp,.pupd-chg .upp{color:#b3261e;font-weight:700}
-.pupd-chg{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13.5px;padding:4px 0;border-top:1px solid var(--line)}
+.pupd-chg{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13.5px;padding:7px 0;border-top:1px solid var(--line);width:100%;background:transparent;border-left:0;border-right:0;border-bottom:0;color:inherit;font-family:inherit;text-align:right;cursor:pointer;min-height:40px}
+.pupd-chg:active{opacity:.6}
+.pupd-chg.added{animation:ppop .3s}
+@keyframes ppop{0%{background:light-dark(#dcefe3,#1f3a2a)}100%{background:transparent}}
 .pupd-chg .pupd-cn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pupd-chg .pupd-cp{white-space:nowrap;flex:none}.pupd-chg .pupd-cp s{color:var(--mute);font-size:12.5px}
+.pupd-chg .pupd-cp{white-space:nowrap;flex:none;display:flex;align-items:center;gap:7px}.pupd-chg .pupd-cp s{color:var(--mute);font-size:12.5px}
+.pupd-add{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--acc);color:#fff;font-size:17px;line-height:1;flex:none}
 .budin{position:relative;display:inline-block}.budin input{width:110px;font:inherit;font-size:16px;min-height:44px;border:2px solid var(--line);border-radius:10px;background:transparent;color:inherit;padding:0 30px 0 10px}.budin i{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-style:normal;color:var(--mute)}
 .cost .meter{position:absolute;top:0;left:0;right:0;height:4px;background:rgba(255,255,255,.15)}.cost .meter i{display:block;height:100%;background:#6fcf97}.cost.warn .meter i{background:#f2c94c}.cost.over .meter i{background:#ff6b5a}
 .cost.over b{color:#ff8a7a}.cost .bmsg{font-weight:700}
@@ -856,7 +860,7 @@ function pupdRender(){const el=document.getElementById('pupd');if(!el)return;
  if(list.length){let s=[];if(down)s.push('<span class="dn">▼ '+down+' הוזלו</span>');if(up)s.push('<span class="upp">▲ '+up+' התייקרו</span>');
   rows.push('<div class="pupd-row"><span class="pupd-k">שינויי מחיר אחרונים</span><span>'+s.join(' · ')+'</span></div>');
   const MAX=8,shown=list.slice(0,MAX);
-  shown.forEach(c=>{const dn=c.w<c.o;rows.push('<div class="pupd-chg"><span class="pupd-cn">'+(dn?'▼':'▲')+' '+esc(c.n)+'</span><span class="pupd-cp"><s>'+money(c.o)+'</s> <b class="'+(dn?'dn':'upp')+'">'+money(c.w)+'</b></span></div>')});
+  shown.forEach(c=>{const dn=c.w<c.o;rows.push('<button type="button" class="pupd-chg" data-padd="'+esc(c.n)+'" aria-label="הוסף '+esc(c.n)+' לרשימה"><span class="pupd-cn">'+(dn?'▼':'▲')+' '+esc(c.n)+'</span><span class="pupd-cp"><s>'+money(c.o)+'</s> <b class="'+(dn?'dn':'upp')+'">'+money(c.w)+'</b><span class="pupd-add">＋</span></span></button>')});
   if(list.length>MAX)rows.push('<div class="pupd-row sm"><span></span><span>ועוד '+(list.length-MAX)+' מוצרים</span></div>');
  }else{rows.push('<div class="pupd-row sm"><span class="pupd-k">שינויי מחיר אחרונים</span><span>אין שינויים ב'+esc(CHAIN)+'</span></div>');}
  document.getElementById('pupdBody').innerHTML=rows.join('');
@@ -1470,6 +1474,7 @@ $('f').addEventListener('submit',e=>{e.preventDefault();
 $('budget').value=BUDGET||'';
 $('budget').addEventListener('change',()=>{const v=parseInt($('budget').value.replace(/[^0-9]/g,''),10);BUDGET=v>0&&v<100000?v:0;$('budget').value=BUDGET||'';pushChain();cost()});
 $('chain').addEventListener('change',()=>{CHAIN=$('chain').value;render();pushChain();toast('מציג מחירים של '+CHAIN)});
+{const pb=document.getElementById('pupdBody');if(pb)pb.addEventListener('click',e=>{const b=e.target.closest('.pupd-chg');if(!b)return;const n=b.dataset.padd;if(!n)return;add(n);render();toast('✓ '+n+' נוסף לרשימה')})}
 $('chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;
  if(b.dataset.pre){const before=new Set(Object.keys(ITEMS));PRESETS[b.dataset.pre].forEach(n=>{if(!list().some(x=>x.n===n))add(n)});render();
   const added=Object.keys(ITEMS).filter(k=>!before.has(k));
