@@ -30,6 +30,17 @@ h3{font-size:17px;margin:0 0 8px}
 .store{display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap;font-size:15px}
 .store select{flex:1;min-width:140px}
 .setrow{display:flex;gap:10px 16px;flex-wrap:wrap;align-items:center}.setrow .store{margin-top:12px}.setrow .store:first-child{flex:1}
+.pupd{border:1.5px solid var(--line);border-radius:14px;padding:11px 13px;margin:12px 0 10px;background:light-dark(#f7f9fc,#161b22)}
+.pupd[hidden]{display:none!important}
+.pupd-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.pupd-top b{font-size:15px}
+.pupd-fresh{font-size:13px;color:var(--mute);display:flex;align-items:center;gap:6px;white-space:nowrap}
+.pupd-fresh .fdot{width:8px;height:8px;border-radius:50%;background:var(--ok);flex:none}
+.pupd-fresh .fdot.amber{background:#c9a227}
+.pupd-row{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px;padding:3px 0}
+.pupd-row.sm{font-size:13px;color:var(--mute)}
+.pupd-row .pupd-k{color:var(--mute)}
+.pupd-row .dn{color:#1f8a4c;font-weight:700}.pupd-row .upp{color:#b3261e;font-weight:700}
 .budin{position:relative;display:inline-block}.budin input{width:110px;font:inherit;font-size:16px;min-height:44px;border:2px solid var(--line);border-radius:10px;background:transparent;color:inherit;padding:0 30px 0 10px}.budin i{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-style:normal;color:var(--mute)}
 .cost .meter{position:absolute;top:0;left:0;right:0;height:4px;background:rgba(255,255,255,.15)}.cost .meter i{display:block;height:100%;background:#6fcf97}.cost.warn .meter i{background:#f2c94c}.cost.over .meter i{background:#ff6b5a}
 .cost.over b{color:#ff8a7a}.cost .bmsg{font-weight:700}
@@ -472,6 +483,10 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
         <span class="budin"><input id="budget" inputmode="numeric" placeholder="ללא" aria-label="תקציב לקנייה בשקלים"><i>₪</i></span>
       </label>
     </div>
+    <div class="pupd" id="pupd" hidden>
+      <div class="pupd-top"><b>💰 מחירי הסופרים</b><span class="pupd-fresh" id="pupdFresh"></span></div>
+      <div id="pupdBody"></div>
+    </div>
     <button type="button" id="nearGo" style="display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:2px 0 10px;min-height:44px;border:1.5px solid var(--line);border-radius:14px;background:transparent;color:inherit;font:600 15px system-ui;cursor:pointer">📍 סופרים פתוחים קרוב אליי</button>
     <button type="button" id="vidGo" onclick="window.openGuide&&openGuide()" style="display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:-4px 0 10px;min-height:44px;border:1.5px solid var(--line);border-radius:14px;background:transparent;color:inherit;font:600 15px system-ui;cursor:pointer">🎬 סרטון: איך משתמשים</button>
     <div class="bar"><i id="prog"></i></div>
@@ -811,15 +826,36 @@ function prodArt(n){for(const[k,t,c,s,x]of PRODMAP)if(n.includes(k)&&PROD[t])ret
 const saleOf=(n,ch)=>{const e=CP[ch||CHAIN]&&CP[ch||CHAIN][n];return e&&e.s>0&&e.u>=Date.now()?e:null};
 const otherChain=n=>{for(const[ch,o]of Object.entries(CP))if(ch!==CHAIN&&o[n]&&o[n].p>0)return[o[n].p,ch];return null};
 /* real prices from the chains' transparency files (nightly prices.json) */
-let OFF={},OFFT=0;const OFFMAP={'שופרסל שלי':'שופרסל דיל','קרפור מרקט':'קרפור היפר'};
+let OFF={},OFFT=0,OFFCHG=null;const OFFMAP={'שופרסל שלי':'שופרסל דיל','קרפור מרקט':'קרפור היפר'};
 const offChain=ch=>OFF[OFFMAP[ch]||ch];
 const offPrice=(n,ch)=>{const o=offChain(ch||CHAIN);const p=o&&o.items&&o.items[n]&&o.items[n].p>0?o.items[n].p:0;if(!p)return 0;const est=typeof REF!=='undefined'&&REF[n]?REF[n][0]:typeof EST!=='undefined'&&EST[n]?EST[n][0]:0;const kg=typeof REF!=='undefined'&&REF[n]&&/ק[״"]ג/.test(REF[n][1]||'');return est>0&&(p>est*3||(!kg&&p<est/3))?0:p};
 let OFFCH={};
 const chgOf=(n,ch)=>{const m=OFFCH[OFFMAP[ch||CHAIN]||ch||CHAIN];return m&&m[n]||null};
 async function loadOff(){try{const r=await fetch('prices.json?h='+Math.floor(Date.now()/36e5));if(!r.ok)return;const j=await r.json();if(!j||!j.chains)return;
- const changed=+j.updated!==OFFT;OFF=j.chains;OFFT=+j.updated||0;
+ const changed=+j.updated!==OFFT;OFF=j.chains;OFFT=+j.updated||0;OFFCHG=j.changes||null;
  const m={};const now=Date.now()/1000;(j.history||[]).filter(h=>now-h.t<7*86400).slice().reverse().forEach(h=>h.list.forEach(c=>{(m[c.ch]=m[c.ch]||{})[c.n]={old:(m[c.ch]&&m[c.ch][c.n]?m[c.ch][c.n].old:c.old),new:c.new,t:h.t}}));OFFCH=m;
- if(changed){render();if(typeof SHOP!=='undefined'&&SHOP)shopRender()}}catch(e){}}
+ if(changed){render();if(typeof SHOP!=='undefined'&&SHOP)shopRender()}try{pupdRender()}catch(e){}}catch(e){}}
+function pupdRender(){const el=document.getElementById('pupd');if(!el)return;
+ const o=offChain(CHAIN);
+ if(!OFFT||!o||!o.items){el.hidden=true;return}
+ el.hidden=false;
+ const upd=new Date(OFFT*1000),a=new Date(upd);a.setHours(0,0,0,0);const b=new Date();b.setHours(0,0,0,0);
+ const dd=Math.round((b-a)/864e5);
+ const fresh=dd<=0?'עודכן היום':dd===1?'עודכן אתמול':'עודכן לפני '+dd+' ימים';
+ const stale=dd>1;
+ document.getElementById('pupdFresh').innerHTML='<span class="fdot'+(stale?' amber':'')+'"></span>'+fresh;
+ const cnt=Object.values(o.items).filter(x=>x&&x.p>0).length;
+ const cch=OFFMAP[CHAIN]||CHAIN;
+ const list=(OFFCHG&&OFFCHG.list||[]).filter(c=>c.ch===cch);
+ let down=0,up=0,top=null;
+ list.forEach(c=>{if(+c.new<+c.old){down++;const g=c.old-c.new;if(!top||g>top.g)top={n:c.n,g,nw:+c.new}}else if(+c.new>+c.old)up++});
+ const rows=['<div class="pupd-row"><span class="pupd-k">מחירים אמיתיים ב'+esc(CHAIN)+'</span><b>'+cnt+'</b></div>'];
+ if(down||up){let s=[];if(down)s.push('<span class="dn">▼ '+down+' הוזלו</span>');if(up)s.push('<span class="upp">▲ '+up+' התייקרו</span>');
+  rows.push('<div class="pupd-row"><span class="pupd-k">בעדכון האחרון</span><span>'+s.join(' · ')+'</span></div>');
+  if(top)rows.push('<div class="pupd-row sm"><span class="pupd-k">הכי ירד</span><span>'+esc(top.n)+' → '+money(top.nw)+'</span></div>');
+ }else{rows.push('<div class="pupd-row sm"><span class="pupd-k">בעדכון האחרון</span><span>אין שינויי מחיר ב'+esc(CHAIN)+'</span></div>');}
+ document.getElementById('pupdBody').innerHTML=rows.join('');
+}
 loadOff();setInterval(()=>{if(document.visibilityState==='visible')loadOff()},30*60*1000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')loadOff()});
 const resolve=(n,c)=>{const e=CP[CHAIN]&&CP[CHAIN][n];
  if(e&&e.s>0&&e.u>=Date.now())return[e.s,'sale'];
@@ -1057,7 +1093,7 @@ function render(){try{quickBtn()}catch(e){}try{if(navigator.clearAppBadge)naviga
  $('chips').innerHTML='<b>סלים מוכנים:</b>'+Object.keys(PRESETS).map(k=>`<button class="chip pre" type="button" data-pre="${esc(k)}">+ ${esc(k)}</button>`).join('')
   +(fr.length?'<b style="margin-top:6px">קונים בדרך כלל:</b>'+fr.map(([n])=>`<button class="chip" type="button" data-n="${esc(n)}">+ ${esc(n)}</button>`).join(''):'');
  if($('chain').value!==CHAIN)$('chain').value=CHAIN;
- totals();grid();shopRender();presBanner();
+ totals();grid();shopRender();presBanner();try{pupdRender()}catch(e){}
 }
 function promoOf(n,ch){const o=offChain(ch);const m=o&&o.items&&o.items[n];return m&&m.s?m.s:null}
 function pdate(e){const p=String(e).split('-');return p.length===3?(+p[2])+'/'+(+p[1]):e}
