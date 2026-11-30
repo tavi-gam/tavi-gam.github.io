@@ -516,34 +516,34 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="gShine" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".35" stop-color="#fff" stop-opacity=".05"/><stop offset=".7" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".16"/></linearGradient><radialGradient id="gRound" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".25"/><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".28"/></radialGradient></defs></svg>
 <div class="wrap">
   <div class="pad">
-    <header><h1>תביא גם <small class="h1s">רשימת הקניות של המשפחה</small></h1><span class="count" id="count"></span></header>
+    <header><h1>תביא גם <small class="h1s" data-i18n="subtitle">רשימת הקניות של המשפחה</small></h1><button id="langBtn" type="button" aria-label="שפה / Language" style="margin-inline-start:auto;background:transparent;border:1.5px solid var(--line);border-radius:12px;min-height:40px;padding:0 12px;font-size:18px;color:inherit;cursor:pointer">🌐</button><span class="count" id="count"></span></header>
     <p class="sync" id="sync" role="status"></p>
     <div class="setrow">
-      <label class="store">קונה ב:
+      <label class="store"><span data-i18n="buyAt">קונה ב:</span>
         <select id="chain" aria-label="רשת"></select>
       </label>
-      <label class="store bud">תקציב:
+      <label class="store bud"><span data-i18n="budget">תקציב:</span>
         <span class="budin"><input id="budget" inputmode="numeric" placeholder="ללא" aria-label="תקציב לקנייה בשקלים"><i>₪</i></span>
       </label>
     </div>
     <div class="pupd" id="pupd" hidden>
-      <div class="pupd-top"><b>💰 מחירי הסופרים</b><span class="pupd-fresh" id="pupdFresh"></span></div>
+      <div class="pupd-top"><b data-i18n="pricesTitle">💰 מחירי הסופרים</b><span class="pupd-fresh" id="pupdFresh"></span></div>
       <div id="pupdBody"></div>
     </div>
-    <button type="button" id="nearGo" style="display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:2px 0 10px;min-height:44px;border:1.5px solid var(--line);border-radius:14px;background:transparent;color:inherit;font:600 15px system-ui;cursor:pointer">📍 סופרים פתוחים קרוב אליי</button>
-    <button type="button" id="vidGo" onclick="window.openGuide&&openGuide()" style="display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:-4px 0 10px;min-height:44px;border:1.5px solid var(--line);border-radius:14px;background:transparent;color:inherit;font:600 15px system-ui;cursor:pointer">🎬 סרטון: איך משתמשים</button>
+    <button type="button" id="nearGo" style="display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:2px 0 10px;min-height:44px;border:1.5px solid var(--line);border-radius:14px;background:transparent;color:inherit;font:600 15px system-ui;cursor:pointer" data-i18n="near">📍 סופרים פתוחים קרוב אליי</button>
+    <button type="button" id="vidGo" onclick="window.openGuide&&openGuide()" style="display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:-4px 0 10px;min-height:44px;border:1.5px solid var(--line);border-radius:14px;background:transparent;color:inherit;font:600 15px system-ui;cursor:pointer" data-i18n="video">🎬 סרטון: איך משתמשים</button>
     <div class="bar"><i id="prog"></i></div>
     <div class="pres" id="pres" hidden role="status"><span class="pav" id="presAv" aria-hidden="true"><span class="dot"></span></span><div><b></b><span></span></div></div>
     <div class="views" role="tablist">
-      <button type="button" role="tab" id="vCat" aria-selected="true">קטלוג</button>
-      <button type="button" role="tab" id="vList" aria-selected="false">הרשימה <span id="vCount"></span></button>
-      <button type="button" role="tab" id="vHist" aria-selected="false">היסטוריה</button>
+      <button type="button" role="tab" id="vCat" aria-selected="true" data-i18n="catalog">קטלוג</button>
+      <button type="button" role="tab" id="vList" aria-selected="false"><span data-i18n="list">הרשימה</span> <span id="vCount"></span></button>
+      <button type="button" role="tab" id="vHist" aria-selected="false" data-i18n="history">היסטוריה</button>
     </div>
     <div id="catView">
     <div class="tabs scroll" id="tabs" role="tablist" aria-label="קטגוריות"></div>
     <form id="f" autocomplete="off">
-      <input type="text" id="inp" placeholder="חיפוש מוצר, או הקלדת מוצר שלא בקטלוג" aria-label="חיפוש או הוספה" role="combobox" aria-expanded="false" aria-controls="sug">
-      <button class="add" type="submit">הוסף</button>
+      <input type="text" id="inp" placeholder="חיפוש מוצר, או הקלדת מוצר שלא בקטלוג" data-i18n-ph="search" aria-label="חיפוש או הוספה" role="combobox" aria-expanded="false" aria-controls="sug">
+      <button class="add" type="submit" data-i18n="add">הוסף</button>
       <ul class="sug" id="sug" role="listbox"></ul>
     </form>
     <div class="grid" id="grid"></div>
@@ -722,13 +722,27 @@ else{
 const saveLocal=()=>{try{localStorage.setItem(KEY,JSON.stringify(DB?{freq:FREQ,memo:MEMO,cp:CP,budget:BUDGET,staples:STAPLES,mycat:MYCAT}:{items:ITEMS,chain:CHAIN,budget:BUDGET,freq:FREQ,memo:MEMO,cp:CP,staples:STAPLES,hist:HIST.slice(0,60),myrec:MYREC,mycat:MYCAT}))}catch(e){}};
 /* ---------- writes (shared when db is available) ---------- */
 const queue={};
+let OFFLINE=false;const PENDING=new Set();
+try{(JSON.parse(localStorage.getItem('shop-pending'))||[]).forEach(id=>PENDING.add(id))}catch(e){}
+function savePending(){try{localStorage.setItem('shop-pending',JSON.stringify([...PENDING]))}catch(e){}}
+function offlineBar(){
+ const off=OFFLINE||!navigator.onLine;let el=document.getElementById('offbar');
+ if(!off){if(el)el.hidden=true;return}
+ if(!el){el=document.createElement('div');el.id='offbar';el.setAttribute('role','status');el.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:40;background:#8a5a00;color:#fff;text-align:center;font:600 13px system-ui;padding:8px 10px calc(8px + env(safe-area-inset-bottom))';document.body.appendChild(el)}
+ el.textContent='⚡ אין חיבור — עובדים במצב לא מקוון, והשינויים יסתנכרנו כשהחיבור יחזור'+(PENDING.size?` · ${PENDING.size} ממתינים`:'');
+ el.hidden=false;
+}
+function flushPending(){if(!DB||READONLY||!PENDING.size)return;[...PENDING].forEach(id=>push(id))}
+window.addEventListener('online',()=>{OFFLINE=false;offlineBar();flushPending()});
+window.addEventListener('offline',()=>{OFFLINE=true;offlineBar()});
 function push(id){
  const it=ITEMS[id];
  if(!DB){saveLocal();return}
  if(READONLY)return;
  const ref=DB.collection('items').doc(id);
  queue[id]=(queue[id]||Promise.resolve()).then(()=>it?ref.set({n:it.n,q:it.q,c:it.c,d:!!it.d,p:it.p===''?null:it.p,bump:it.bump||0,src:it.src||'',note:it.note||'',add:it.add||'',by:it.by||'',oos:it.oos||0,sub:it.sub||'',u:!!it.u,t:Date.now()}):ref.delete())
-  .catch(e=>{if(e&&e.code==='invalid_argument'){READONLY=true;status()}else if(e&&e.code==='quota_exceeded'){toast('הרשימה מלאה. נקו פריטים שנקנו')}});
+  .then(()=>{if(PENDING.delete(id))savePending();if(OFFLINE){OFFLINE=false;offlineBar()}})
+  .catch(e=>{if(e&&e.code==='invalid_argument'){READONLY=true;status()}else if(e&&e.code==='quota_exceeded'){toast('הרשימה מלאה. נקו פריטים שנקנו')}else{PENDING.add(id);savePending();OFFLINE=true;offlineBar()}});
 }
 let memoQ=Promise.resolve();
 function pushMemo(){saveLocal();if(DB&&!READONLY){const d={m:{...MEMO},c:JSON.parse(JSON.stringify(CP))};memoQ=memoQ.then(()=>DB.doc('settings/prices').set(d)).catch(()=>{})}}
@@ -915,7 +929,25 @@ function confetti(){
   if(i%2)d.style.borderRadius='50%';
   document.body.appendChild(d);setTimeout(()=>d.remove(),(dur+delay)*1000+100)}
 }
-loadOff();setInterval(()=>{if(document.visibilityState==='visible')loadOff()},30*60*1000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')loadOff()});
+loadOff();setInterval(()=>{if(document.visibilityState==='visible')loadOff()},30*60*1000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){loadOff();offlineBar();flushPending()}});
+offlineBar();setTimeout(flushPending,3500);
+/* ---------- language (phase 1: core UI) ---------- */
+const I18N={
+ he:{name:'עברית',subtitle:'רשימת הקניות של המשפחה',buyAt:'קונה ב:',budget:'תקציב:',near:'📍 סופרים פתוחים קרוב אליי',video:'🎬 סרטון: איך משתמשים',catalog:'קטלוג',list:'הרשימה',history:'היסטוריה',add:'הוסף',search:'חיפוש מוצר, או הקלדת מוצר שלא בקטלוג',pricesTitle:'💰 מחירי הסופרים',langTitle:'בחירת שפה'},
+ ar:{name:'العربية',subtitle:'قائمة تسوّق العائلة',buyAt:'الشراء من:',budget:'الميزانية:',near:'📍 متاجر مفتوحة بالقرب مني',video:'🎬 فيديو: طريقة الاستخدام',catalog:'الكتالوج',list:'القائمة',history:'السجل',add:'إضافة',search:'ابحث عن منتج أو اكتب منتجًا غير موجود',pricesTitle:'💰 أسعار المتاجر',langTitle:'اختيار اللغة'},
+ ru:{name:'Русский',subtitle:'Семейный список покупок',buyAt:'Магазин:',budget:'Бюджет:',near:'📍 Открытые магазины рядом',video:'🎬 Видео: как пользоваться',catalog:'Каталог',list:'Список',history:'История',add:'Добавить',search:'Найдите товар или введите новый',pricesTitle:'💰 Цены магазинов',langTitle:'Выбор языка'},
+ en:{name:'English',subtitle:'The family shopping list',buyAt:'Buy at:',budget:'Budget:',near:'📍 Open stores near me',video:'🎬 Video: how it works',catalog:'Catalog',list:'List',history:'History',add:'Add',search:'Search a product, or type one not in the catalog',pricesTitle:'💰 Store prices',langTitle:'Choose language'}
+};
+let LANG='he';try{LANG=localStorage.getItem('shop-lang')||'he'}catch(e){}if(!I18N[LANG])LANG='he';
+function applyI18n(){const d=I18N[LANG]||I18N.he;document.querySelectorAll('[data-i18n]').forEach(e=>{const t=d[e.dataset.i18n];if(t!=null)e.textContent=t});document.querySelectorAll('[data-i18n-ph]').forEach(e=>{const t=d[e.dataset.i18nPh];if(t!=null)e.placeholder=t})}
+function setLang(l){if(!I18N[l])l='he';LANG=l;try{localStorage.setItem('shop-lang',l)}catch(e){}document.documentElement.lang=l;document.documentElement.dir=(l==='he'||l==='ar')?'rtl':'ltr';applyI18n()}
+window.openLang=()=>{let el=document.getElementById('langsheet');if(!el){el=document.createElement('div');el.id='langsheet';el.className='sheet';document.body.appendChild(el)}
+ el.innerHTML=`<div class="sheetin" role="dialog" aria-modal="true" aria-label="${(I18N[LANG]||I18N.he).langTitle}" style="text-align:center"><div style="font-size:48px">🌐</div><h3 style="margin:4px 0 12px">${(I18N[LANG]||I18N.he).langTitle}</h3>`+
+  Object.keys(I18N).map(l=>`<button type="button" data-lang="${l}" class="${l===LANG?'add':'ghost'}" style="display:block;width:100%;margin:6px 0;min-height:50px;font-size:17px">${I18N[l].name}${l===LANG?' ✓':''}</button>`).join('')+
+  `<button type="button" class="ghost" id="langX" style="width:100%;margin-top:8px">✕</button></div>`;
+ el.hidden=false;el.onclick=e=>{if(e.target===el||e.target.id==='langX'){el.hidden=true;return}const b=e.target.closest('[data-lang]');if(b){setLang(b.dataset.lang);el.hidden=true;toast(I18N[LANG].name)}}};
+document.getElementById('langBtn')&&document.getElementById('langBtn').addEventListener('click',()=>openLang());
+setLang(LANG);
 const resolve=(n,c)=>{const e=CP[CHAIN]&&CP[CHAIN][n];
  if(e&&e.s>0&&e.u>=Date.now())return[e.s,'sale'];
  if(e&&e.p>0)return[e.p,'memo'];
@@ -1338,6 +1370,29 @@ const distKm=(a,b,c,d)=>{const R=6371,r=Math.PI/180,x=(c-a)*r,y=(d-b)*r,h=Math.s
 function cmpCalc(){const open=list().filter(x=>!x.d);const res=[];
  for(const ch of Object.keys(OFF)){let sum=0,got=0;open.forEach(x=>{const op=offPrice(x.n,ch);if(op){sum+=op*x.q;got++}else sum+=(+x.p||0)*x.q});res.push({ch,sum,got})}
  return{open,res:res.filter(r=>r.got>0).sort((a,b)=>a.sum-b.sum)}}
+function smartSplit(){
+ const open=list().filter(x=>!x.d);const chs=Object.keys(OFF);if(!chs.length)return null;
+ const items=[];
+ open.forEach(x=>{let best=Infinity,bch=null;const byCh={};
+  chs.forEach(ch=>{const op=offPrice(x.n,ch);if(op){byCh[ch]=op;if(op<best){best=op;bch=ch}}});
+  if(bch)items.push({n:x.n,q:x.q,best,bch,byCh})});
+ if(items.length<2)return null;
+ const splitTotal=items.reduce((a,x)=>a+x.best*x.q,0);
+ // best single chain over the same items — highest coverage first (like the comparison winner), tie-break by total
+ let singleBest=Infinity,singleCh=null,bestCov=-1;
+ chs.forEach(ch=>{let cov=0,t=0;items.forEach(x=>{if(x.byCh[ch]!=null){cov++;t+=x.byCh[ch]*x.q}else t+=x.best*x.q});if(cov>bestCov||(cov===bestCov&&t<singleBest)){bestCov=cov;singleBest=t;singleCh=ch}});
+ const groups={};items.forEach(x=>{(groups[x.bch]=groups[x.bch]||[]).push(x)});
+ const usedChains=Object.keys(groups);
+ return{items,groups,usedChains,splitTotal,singleBest,singleCh,savings:singleBest-splitTotal};
+}
+function splitSecHTML(ss){
+ if(!ss||ss.savings<2||ss.usedChains.length<2)return'';
+ const ord=ss.usedChains.map(ch=>({ch,items:ss.groups[ch],sub:ss.groups[ch].reduce((a,x)=>a+x.best*x.q,0)})).sort((a,b)=>b.sub-a.sub);
+ return `<div style="border-top:2px solid #1f8a4c;margin-top:14px;padding-top:11px"><h4 style="margin:0 0 2px;font-size:16px">🧠 קנייה חכמה — פיצול בין רשתות</h4>`+
+  `<p class="hint" style="margin:0 0 9px">מפצלים את הקנייה וחוסכים עוד <b style="color:#1f8a4c">${money(ss.savings)}</b> לעומת הרשת הזולה ביותר (${esc(ss.singleCh)}).</p>`+
+  ord.map(g=>`<div style="padding:7px 0;border-top:1px solid var(--line)"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(g.ch)}</b><b>${money(g.sub)}</b></div><div class="hint" style="font-size:12.5px;margin-top:2px">${g.items.map(x=>esc(x.n)+(x.q>1?' ×'+x.q:'')).join(' · ')}</div></div>`).join('')+
+  `<p class="hint" style="font-size:12.5px;margin-top:8px">סה״כ בפיצול: <b>${money(ss.splitTotal)}</b> · במקום ${money(ss.singleBest)} ברשת אחת</p></div>`;
+}
 function cmpBtn(){const b=$('cmpGo');if(!b)return;const{open,res}=cmpCalc();if(open.length<2||res.length<2){b.hidden=true;return}
  b.hidden=false;const cur=res.find(r=>r.ch===(OFFMAP[CHAIN]||CHAIN)),best=res[0];
  b.textContent=cur&&best.ch!==cur.ch&&cur.sum-best.sum>=1?`💰 ב${best.ch} הרשימה זולה ב־${money(cur.sum-best.sum)} · להשוואה`:`💰 השוואת הרשימה בין ${res.length} רשתות`}
@@ -1347,6 +1402,7 @@ $('cmpGo').addEventListener('click',()=>{const{open,res}=cmpCalc();let el=docume
   res.map((r,i)=>`<button type="button" data-ch="${esc(r.ch)}" style="display:block;width:100%;text-align:start;background:${r.ch===cur?'var(--acc2,#fde8e4)':'transparent'};border:0;border-top:1px solid var(--line);padding:10px 4px;font:inherit;color:inherit;cursor:pointer"><div style="display:flex;justify-content:space-between;gap:8px"><b>${i===0?'🏆 ':''}${esc(r.ch)}${r.ch===cur?' · שלכם':''}</b><b>${money(r.sum)}</b></div>
    <div style="height:8px;border-radius:4px;background:var(--line);margin:6px 0 4px;overflow:hidden"><i style="display:block;height:100%;width:${Math.max(8,Math.round(r.sum/max*100))}%;background:${i===0?'#1f8a4c':'#c9b9a3'}"></i></div>
    <span class="hint" style="font-size:12px">${r.got}/${open.length} מוצרים במחיר אמיתי${r.got<open.length?' · השאר לפי הערכה':''}</span></button>`).join('')+
+  splitSecHTML(smartSplit())+
   `<p class="hint" style="font-size:12px;margin-top:10px">לחיצה על רשת מעבירה אליה את המחירים ברשימה. ההתאמה בין המוצרים לקטלוג נעשית לפי השם, ולכן לפעמים היא לא מדויקת.</p><button type="button" class="ghost" id="cmpX" style="width:100%">סגירה</button></div>`;
  el.hidden=false;el.onclick=e=>{if(e.target===el||e.target.id==='cmpX'){el.hidden=true;return}const b=e.target.closest('[data-ch]');if(!b)return;
   const ch=b.dataset.ch;if(CHAINS.some(c=>c[0]===ch)||OTHER.includes(ch)){CHAIN=ch;$('chain').value=CHAIN;pushChain();render();toast('מציג מחירים של '+CHAIN)}el.hidden=true}});
