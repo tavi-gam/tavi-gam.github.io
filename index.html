@@ -116,7 +116,16 @@ button.urgb{opacity:.45}button.urgb.on{opacity:1;color:#d8452e}
 @media(prefers-reduced-motion:reduce){.pres .dot,.shopnew.flash{animation:none}}
 .shop h2{font-size:15px;color:var(--mute);font-weight:500;margin:20px max(5vw,16px) 6px}
 .srow{display:flex;align-items:center;gap:14px;width:calc(100% - 2*max(5vw,16px));margin:0 max(5vw,16px) 8px;background:var(--paper);border:0;border-radius:14px;padding:14px 16px;min-height:72px;text-align:start;color:var(--ink);font-size:21px;box-shadow:0 1px 0 var(--line);transition:opacity .25s,transform .25s}
-.srow .box{width:32px;height:32px;border:3px solid var(--mute);border-radius:9px;flex:none}
+.srow .box{width:38px;height:38px;border:3px solid var(--mute);border-radius:11px;flex:none;position:relative;transition:background .15s,border-color .15s}
+.srow:active{transform:scale(.99)}
+.srow:active .box{background:var(--ok);border-color:var(--ok)}
+.srow:active .box::after{content:"✓";position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:22px;font-weight:900}
+.shopbar{flex:1 1 100%;display:flex;align-items:center;gap:10px;margin-top:2px}
+.shopbar .trk{flex:1;height:9px;border-radius:999px;background:rgba(255,255,255,.2);overflow:hidden}
+.shopbar #shopBarI{display:block;height:100%;width:0;border-radius:999px;background:var(--ok);transition:width .45s cubic-bezier(.4,0,.2,1)}
+.shopbar #shopProg{font-size:13px;font-weight:700;opacity:.92;white-space:nowrap;min-width:34px;text-align:center}
+.shop h2.saisle{display:flex;align-items:center;gap:8px}
+.shop h2.saisle::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--ac,var(--mute));flex:none}
 .srow .sn{flex:1}.srow small{display:block;font-size:15px;color:var(--mute)}
 .srow .sq{font-size:20px;font-weight:700;background:var(--acc2);color:var(--acc);border-radius:10px;padding:2px 10px;white-space:nowrap}
 .srow.gone{opacity:0;transform:translateX(-30px)}
@@ -161,6 +170,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .tile{--tilebg:light-dark(#fff,#24292e);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation;position:relative;border:1px solid var(--line);background:light-dark(#fff,#24292e);color:var(--ink);border-radius:14px;padding:12px 6px 10px;display:flex;flex-direction:column;align-items:center;gap:4px;min-height:118px;text-align:center;transition:transform .12s,border-color .12s}
 .tile:hover{border-color:var(--acc)}
 .tile:active{transform:scale(.95)}
+.tile::before{content:"";position:absolute;top:0;inset-inline:0;height:3px;border-radius:14px 14px 0 0;background:var(--ac,transparent);opacity:.9}
+.tile.in{border-color:var(--ac,var(--line))}
 .tile .art{width:76px;height:76px;margin:-6px 0 -4px;display:block}
 .tile .em{font-size:44px!important;filter:drop-shadow(0 3px 2px rgba(0,0,0,.18));font-size:38px;line-height:1.1;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
 .tile .tn{font-size:14px;line-height:1.25;overflow-wrap:anywhere}
@@ -173,8 +184,10 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .gempty{grid-column:1/-1;color:var(--mute);text-align:center;padding:24px}
 .aisle{margin-top:22px}
 .aisle h2{font-size:15px;font-weight:500;color:var(--mute);margin:0 0 4px;display:flex;gap:8px;align-items:center}
-.aisle h2 em{font-style:normal;background:var(--line);color:var(--ink);border-radius:9px;min-width:22px;height:22px;display:grid;place-items:center;font-size:12px}
+.aisle h2 em{font-style:normal;background:var(--ac,var(--line));color:#fff;border-radius:9px;min-width:22px;height:22px;display:grid;place-items:center;font-size:12px;font-weight:700}
+.aisle h2::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--ac,var(--line));flex:none}
 .aisle h2::after{content:"";flex:1;border-top:1px dashed var(--line)}
+.aisle ul.items>li{border-inline-start:4px solid var(--ac,transparent)}
 ul.items{list-style:none;margin:0;padding:0}
 .items li{display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--line);min-height:54px;flex-wrap:wrap;touch-action:pan-y;background:var(--paper);transition:transform .18s;position:relative}
 .items li.sw-ok{box-shadow:inset 6px 0 0 var(--ok)}.items li.sw-del{box-shadow:inset -6px 0 0 var(--acc)}.srow{touch-action:pan-y}
@@ -576,7 +589,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 <div class="sheet" id="esheet" hidden><div class="sheetin rsheet" id="ebody" role="dialog" aria-modal="true" aria-label="עריכת מתכון"></div></div>
 <div class="sheet" id="rsheet" hidden><div class="sheetin rsheet" id="rbody" role="dialog" aria-modal="true"></div></div>
 <div class="shop" id="shop" hidden role="dialog" aria-modal="true" aria-label="מצב קנייה">
-  <div class="shophead"><div><b id="shopLeft"></b><span id="shopCost"></span><button type="button" id="shopRoute" style="display:block;background:transparent;border:0;color:inherit;opacity:.85;font-size:13px;padding:2px 0 0;min-height:0;text-align:start;text-decoration:underline dotted"></button></div><div style="display:flex;gap:8px"><button type="button" id="scanGo" style="background:#1f5fbf">📷 סריקה</button><button type="button" id="shopExit">✅ יצאתי מהסופר</button></div></div>
+  <div class="shophead"><div><b id="shopLeft"></b><span id="shopCost"></span><button type="button" id="shopRoute" style="display:block;background:transparent;border:0;color:inherit;opacity:.85;font-size:13px;padding:2px 0 0;min-height:0;text-align:start;text-decoration:underline dotted"></button></div><div style="display:flex;gap:8px"><button type="button" id="scanGo" style="background:#1f5fbf">📷 סריקה</button><button type="button" id="shopExit">✅ יצאתי מהסופר</button></div><div class="shopbar"><span class="trk"><i id="shopBarI"></i></span><b id="shopProg"></b></div></div>
   <div class="shopnew" id="shopNew" hidden role="alert"></div>
   <div id="shopList"></div>
 </div>
@@ -595,6 +608,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 {
 /* store walking order: entrance → back → checkout */
 const AISLES=['פירות וירקות','מאפייה ולחם','מעדנייה וסלטים','בשר, עוף ודגים','חלב, גבינות וביצים','מזווה ובישול','דגנים, ממרחים וקפה','חטיפים ומתוקים','שתייה','קפואים','ניקיון ובית','טיפוח ופארם','תינוקות','חיות מחמד','אחר'];
+const AC=['#46b05a','#c9923e','#9aa83e','#d2574e','#e0b347','#b07d46','#6f9b52','#e0813f','#3f9fd0','#4fb8cf','#3fa99b','#cf7fb0','#e39ab5','#9b8a6a','#8a93a0'];
+const acOf=c=>AC[c!=null&&c>=0&&c<AC.length?c:14];
 const P=s=>s.split('|');
 const CAT=[
  P('עגבניות|עגבניות שרי|מלפפונים|בצל|בצל סגול|שום|תפוחי אדמה|בטטה|גזר|פלפל אדום|פלפל צהוב|פלפל ירוק|פלפל חריף|חסה|חסה ערבית|כרוב|כרוב סגול|כרובית|ברוקולי|חציל|קישוא|דלעת|סלק|צנון|קולרבי|סלרי|שומר|לוף|תרד|עלי בייבי|נבטים|פטריות|פטריות פורטובלו|ג׳ינג׳ר|לימון|ליים|אבוקדו|פטרוזיליה|כוסברה|שמיר|נענע|בזיליקום|בצל ירוק|תירס טרי|תפוחים|בננות|תפוזים|קלמנטינות|אשכוליות|פומלה|אגסים|ענבים|תותים|אוכמניות|רימונים|אבטיח|מלון|נקטרינות|אפרסקים|שזיפים|משמש|דובדבנים|תאנים|מנגו|אננס|אפרסמון|קיווי|פסיפלורה|תמרים'),
@@ -972,7 +987,7 @@ function grid(){
  const names=CUR===-2&&q.length<2?[]:q.length>=2?ALL.filter(n=>norm(n).includes(q)).sort((a,b)=>norm(b).startsWith(q)-norm(a).startsWith(q)):CUR===-3?Object.keys(CP[CHAIN]||{}).filter(n=>saleOf(n)):CUR<0?topItems():CAT[CUR];
  const inList={};list().forEach(x=>{if(!x.d)inList[x.n]=x.q});
  let h=names.slice(0,120).map(n=>{const pr=priceOf(n),c=inList[n];
-  return `<button type="button" class="tile${c?' in':''}" data-n="${esc(n)}" aria-label="הוסף ${esc(n)}${c?', ברשימה '+c:''}">${c?`<span class="badge">${c}</span>`:''}${art(n)||`<span class="em" aria-hidden="true">${pic(n)}</span>`}<span class="tn">${CUSTOM.has(n)?'⭐ ':''}${esc(n)}</span>${pr?`<span class="tp${pr[1]?' '+pr[1]:''}">${pr[1]==='sale'?'🏷️ ':pr[1]?'כ־':''}${money(pr[0])}</span>`:''}</button>`}).join('');
+  return `<button type="button" class="tile${c?' in':''}" style="--ac:${acOf(IDX[n]!=null?IDX[n]:14)}" data-n="${esc(n)}" aria-label="הוסף ${esc(n)}${c?', ברשימה '+c:''}">${c?`<span class="badge">${c}</span>`:''}${art(n)||`<span class="em" aria-hidden="true">${pic(n)}</span>`}<span class="tn">${CUSTOM.has(n)?'⭐ ':''}${esc(n)}</span>${pr?`<span class="tp${pr[1]?' '+pr[1]:''}">${pr[1]==='sale'?'🏷️ ':pr[1]?'כ־':''}${money(pr[0])}</span>`:''}</button>`}).join('');
  if(rtiles)h=rtiles+h;
  const rawq=$('inp').value.split(/[,،]/).pop().replace(/^\d+\s+/,'').trim();
  const ntile=v=>`<button type="button" class="tile rtile rnew" data-newprod="${esc(v)}"><span class="em" aria-hidden="true">➕</span><span class="tn">${v?esc(v):'מוצר חדש'}</span><span class="tp">הוספה לקטלוג</span></button>`;
@@ -1083,7 +1098,7 @@ function render(){try{quickBtn()}catch(e){}try{if(navigator.clearAppBadge)naviga
  [['📦 לא היה במלאי · לבדוק פעם הבאה',-1]].concat(AISLES.map((a,ci)=>[a,ci])).forEach(([a,ci])=>{
   const g=(ci<0?OOS:it.filter(x=>x.c===ci&&!(!x.d&&x.oos))).sort((x,y)=>x.d-y.d||x.n.localeCompare(y.n,'he'));
   if(!g.length)return;stop++;
-  h+=`<section class="aisle"><h2><em>${stop}</em>${a}</h2><ul class="items">`+g.map(x=>`<li class="${x.d?'done':''}" data-id="${esc(x.id)}">
+  h+=`<section class="aisle" style="--ac:${acOf(ci)}"><h2><em>${stop}</em>${a}</h2><ul class="items">`+g.map(x=>`<li class="${x.d?'done':''}" data-id="${esc(x.id)}">
    <button class="tick" data-a="t" aria-label="סמן ${esc(x.n)}"><span></span></button>
    <span class="name" data-a="t">${x.add&&DB?`<span class="av" data-uid="${esc(x.add)}"></span>`:''}${PHOTOS[x.n]?`<img class="ph" src="${PHOTOS[x.n]}" alt="">`:''}${x.u&&!x.d?'<span class="urg">🎯 דחוף</span>':''}${STAPLES.includes(x.n)?'<span class="star" title="מוצר קבוע">★</span> ':''}${esc(x.n)}${x.note?`<small class="note-l">״${esc(x.note)}״</small>`:''}${x.d&&x.by?`<small class="who" data-by="${esc(x.by)}">סומן כנקנה</small>`:sub(x)}${!x.d&&x.add&&DB?`<small class="adder" data-uid="${esc(x.add)}"></small>`:''}</span>
    <span class="qty"><button data-a="m" aria-label="פחות">−</button><output>${esc(x.q)}</output><button data-a="p" aria-label="יותר">+</button></span>
@@ -1198,6 +1213,7 @@ function shopRender(){
  if(KNOWN){const nw=left.filter(x=>!KNOWN.has(x.id+':'+(x.bump||0))&&x.add!==ME);nw.forEach(x=>FRESH.add(x.id));if(nw.length)shopAlert(nw.map(x=>x.n));left.forEach(x=>KNOWN.add(x.id+':'+(x.bump||0)))}
  $('shopLeft').textContent=left.length?`נשארו ${left.length} מוצרים`:'הכול בעגלה!';
  $('shopCost').textContent=left.length?'בערך '+money(left.reduce((a,x)=>a+(+x.p||0)*x.q,0))+' לשאר':'';
+ {const tot=list().length,done=tot-left.length;const bi=$('shopBarI'),bp=$('shopProg');if(bi)bi.style.width=(tot?Math.round(done/tot*100):0)+'%';if(bp)bp.textContent=tot?`${done}/${tot}`:'';}
  const row=(x,f)=>`<button type="button" class="srow${f?' fresh':''}${x.u?' urgent':''}" data-id="${esc(x.id)}"><span class="box"></span>${x.add&&DB?`<span class="av" data-uid="${esc(x.add)}"></span>`:''}${PHOTOS[x.n]?`<img class="ph" src="${PHOTOS[x.n]}" alt="">`:''}<span class="sn">${esc(x.n)}${ASKS[x.id]&&ASKS[x.id].ans?`<span class="askans">${esc(ansTxt(ASKS[x.id]))}</span>`:ASKS[x.id]?'<span class="askans" style="color:var(--mute)">⏳ מחכה לתשובה…</span>':''}${f?'<small>נוסף עכשיו · '+esc(AISLES[x.c])+'</small>':''}${x.add&&DB&&x.add!==ME?`<small class="adder" data-uid="${esc(x.add)}"></small>`:''}${x.note?`<small>״${esc(x.note)}״</small>`:''}</span><span class="sq">×${x.q||1}</span>${x.oos&&x.oos<SHOP_T0?'<small style="color:#c27a00;font-weight:700">⚠️ לא היה בפעם שעברה · '+esc(AISLES[x.c])+'</small>':''}${DB?`<span class="askb" data-more="${esc(x.id)}" role="button" aria-label="אפשרויות: אין במלאי, משהו אחר, אחר כך">⋯</span>`:''}${DB?`<span class="askb" data-ask="${esc(x.id)}" role="button" aria-label="לשאול בבית אם זה המוצר הנכון">📸</span>`:''}</button>`;
  const fr=left.filter(x=>FRESH.has(x.id));
  let h=fr.length?'<h2 class="hfresh">🔔 נוסף עכשיו</h2>'+fr.map(x=>row(x,1)).join(''):'';
@@ -1207,7 +1223,7 @@ function shopRender(){
  const ug=left.filter(x=>x.u&&!isOos(x)&&!FRESH.has(x.id));if(ug.length)h='<h2 style="color:#d8452e">🎯 דחוף · לא לשכוח!</h2>'+ug.map(x=>row(x,0)).join('')+h;
  const po=left.filter(x=>wasOos(x)&&!x.u&&!FRESH.has(x.id)&&!isLater(x));if(po.length)h+='<h2 style="color:#c27a00">📦 לא היה בפעם שעברה · לבדוק שוב</h2>'+po.map(x=>row(x,0)).join('');
  ord.forEach(ci=>{const a=AISLES[ci];const g=left.filter(x=>x.c===ci&&!FRESH.has(x.id)&&!isOos(x)&&!isLater(x)&&!wasOos(x)&&!x.u).sort((x,y)=>(routeScore(x)[1]-routeScore(y)[1])||x.n.localeCompare(y.n,'he'));if(!g.length)return;
-  h+=`<h2>${a}</h2>`+g.map(x=>row(x,0)).join('');});
+  h+=`<h2 class="saisle" style="--ac:${acOf(ci)}">${a}</h2>`+g.map(x=>row(x,0)).join('');});
  const lt=left.filter(x=>isLater(x)&&!isOos(x)&&!x.u&&!FRESH.has(x.id)),oo=left.filter(x=>isOos(x)&&!FRESH.has(x.id));
  if(lt.length)h+='<h2>⏭️ אחר כך</h2>'+lt.map(x=>row(x,0)).join('');
  if(oo.length)h+='<h2 style="color:var(--mute)">📦 לא היה במלאי · לבדוק פעם הבאה</h2>'+oo.map(x=>row(x,0).replace('class="srow','style="opacity:.55" class="srow')).join('');
