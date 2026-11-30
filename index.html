@@ -40,7 +40,10 @@ h3{font-size:17px;margin:0 0 8px}
 .pupd-row{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px;padding:3px 0}
 .pupd-row.sm{font-size:13px;color:var(--mute)}
 .pupd-row .pupd-k{color:var(--mute)}
-.pupd-row .dn{color:#1f8a4c;font-weight:700}.pupd-row .upp{color:#b3261e;font-weight:700}
+.pupd-row .dn,.pupd-chg .dn{color:#1f8a4c;font-weight:700}.pupd-row .upp,.pupd-chg .upp{color:#b3261e;font-weight:700}
+.pupd-chg{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13.5px;padding:4px 0;border-top:1px solid var(--line)}
+.pupd-chg .pupd-cn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pupd-chg .pupd-cp{white-space:nowrap;flex:none}.pupd-chg .pupd-cp s{color:var(--mute);font-size:12.5px}
 .budin{position:relative;display:inline-block}.budin input{width:110px;font:inherit;font-size:16px;min-height:44px;border:2px solid var(--line);border-radius:10px;background:transparent;color:inherit;padding:0 30px 0 10px}.budin i{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-style:normal;color:var(--mute)}
 .cost .meter{position:absolute;top:0;left:0;right:0;height:4px;background:rgba(255,255,255,.15)}.cost .meter i{display:block;height:100%;background:#6fcf97}.cost.warn .meter i{background:#f2c94c}.cost.over .meter i{background:#ff6b5a}
 .cost.over b{color:#ff8a7a}.cost .bmsg{font-weight:700}
@@ -846,14 +849,16 @@ function pupdRender(){const el=document.getElementById('pupd');if(!el)return;
  document.getElementById('pupdFresh').innerHTML='<span class="fdot'+(stale?' amber':'')+'"></span>'+fresh;
  const cnt=Object.values(o.items).filter(x=>x&&x.p>0).length;
  const cch=OFFMAP[CHAIN]||CHAIN;
- const list=(OFFCHG&&OFFCHG.list||[]).filter(c=>c.ch===cch);
- let down=0,up=0,top=null;
- list.forEach(c=>{if(+c.new<+c.old){down++;const g=c.old-c.new;if(!top||g>top.g)top={n:c.n,g,nw:+c.new}}else if(+c.new>+c.old)up++});
+ const list=(OFFCHG&&OFFCHG.list||[]).filter(c=>c.ch===cch&&+c.new>0&&+c.old>0&&+c.new!==+c.old)
+   .map(c=>({n:c.n,o:+c.old,w:+c.new,g:+c.old-+c.new})).sort((a,b)=>b.g-a.g);
+ const down=list.filter(c=>c.w<c.o).length,up=list.filter(c=>c.w>c.o).length;
  const rows=['<div class="pupd-row"><span class="pupd-k">מחירים אמיתיים ב'+esc(CHAIN)+'</span><b>'+cnt+'</b></div>'];
- if(down||up){let s=[];if(down)s.push('<span class="dn">▼ '+down+' הוזלו</span>');if(up)s.push('<span class="upp">▲ '+up+' התייקרו</span>');
-  rows.push('<div class="pupd-row"><span class="pupd-k">בעדכון האחרון</span><span>'+s.join(' · ')+'</span></div>');
-  if(top)rows.push('<div class="pupd-row sm"><span class="pupd-k">הכי ירד</span><span>'+esc(top.n)+' → '+money(top.nw)+'</span></div>');
- }else{rows.push('<div class="pupd-row sm"><span class="pupd-k">בעדכון האחרון</span><span>אין שינויי מחיר ב'+esc(CHAIN)+'</span></div>');}
+ if(list.length){let s=[];if(down)s.push('<span class="dn">▼ '+down+' הוזלו</span>');if(up)s.push('<span class="upp">▲ '+up+' התייקרו</span>');
+  rows.push('<div class="pupd-row"><span class="pupd-k">שינויי מחיר אחרונים</span><span>'+s.join(' · ')+'</span></div>');
+  const MAX=8,shown=list.slice(0,MAX);
+  shown.forEach(c=>{const dn=c.w<c.o;rows.push('<div class="pupd-chg"><span class="pupd-cn">'+(dn?'▼':'▲')+' '+esc(c.n)+'</span><span class="pupd-cp"><s>'+money(c.o)+'</s> <b class="'+(dn?'dn':'upp')+'">'+money(c.w)+'</b></span></div>')});
+  if(list.length>MAX)rows.push('<div class="pupd-row sm"><span></span><span>ועוד '+(list.length-MAX)+' מוצרים</span></div>');
+ }else{rows.push('<div class="pupd-row sm"><span class="pupd-k">שינויי מחיר אחרונים</span><span>אין שינויים ב'+esc(CHAIN)+'</span></div>');}
  document.getElementById('pupdBody').innerHTML=rows.join('');
 }
 loadOff();setInterval(()=>{if(document.visibilityState==='visible')loadOff()},30*60*1000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')loadOff()});
