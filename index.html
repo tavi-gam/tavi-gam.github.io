@@ -290,6 +290,9 @@ a{color:var(--acc)}
 .cost b{margin-inline-start:auto;font-size:26px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .cost span{font-size:13.5px;opacity:.85;line-height:1.35}
 .cost button{background:var(--acc);color:#fff;border:0;padding:0 14px;font-weight:500;flex:none}
+.cost{flex-wrap:wrap}
+.saveln{flex-basis:100%;order:5;margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.14);font-size:13px;font-weight:600;color:#bfe9cf}
+.saveln b{font-size:14px;font-weight:800;color:#8fe3ab;margin:0}
 body{padding-bottom:84px}
 .toast{position:fixed;bottom:88px;left:50%;transform:translateX(-50%) translateY(140px);background:var(--ink);color:var(--paper);padding:10px 16px;border-radius:12px;display:flex;gap:14px;align-items:center;transition:transform .25s;font-size:15px;z-index:5;max-width:92vw}
 .toast{visibility:hidden}.toast.on{transform:translateX(-50%);visibility:visible}
@@ -937,7 +940,27 @@ async function loadOff(){try{const r=await fetch('prices.json?h='+Math.floor(Dat
  const changed=+j.updated!==OFFT;OFF=j.chains;OFFT=+j.updated||0;OFFCHG=j.changes||null;
  const m={};const now=Date.now()/1000;(j.history||[]).filter(h=>now-h.t<7*86400).slice().reverse().forEach(h=>h.list.forEach(c=>{(m[c.ch]=m[c.ch]||{})[c.n]={old:(m[c.ch]&&m[c.ch][c.n]?m[c.ch][c.n].old:c.old),new:c.new,t:h.t}}));OFFCH=m;
  if(changed){render();if(typeof SHOP!=='undefined'&&SHOP)shopRender()}try{pupdRender()}catch(e){}}catch(e){}}
-async function loadHist(){try{const rh=await fetch('history.json?h='+Math.floor(Date.now()/36e5));if(!rh.ok)return;const jh=await rh.json();if(jh&&jh.series){PHIST=jh.series;render()}}catch(e){}}
+async function loadHist(){try{const rh=await fetch('history.json?h='+Math.floor(Date.now()/36e5));if(!rh.ok)return;const jh=await rh.json();if(jh&&jh.series){PHIST=jh.series;render();checkPriceDrops()}}catch(e){}}
+/* price-drop alert: once/day for the family, on a genuine monthly-low of a staple or listed item.
+   A shared daily marker prevents duplicate pushes across family devices. */
+let _pdDone=false;
+function localDay(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+async function checkPriceDrops(){try{
+ if(_pdDone||!DB||READONLY)return;
+ if(!PHIST||!Object.keys(PHIST).length)return;
+ const open=list().filter(x=>!x.d).map(x=>x.n);
+ const cands=Array.from(new Set([...(STAPLES||[]),...open]));
+ if(!cands.length)return;
+ let best=null;
+ for(const n of cands){const t=trendOf(n);if(t&&t.isMin){const drop=t.max-t.cur;if(!best||drop>best.drop)best={n,drop,cur:t.cur}}}
+ if(!best){_pdDone=true;return}
+ const today=localDay();
+ let mark=null;try{mark=await DB.doc('notif/pricedrop').get()}catch(e){}
+ _pdDone=true;
+ if(mark&&mark.d===today)return;                 // already alerted today
+ try{await DB.doc('notif/pricedrop').set({d:today,n:best.n,t:Date.now()})}catch(e){return}
+ window.__push&&window.__push('📉 ירידת מחיר: '+best.n,'עכשיו '+money(best.cur)+' — הזול ביותר מהחודש. אולי זה הזמן 🛒','pricedrop');
+}catch(e){}}
 function pupdRender(){const el=document.getElementById('pupd');if(!el)return;
  const o=offChain(CHAIN);
  if(!OFFT||!o||!o.items){el.hidden=true;return}
@@ -1530,6 +1553,12 @@ const distKm=(a,b,c,d)=>{const R=6371,r=Math.PI/180,x=(c-a)*r,y=(d-b)*r,h=Math.s
 function cmpCalc(){const open=list().filter(x=>!x.d);const res=[];
  for(const ch of Object.keys(OFF)){let sum=0,got=0;open.forEach(x=>{const op=offPrice(x.n,ch);if(op){sum+=op*x.q;got++}else sum+=(+x.p||0)*x.q});res.push({ch,sum,got,stale:chainStale(ch),date:chainDate(ch)})}
  return{open,res:res.filter(r=>r.got>0).sort((a,b)=>(a.stale-b.stale)||(a.sum-b.sum))}}
+/* how much this list saves at the chosen chain vs the priciest chain (per-item, fair across coverage) */
+function savingsCalc(){const open=list().filter(x=>!x.d);const chs=Object.keys(OFF).filter(ch=>!chainStale(ch));if(chs.length<2)return null;
+ const sel=(CHAIN&&OFF[CHAIN]&&!chainStale(CHAIN))?CHAIN:null;let save=0,cnt=0;
+ open.forEach(x=>{let mn=Infinity,mx=0,selP=null;chs.forEach(ch=>{const op=offPrice(x.n,ch);if(op){if(op<mn)mn=op;if(op>mx)mx=op;if(ch===sel)selP=op}});
+  if(mx>0&&mx>mn+0.01){const chosen=selP!=null?selP:mn;if(chosen<mx){save+=(mx-chosen)*x.q;cnt++}}});
+ if(save<1||cnt<1)return null;return{save,cnt,chain:sel}}
 function smartSplit(){
  const open=list().filter(x=>!x.d);const chs=Object.keys(OFF).filter(ch=>!chainStale(ch));if(!chs.length)return null;
  const items=[];
@@ -1662,7 +1691,8 @@ function cost(){
   bm=`<div class="meter"><i style="width:${Math.min(100,pct*100).toFixed(1)}%"></i></div>`;
   bm+=pct>1?`<span class="bmsg">חריגה של ${r(mid-BUDGET)} מהתקציב</span>`:`<span class="bmsg">${pct>.9?'קרוב לתקציב · ':''}נשארו ${r(BUDGET-mid)} מתוך ${r(BUDGET)}</span>`}
  $('cost').className='cost '+cls;
- $('cost').innerHTML=bm+`<span>הקנייה תעלה בערך<br>${hi-lo>4?`בין ${r(lo)} ל־${r(hi)} · `:''}${left.length} מוצרים${rough?`, ${rough} לפי הערכה`:''}</span><b>${r(mid)}</b>${VIEW==='cat'?'<button type="button" id="toList">לרשימה</button>':''}`;
+ let sv='';try{const s=savingsCalc();if(s)sv=`<div class="saveln">💰 ${s.chain?`ב${s.chain} הרשימה זולה ב־<b>${r(s.save)}</b> מהרשת היקרה`:`חוסכים כאן <b>${r(s.save)}</b> לעומת הרשת היקרה`}</div>`}catch(e){}
+ $('cost').innerHTML=bm+`<span>הקנייה תעלה בערך<br>${hi-lo>4?`בין ${r(lo)} ל־${r(hi)} · `:''}${left.length} מוצרים${rough?`, ${rough} לפי הערכה`:''}</span><b>${r(mid)}</b>${VIEW==='cat'?'<button type="button" id="toList">לרשימה</button>':''}`+sv;
  if(BUDGET){const sp=$('cost').querySelector('span:not(.bmsg)');const m=$('cost').querySelector('.bmsg');if(sp&&m){sp.prepend(m,document.createElement('br'))}}
 }
 async function names(){
@@ -1838,7 +1868,7 @@ render();status('מתחבר לרשימה המשותפת…');
  try{db=await window.claude?.use?.('db')}catch(e){}
  try{user=await window.claude?.use?.('user')}catch(e){}
  if(!db){status();return}
- USER=user;try{ME=(user&&await user.id())||''}catch(e){}try{meName().then(n=>{MENAME=n||MENAME;applyGreeting()})}catch(e){}
+ USER=user;try{ME=(user&&await user.id())||''}catch(e){}try{meName().then(n=>{MENAME=n||MENAME;applyGreeting()})}catch(e){}try{setTimeout(()=>{try{checkPriceDrops()}catch(e){}},5000)}catch(e){}
  try{if(user&&user.can){const w=await user.can('data.write');if(w===false)READONLY=true}}catch(e){}
  DB=db;
  const seed=local&&local.items?ITEMS:null;  /* a list made before sharing was on */
