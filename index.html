@@ -92,7 +92,7 @@ h3{font-size:17px;margin:0 0 8px;font-weight:700}
 .star{color:#e0a100}
 .sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:25;display:flex;align-items:flex-end;justify-content:center}
 .sheet[hidden]{display:none}
-.sheetin{background:var(--paper);width:min(520px,100%);border-radius:var(--r-lg) var(--r-lg) 0 0;padding:20px 20px calc(20px + env(safe-area-inset-bottom));margin:0}
+.sheetin{background:var(--paper);width:min(520px,100%);border-radius:var(--r-lg) var(--r-lg) 0 0;padding:20px 20px calc(20px + env(safe-area-inset-bottom));margin:0;max-height:92vh;overflow-y:auto;-webkit-overflow-scrolling:touch}
 .sheetin h3{font-size:22px;margin:0}
 .prow{display:flex;gap:8px;align-items:center;margin-top:12px}
 .prow input{flex:1;font:inherit;font-size:28px;font-weight:700;border:2px solid var(--acc);border-radius:12px;padding:8px 14px;background:transparent;color:inherit;min-height:56px;text-align:left}
