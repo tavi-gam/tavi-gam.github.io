@@ -47,6 +47,7 @@ button[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:
   <div style="display:flex;gap:8px;flex-wrap:wrap"><input class="q" id="q" placeholder="חיפוש לפי שם או קוד"><button class="ghost" id="theme">🌙</button><a class="ghost" href="nihul-40b5b0.html" style="display:inline-flex;align-items:center;min-height:42px;padding:0 14px;border:2px solid var(--line);border-radius:12px;color:inherit;text-decoration:none;font-weight:600">⚙️ דף מנהל</a><button class="ghost" id="ref">🔄 רענון</button><button class="ghost" id="out">יציאה</button></div>
  </div>
  <div class="stats" id="stats"></div>
+ <div class="card" id="biz" hidden></div>
  <div class="card" id="health" hidden style="border-width:2px"></div>
  <div class="card" id="renew" hidden style="border:2px solid #c27a00"></div>
  <div style="display:flex;gap:8px;margin:6px 0 4px;flex-wrap:wrap"><button class="ghost" id="fOn" aria-pressed="true">🟢 מחוברים עכשיו</button><button class="ghost" id="fAll" aria-pressed="false">👨‍👩‍👧 כל המשפחות (מנויים)</button><button class="ghost" id="fSet">💳 מחיר ופרטי תשלום</button><button class="ghost" id="fPr">📊 מחירי רשתות</button></div>
@@ -81,6 +82,26 @@ function draw(){
  const active=F.filter(f=>(f.members||[]).some(isOn)).length;
  const live=F.filter(f=>f.presence&&f.presence.on&&now-f.presence.t<3*3600e3);
  $('stats').innerHTML=[['🟢','מחוברים עכשיו',mem],['👨‍👩‍👧','משפחות מחוברות',active],['🛒','בסופר עכשיו',live.length]].map(([i,t,v])=>`<div class="stat"><span class="mut">${i} ${t}</span><b>${v}</b></div>`).join('');
+ /* business overview: estimated monthly revenue (MRR) + trial→paid conversion */
+ {const ff=new Date().getFullYear()>=2099;const isFree=f=>f.paid_until&&new Date(f.paid_until).getFullYear()>=2099;
+  const payers=F.filter(f=>f.state==='paid'&&!isFree(f));
+  const freeForever=F.filter(f=>f.state==='paid'&&isFree(f));
+  const trials=F.filter(f=>f.state==='trial');
+  const expired=F.filter(f=>f.state==='expired');
+  const mp=parseFloat(String((DATA&&DATA.price)||'').replace(/[^\d.]/g,''))||0;
+  const mrr=payers.length*mp;
+  const decided=payers.length+expired.length;
+  const conv=decided>0?Math.round(payers.length/decided*100):null;
+  const nis=v=>'₪'+Math.round(v).toLocaleString('he-IL');
+  const tiles=[
+   ['💰','הכנסה חודשית משוערת',mp?nis(mrr):'—',mp?`${payers.length} מנויים × ${nis(mp)}`:'הגדירו מחיר חודשי'],
+   ['🎯','שיעור המרה',conv==null?'—':conv+'%',decided?`${payers.length} שילמו מתוך ${decided} שסיימו ניסיון`:'אין עדיין נתוני המרה'],
+   ['👛','מנויים משלמים',payers.length,freeForever.length?`+${freeForever.length} חינם לתמיד`:''],
+   ['⏳','בניסיון עכשיו',trials.length,expired.length?`${expired.length} נגמר להן`:''],
+  ];
+  $('biz').hidden=false;
+  $('biz').innerHTML='<h2 style="margin:0 0 10px">📊 תמונת עסק</h2><div class="stats">'+tiles.map(([i,t,v,s])=>`<div class="stat"><span class="mut">${i} ${t}</span><b>${v}</b>${s?`<span class="mut" style="display:block;font-size:12px;font-weight:400;margin-top:2px">${esc(s)}</span>`:''}</div>`).join('')+'</div><div class="mut" style="font-size:11.5px;margin-top:8px">הכנסה חודשית משוערת לפי מחיר חודשי × מנויים משלמים (מנויים שנתיים נספרים כחודשי). שיעור ההמרה = משלמים מתוך מי שסיימו ניסיון.</div>';
+ }
  const soon=F.filter(f=>{const pu=f.paid_until?new Date(f.paid_until).getTime():0,tu=f.trial_until?new Date(f.trial_until).getTime():0;
   if(f.state==='paid')return pu-now<7*day&&pu<4e12;if(f.state==='trial')return tu-now<3*day;return f.state==='expired'&&now-tu<30*day});
  const rn=$('renew');rn.hidden=!soon.length;
