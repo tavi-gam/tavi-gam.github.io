@@ -23,6 +23,7 @@ ONLY = [c for c, v in CHAINS.items() if v in sys.argv[1:]] or list(CHAINS)
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CAT = json.load(open(os.path.join(ROOT, 'tools', 'catalog.json'), encoding='utf-8'))
 OUT = os.path.join(ROOT, 'prices.json')
+HIST_OUT = os.path.join(ROOT, 'history.json')
 
 # ---------- text matching ----------
 STRIP = re.compile(r'[״׳"\'`´’‘\(\)\[\]\.,/\\\-_+*:;!?|]')
@@ -299,6 +300,44 @@ def main():
     print(f'changes: {len(changes)}')
     json.dump({'updated': now, 'changes': {'t': now, 'count': len(changes), 'list': changes[:300]}, 'history': hist[:30], 'chains': res},
               open(OUT, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+
+    # --- per-product daily price history (separate file, kept lean) ---
+    # Today's cheapest price per catalog product, taken across chains that are fresh
+    # (updated within ~2 days), so stale chains don't pollute the series.
+    try:
+        today = time.strftime('%Y-%m-%d', time.gmtime(now))
+        fresh_cut = now - 2 * 86400
+        today_min = {}
+        for chain, cur in res.items():
+            if not cur or cur.get('t', 0) < fresh_cut:
+                continue
+            for n, v in cur.get('items', {}).items():
+                p = v.get('p')
+                if not p:
+                    continue
+                if n not in today_min or p < today_min[n]:
+                    today_min[n] = round(float(p), 2)
+        hdoc = {}
+        if os.path.exists(HIST_OUT):
+            try:
+                hdoc = json.load(open(HIST_OUT, encoding='utf-8'))
+            except Exception:
+                hdoc = {}
+        series = hdoc.get('series', {})
+        for n, p in today_min.items():
+            s = series.get(n, [])
+            if s and s[-1][0] == today:
+                s[-1][1] = min(s[-1][1], p)  # same-day re-run: keep cheapest
+            else:
+                s.append([today, p])
+            series[n] = s[-60:]  # keep ~2 months
+        # drop products not seen for a long while to keep the file small
+        series = {n: s for n, s in series.items() if s and (now - time.mktime(time.strptime(s[-1][0], '%Y-%m-%d'))) < 75 * 86400}
+        json.dump({'updated': now, 'series': series},
+                  open(HIST_OUT, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+        print(f'history: {len(series)} products, {len(today_min)} priced today')
+    except Exception:
+        print('history FAILED'); traceback.print_exc()
 
 if __name__ == '__main__':
     main()

@@ -132,6 +132,14 @@ h3{font-size:17px;margin:0 0 8px;font-weight:700}
 .pill.amber{background:#b5790d;color:#fff}
 .pill.green{background:#1f8a4c;color:#fff}
 .pill.gold{background:#e7b100;color:#3a2e00}
+button.tpill{border:0;cursor:pointer;font-family:inherit;background:light-dark(#eef1f4,#2a2f36);color:light-dark(#4a5560,#c7cfd8)}
+button.tpill.dn{background:light-dark(#dff0e6,#1f3a2a);color:light-dark(#1f8a4c,#5fd08a)}
+button.tpill.upp{background:light-dark(#fbe6e3,#3a2320);color:light-dark(#c2452e,#f0a79a)}
+button.tpill.green{cursor:pointer}
+.spark{background:light-dark(#f6f8fa,#1a1e24);border-radius:var(--r);padding:10px 12px 6px;margin-bottom:12px}
+.sprows{display:flex;flex-direction:column;gap:2px;margin-bottom:6px}
+.sprow{display:flex;justify-content:space-between;padding:7px 2px;border-bottom:1px solid var(--line);font-size:15px}
+.sprow:last-child{border-bottom:0}.sprow b{font-weight:800}
 button.urgb{opacity:.45}button.urgb.on{opacity:1;color:#d8452e}
 .srow.urgent{border:2px solid #d8452e;background:#fff3f0}
 [data-theme=dark] .srow.urgent,body.dark .srow.urgent{background:#3a1f1b}
@@ -929,6 +937,7 @@ async function loadOff(){try{const r=await fetch('prices.json?h='+Math.floor(Dat
  const changed=+j.updated!==OFFT;OFF=j.chains;OFFT=+j.updated||0;OFFCHG=j.changes||null;
  const m={};const now=Date.now()/1000;(j.history||[]).filter(h=>now-h.t<7*86400).slice().reverse().forEach(h=>h.list.forEach(c=>{(m[c.ch]=m[c.ch]||{})[c.n]={old:(m[c.ch]&&m[c.ch][c.n]?m[c.ch][c.n].old:c.old),new:c.new,t:h.t}}));OFFCH=m;
  if(changed){render();if(typeof SHOP!=='undefined'&&SHOP)shopRender()}try{pupdRender()}catch(e){}}catch(e){}}
+async function loadHist(){try{const rh=await fetch('history.json?h='+Math.floor(Date.now()/36e5));if(!rh.ok)return;const jh=await rh.json();if(jh&&jh.series){PHIST=jh.series;render()}}catch(e){}}
 function pupdRender(){const el=document.getElementById('pupd');if(!el)return;
  const o=offChain(CHAIN);
  if(!OFFT||!o||!o.items){el.hidden=true;return}
@@ -970,7 +979,7 @@ function confetti(){
   document.body.appendChild(d);setTimeout(()=>d.remove(),(dur+delay)*1000+120)}
  try{toast(CELEB[Math.floor(Math.random()*CELEB.length)])}catch(e){}
 }
-loadOff();setInterval(()=>{if(document.visibilityState==='visible')loadOff()},30*60*1000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){loadOff();offlineBar();flushPending()}});
+loadOff();loadHist();setInterval(()=>{if(document.visibilityState==='visible'){loadOff();loadHist()}},30*60*1000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){loadOff();loadHist();offlineBar();flushPending()}});
 offlineBar();setTimeout(flushPending,3500);
 /* ---------- language (phase 1: core UI) ---------- */
 const I18N={
@@ -1278,7 +1287,7 @@ function render(){try{quickBtn()}catch(e){}try{if(navigator.clearAppBadge)naviga
   const nd=ci>=0&&g.some(x=>!x.d);
   h+=`<section class="aisle" style="--ac:${acOf(ci)}"><h2><em>${stop}</em>${a}${nd?`<button type="button" class="adone" data-aisle="${ci}" aria-label="סמן הכול ב${esc(a)}">✓ הכול</button>`:''}</h2><ul class="items">`+g.map(x=>`<li class="${x.d?'done':''}${x.id===JUSTDONE?' jd':''}" data-id="${esc(x.id)}"><div class="swipebg" aria-hidden="true"></div><div class="rowin">
    <button class="tick" data-a="t" aria-label="סמן ${esc(x.n)}"><span></span></button>
-   <span class="name" data-a="t">${x.add&&DB?`<span class="av" data-uid="${esc(x.add)}"></span>`:''}${PHOTOS[x.n]?`<img class="ph" src="${PHOTOS[x.n]}" alt="">`:''}${x.u&&!x.d?'<span class="pill red">🎯 דחוף</span>':''}${!x.d&&promoOf(x.n,CHAIN)?'<span class="pill green">🏷️ מבצע</span>':''}${STAPLES.includes(x.n)?'<span class="pill gold" title="מוצר קבוע">★ קבוע</span> ':''}${esc(x.n)}${x.note?`<small class="note-l">״${esc(x.note)}״</small>`:''}${x.d&&x.by?`<small class="who" data-by="${esc(x.by)}">סומן כנקנה</small>`:sub(x)}${!x.d&&x.add&&DB?`<small class="adder" data-uid="${esc(x.add)}"></small>`:''}</span>
+   <span class="name" data-a="t">${x.add&&DB?`<span class="av" data-uid="${esc(x.add)}"></span>`:''}${PHOTOS[x.n]?`<img class="ph" src="${PHOTOS[x.n]}" alt="">`:''}${x.u&&!x.d?'<span class="pill red">🎯 דחוף</span>':''}${!x.d&&promoOf(x.n,CHAIN)?'<span class="pill green">🏷️ מבצע</span>':''}${!x.d?trendPill(x.n):''}${STAPLES.includes(x.n)?'<span class="pill gold" title="מוצר קבוע">★ קבוע</span> ':''}${esc(x.n)}${x.note?`<small class="note-l">״${esc(x.note)}״</small>`:''}${x.d&&x.by?`<small class="who" data-by="${esc(x.by)}">סומן כנקנה</small>`:sub(x)}${!x.d&&x.add&&DB?`<small class="adder" data-uid="${esc(x.add)}"></small>`:''}</span>
    <span class="qty"><button data-a="m" aria-label="פחות">−</button><output>${esc(x.q)}</output><button data-a="p" aria-label="יותר">+</button></span>
    <input class="price${x.src==='est'||x.src==='rough'?' est':''}" inputmode="decimal" placeholder="₪" aria-label="מחיר ליחידה ${esc(x.n)}" value="${x.p===''||x.p==null?'':esc(x.p)}">
    <button class="edn${x.note?' has':''}" data-a="n" aria-label="הערה ל${esc(x.n)}">✎</button>
@@ -1299,6 +1308,37 @@ function render(){try{quickBtn()}catch(e){}try{if(navigator.clearAppBadge)naviga
  if(LANG!=='he')try{translateDOM($('list'));translateDOM($('grid'));translateDOM(document.getElementById('pupd'))}catch(e){}
 }
 function promoOf(n,ch){const o=offChain(ch);const m=o&&o.items&&o.items[n];return m&&m.s?m.s:null}
+/* per-product daily cheapest-price history (history.json) */
+let PHIST={};
+function histOf(n){const s=PHIST[n];return s&&s.length>=3?s:null}
+function trendOf(n){const s=histOf(n);if(!s)return null;
+ const cur=s[s.length-1][1];const prices=s.map(e=>e[1]);
+ const min=Math.min(...prices),max=Math.max(...prices);
+ // price ~7 days back: last entry whose date is <= today-7, else the oldest
+ const cut=new Date();cut.setHours(0,0,0,0);cut.setDate(cut.getDate()-7);const cs=cut.toISOString().slice(0,10);
+ let base=s[0][1];for(const e of s){if(e[0]<=cs)base=e[1];else break;}
+ const diff=cur-base,pct=base?diff/base:0;
+ const isMin=cur<=min+0.001&&max-min>=0.3&&s.length>=5;
+ let dir='';if(Math.abs(diff)>=0.3&&Math.abs(pct)>=0.03)dir=diff<0?'down':'up';
+ return{cur,base,min,max,diff,pct,dir,isMin,s}}
+function trendPill(n){const t=trendOf(n);if(!t)return '';
+ if(t.isMin)return '<button type="button" class="pill green tpill" data-spark="'+esc(n)+'" title="המחיר הנמוך ביותר מהחודש">📉 הכי זול מהחודש</button>';
+ if(t.dir==='down')return '<button type="button" class="pill tpill dn" data-spark="'+esc(n)+'" title="ירד לאחרונה">▼ ירד '+money(Math.abs(t.diff))+'</button>';
+ if(t.dir==='up')return '<button type="button" class="pill tpill upp" data-spark="'+esc(n)+'" title="התייקר לאחרונה">▲ עלה '+money(Math.abs(t.diff))+'</button>';
+ return '';}
+function sparkSVG(s){const ps=s.map(e=>e[1]);const mn=Math.min(...ps),mx=Math.max(...ps),rng=mx-mn||1;
+ const W=240,H=56,n=s.length;const x=i=>n<2?W/2:i/(n-1)*W;const y=v=>H-4-((v-mn)/rng)*(H-12);
+ let d='';s.forEach((e,i)=>{d+=(i?'L':'M')+x(i).toFixed(1)+' '+y(e[1]).toFixed(1)+' '});
+ const lastX=x(n-1),lastY=y(s[n-1][1]);
+ const up=s[n-1][1]>s[0][1];const col=up?'#d2574e':'#46b05a';
+ return '<svg viewBox="0 0 '+W+' '+H+'" width="100%" height="'+H+'" preserveAspectRatio="none" aria-hidden="true"><path d="'+d+'" fill="none" stroke="'+col+'" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="'+lastX.toFixed(1)+'" cy="'+lastY.toFixed(1)+'" r="3.5" fill="'+col+'"/></svg>';}
+function sparkOpen(n){const t=trendOf(n);if(!t)return;
+ let el=document.getElementById('sparksheet');if(!el){el=document.createElement('div');el.id='sparksheet';el.className='sheet';document.body.appendChild(el);el.onclick=e=>{if(e.target===el||e.target.dataset.x)el.hidden=true}}
+ const s=t.s;const dd=d=>{const p=d.split('-');return p[2]+'/'+p[1]};
+ const rows=[['מחיר היום',money(t.cur)],['הכי זול ('+dd(s.reduce((a,b)=>b[1]<a[1]?b:a)[0])+')',money(t.min)],['הכי יקר',money(t.max)]];
+ el.hidden=false;
+ el.innerHTML='<div class="sheetin" role="dialog" aria-modal="true" aria-label="היסטוריית מחיר"><h3 style="margin:0 0 2px">📈 '+esc(n)+'</h3><p class="hint" style="margin:0 0 10px">המחיר הזול ביותר מבין הרשתות, '+s.length+' ימים אחרונים</p><div class="spark">'+sparkSVG(s)+'</div><div class="sprows">'+rows.map(r=>'<div class="sprow"><span>'+esc(r[0])+'</span><b>'+r[1]+'</b></div>').join('')+'</div><div class="prow"><button type="button" class="ghost" data-x="1">סגירה</button></div></div>';}
+
 function pdate(e){const p=String(e).split('-');return p.length===3?(+p[2])+'/'+(+p[1]):e}
 function promoRender(){const card=$('promoCard');if(!card)return;const open=list().filter(x=>!x.d);const myCh=OFFMAP[CHAIN]||CHAIN;const rows=[];
  open.forEach(x=>{const hits=Object.keys(OFF).map(ch=>({ch,s:promoOf(x.n,ch)})).filter(h=>h.s);if(!hits.length)return;
@@ -1703,6 +1743,7 @@ $('chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)
   toast(`נוסף: ${b.dataset.pre}`,()=>{added.forEach(k=>{delete ITEMS[k];push(k)});render()})}
  else{add(b.dataset.n);render()}});
 $('list').addEventListener('click',e=>{
+ const sp=e.target.closest('[data-spark]');if(sp){e.stopPropagation();sparkOpen(sp.dataset.spark);return}
  const lf=e.target.closest('.lf');if(lf){LFILTER=lf.dataset.f;render();return}
  const ad=e.target.closest('.adone');if(ad){const ci=+ad.dataset.aisle;const ids=list().filter(x=>x.c===ci&&!x.d).map(x=>x.id);if(ids.length){ids.forEach(id=>{const t=ITEMS[id];if(t){t.d=true;t.by=ME}push(id)});try{navigator.vibrate&&navigator.vibrate(18)}catch(_e){}render();toast(`סומנו ${ids.length} פריטים ב${AISLES[ci]}`,()=>{ids.forEach(id=>{const t=ITEMS[id];if(t){t.d=false;t.by=''}push(id)});render()})}return}
  const a=e.target.closest('[data-a]');if(!a)return;
