@@ -169,22 +169,42 @@ $('fSet').onclick=()=>{const c=$('setCard');c.hidden=!c.hidden;if(!c.hidden&&DAT
 const CATPIC=['🥬','🍞','🥙','🍗','🧀','🥫','🥣','🍫','🥤','🧊','🧽','🧴','👶','🐾','🛒'];
 let PRICESET=null;
 async function priceSet(){if(PRICESET)return PRICESET;const s=new Set();try{const j=await(await fetch('prices.json?t='+Date.now())).json();Object.values(j.chains||{}).forEach(c=>Object.entries(c.items||{}).forEach(([n,v])=>{if(v&&v.p>0)s.add(n)}))}catch(e){}PRICESET=s;return s}
+/* normalize spelling noise only (spaces, apostrophe/geresh variants) but KEEP what distinguishes
+   products — numbers and %. So "קוטג׳"/"קוטג" merge, but "קוטג׳ 3%" and "קוטג׳ 5%" stay separate. */
+const normKey=n=>String(n||'').trim().toLowerCase().replace(/[׳'`´’]/g,'').replace(/\s*%/g,'%').replace(/\s+/g,' ');
 async function loadCat(){const el=$('catBody');el.innerHTML='<div class="mut">טוען…</div>';
  try{const r=await fetch(SB_URL+'/rest/v1/rpc/shop_super_cat',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({pass:PASS,minfam:1})});
   const cands=await r.json();
   if(!Array.isArray(cands)||!cands.length){el.innerHTML='<div class="mut" style="padding:8px 0">אין כרגע מוצרים חדשים מחוץ לקטלוג 🎉</div>';return}
-  const ps=await priceSet();cands.forEach(c=>c._pr=ps.has(c.n));cands.sort((a,b)=>(b._pr-a._pr)||(b.famn-a.famn));
-  el.innerHTML=cands.map(c=>`<div class="catrow" data-n="${esc(c.n)}" data-c="${c.c}">
+  const ps=await priceSet();
+  // group only true spelling-duplicates (same normalized key); variants like 3%/5% keep different keys
+  const groups={};cands.forEach(c=>{const k=normKey(c.n);(groups[k]=groups[k]||[]).push(c)});
+  const rows=Object.values(groups).map(vs=>{vs.forEach(v=>v._pr=ps.has(v.n));
+   const canon=[...vs].sort((a,b)=>(b._pr-a._pr)||(b.famn-a.famn)||(b.n.length-a.n.length))[0];
+   return{n:canon.n,c:canon.c,famn:vs.reduce((s,v)=>s+(+v.famn||0),0),_pr:vs.some(v=>v._pr),all:vs.map(v=>v.n)}});
+  rows.sort((a,b)=>(b._pr-a._pr)||(b.famn-a.famn));
+  el.innerHTML=rows.map(c=>{const others=c.all.filter(n=>n!==c.n);
+   return `<div class="catrow" data-n="${esc(c.n)}" data-c="${c.c}" data-all="${esc(JSON.stringify(c.all))}">
     <div style="flex:1;min-width:0"><b>${CATPIC[c.c]||'🛒'} ${esc(c.n)}</b>
-      <div class="mut" style="font-size:12px">${c.famn} ${c.famn===1?'משפחה ביקשה':'משפחות ביקשו'} · ${c._pr?'✅ נמצא מחיר אמיתי':'⚠️ אין התאמת מחיר'}</div></div>
+      <div class="mut" style="font-size:12px">${c.famn} ${c.famn===1?'משפחה ביקשה':'משפחות ביקשו'} · ${c._pr?'✅ נמצא מחיר אמיתי':'⚠️ אין התאמת מחיר'}</div>
+      ${others.length?`<div class="mut" style="font-size:11.5px">🔗 איחוד כתיבים: ${esc(others.join(', '))}</div>`:''}</div>
     <button class="ghost" data-a="add" style="border-color:#1f8a4c;color:#1f8a4c">✓ אשר</button>
-    <button class="ghost" data-a="dismiss" style="color:#b3261e;border-color:#b3261e">דחה</button></div>`).join('');
+    <button class="ghost" data-a="dismiss" style="color:#b3261e;border-color:#b3261e">דחה</button></div>`}).join('');
  }catch(e){el.innerHTML='<div class="mut">לא הצלחתי לטעון מועמדים</div>'}}
 $('fCat').onclick=()=>{const c=$('catCard');c.hidden=!c.hidden;if(!c.hidden)loadCat()};
+async function catAdd(nm,cat,dismiss){const r=await fetch(SB_URL+'/rest/v1/rpc/shop_super_cat_add',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({pass:PASS,nm,cat,dismiss})});return r.json()}
 $('catBody').addEventListener('click',async e=>{const btn=e.target.closest('[data-a]');if(!btn)return;const row=btn.closest('.catrow');if(!row)return;
- const nm=row.dataset.n,cat=+row.dataset.c,dismiss=btn.dataset.a==='dismiss';btn.disabled=true;
- try{const r=await fetch(SB_URL+'/rest/v1/rpc/shop_super_cat_add',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({pass:PASS,nm,cat,dismiss})});
-  if(await r.json()){toast(dismiss?'נדחה':'✓ נוסף לקטלוג לכל המשפחות');row.style.opacity=.4;row.style.pointerEvents='none'}else{toast('נכשל');btn.disabled=false}}catch(err){toast('אין חיבור');btn.disabled=false}});
+ const nm=row.dataset.n,cat=+row.dataset.c,dismiss=btn.dataset.a==='dismiss';
+ let all=[nm];try{all=JSON.parse(row.dataset.all||'[]');if(!all.length)all=[nm]}catch(_){}
+ row.querySelectorAll('button').forEach(b=>b.disabled=true);
+ try{
+  // approve: canonical gets added, other spellings are marked handled so they won't reappear.
+  // dismiss: every spelling is dismissed.
+  const ok=await catAdd(nm,cat,dismiss);
+  for(const other of all){if(other!==nm)await catAdd(other,cat,true)}
+  if(ok){toast(dismiss?'נדחה':'✓ נוסף לקטלוג לכל המשפחות');row.style.opacity=.4;row.style.pointerEvents='none'}
+  else{toast('נכשל');row.querySelectorAll('button').forEach(b=>b.disabled=false)}
+ }catch(err){toast('אין חיבור');row.querySelectorAll('button').forEach(b=>b.disabled=false)}});
 $('sSave').onclick=async()=>{try{const r=await fetch(SB_URL+'/rest/v1/rpc/shop_super_pub',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({pass:PASS,price:$('sPrice').value.trim(),price_year:$('sYear').value.trim(),payinfo:$('sPay').value.trim()})});
  if(await r.json()){toast('נשמר');$('setCard').hidden=true;load()}else toast('נכשל')}catch(e){toast('אין חיבור')}};
 $('lf').addEventListener('submit',async e=>{e.preventDefault();$('err').textContent='';PASS=$('pw').value;
