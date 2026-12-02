@@ -555,7 +555,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="gShine" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".35" stop-color="#fff" stop-opacity=".05"/><stop offset=".7" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".16"/></linearGradient><radialGradient id="gRound" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".25"/><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".28"/></radialGradient></defs></svg>
 <div class="wrap">
   <div class="pad">
-    <header><h1>תביא גם <small class="h1s" data-i18n="subtitle">רשימת הקניות של המשפחה</small></h1><button id="langBtn" type="button" aria-label="שפה / Language" style="margin-inline-start:auto;background:transparent;border:1.5px solid var(--line);border-radius:var(--r-sm);min-height:40px;padding:0 12px;font-size:18px;color:inherit;cursor:pointer;display:grid;place-items:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 2.5 15 0 18M12 3c-2.5 2.5-2.5 15 0 18"/></svg></button><span class="count" id="count"></span></header>
+    <header><h1>תביא גם <small class="h1s">רשימת הקניות של המשפחה</small></h1><button id="langBtn" type="button" aria-label="שפה / Language" style="margin-inline-start:auto;background:transparent;border:1.5px solid var(--line);border-radius:var(--r-sm);min-height:40px;padding:0 12px;font-size:18px;color:inherit;cursor:pointer;display:grid;place-items:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 2.5 15 0 18M12 3c-2.5 2.5-2.5 15 0 18"/></svg></button><span class="count" id="count"></span></header>
     <p class="sync" id="sync" role="status"></p>
     <div class="setrow">
       <label class="store"><span data-i18n="buyAt">קונה ב:</span>
@@ -979,7 +979,7 @@ function confetti(){
   document.body.appendChild(d);setTimeout(()=>d.remove(),(dur+delay)*1000+120)}
  try{toast(CELEB[Math.floor(Math.random()*CELEB.length)])}catch(e){}
 }
-loadOff();loadHist();setInterval(()=>{if(document.visibilityState==='visible'){loadOff();loadHist()}},30*60*1000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){loadOff();loadHist();offlineBar();flushPending()}});
+applyGreeting();loadOff();loadHist();setInterval(()=>{if(document.visibilityState==='visible'){loadOff();loadHist()}},30*60*1000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){applyGreeting();loadOff();loadHist();offlineBar();flushPending()}});
 offlineBar();setTimeout(flushPending,3500);
 /* ---------- language (phase 1: core UI) ---------- */
 const I18N={
@@ -989,6 +989,26 @@ const I18N={
  en:{name:'English',subtitle:'The family shopping list',buyAt:'Buy at:',budget:'Budget:',near:'Open stores near me',video:'Video: how it works',catalog:'Catalog',list:'List',history:'History',add:'Add',search:'Search a product, or type one not in the catalog',pricesTitle:'Store prices',langTitle:'Choose language'}
 };
 let LANG='he';try{LANG=localStorage.getItem('shop-lang')||'he'}catch(e){}if(!I18N[LANG])LANG='he';
+/* small & warm: time-of-day greeting + subtle seasonal accent in the header */
+let MENAME='';
+const GREET={he:['בוקר טוב','צהריים טובים','ערב טוב','לילה טוב'],ar:['صباح الخير','نهارك سعيد','مساء الخير','ليلة سعيدة'],ru:['Доброе утро','Добрый день','Добрый вечер','Доброй ночи'],en:['Good morning','Good afternoon','Good evening','Good night']};
+const GRICON=['☀️','🌤️','🌙','🌛'];
+function greetWord(){const h=new Date().getHours();const i=h>=5&&h<12?0:h>=12&&h<17?1:h>=17&&h<22?2:3;const g=(GREET[LANG]||GREET.he)[i];return{txt:g,icon:GRICON[i]}}
+function hebDate(d){try{const p=new Intl.DateTimeFormat('en-u-ca-hebrew',{month:'long',day:'numeric'}).formatToParts(d);let m='',day=0;for(const x of p){if(x.type==='month')m=x.value;if(x.type==='day')day=+x.value}return{m,day}}catch(e){return{m:'',day:0}}}
+function seasonAccent(){const{m,day}=hebDate(new Date());
+ if((m==='Kislev'&&day>=24)||(m==='Tevet'&&day<=2))return'🕎';      // חנוכה
+ if(m==='Shevat'&&day>=14&&day<=16)return'🌳';                       // ט״ו בשבט
+ if((m==='Adar'||m==='Adar II')&&day>=13&&day<=15)return'🎭';        // פורים
+ if(m==='Nisan'&&day>=15&&day<=21)return'🫓';                        // פסח
+ if(m==='Iyar'&&day>=3&&day<=6)return'🇮🇱';                          // יום העצמאות (בקירוב)
+ if(m==='Iyar'&&day>=17&&day<=19)return'🔥';                         // ל״ג בעומר
+ if(m==='Sivan'&&day>=5&&day<=7)return'🌾';                          // שבועות
+ if(m==='Av'&&day>=14&&day<=16)return'❤️';                           // ט״ו באב
+ if(m==='Tishri'&&day>=1&&day<=2)return'🍯';                         // ראש השנה
+ if(m==='Tishri'&&day>=15&&day<=21)return'🛖';                       // סוכות
+ return'';}
+let _grKey='';
+function applyGreeting(){try{const el=document.querySelector('.h1s');if(!el)return;const g=greetWord();const acc=seasonAccent();const txt=g.txt+(MENAME?(', '+MENAME):'')+' '+(acc||g.icon);if(txt===_grKey)return;_grKey=txt;el.textContent=txt}catch(e){}}
 /* full-coverage dictionary (machine-assisted; product names excluded by design) */
 const TX={en:{},ru:{},ar:{}};
 (function(){
@@ -1040,7 +1060,7 @@ function translateDOM(root){
   root.querySelectorAll('[placeholder],[aria-label],[title]').forEach(e=>{['placeholder','aria-label','title'].forEach(a=>{const v=e.getAttribute(a);if(v&&/[֐-׿]/.test(v)){const t=tr(v);if(t!==v)e.setAttribute(a,t)}})});
  }catch(e){}TRANSLATING=false;
 }
-function setLang(l){if(!I18N[l])l='he';const was=LANG;LANG=l;try{localStorage.setItem('shop-lang',l)}catch(e){}document.documentElement.lang=l;document.documentElement.dir=(l==='he'||l==='ar')?'rtl':'ltr';applyI18n();if(l==='he'&&was!=='he'){location.reload();return}translateDOM(document.body)}
+function setLang(l){if(!I18N[l])l='he';const was=LANG;LANG=l;try{localStorage.setItem('shop-lang',l)}catch(e){}document.documentElement.lang=l;document.documentElement.dir=(l==='he'||l==='ar')?'rtl':'ltr';applyI18n();if(l==='he'&&was!=='he'){location.reload();return}translateDOM(document.body);applyGreeting()}
 window.openLang=()=>{let el=document.getElementById('langsheet');if(!el){el=document.createElement('div');el.id='langsheet';el.className='sheet';document.body.appendChild(el)}
  el.innerHTML=`<div class="sheetin" role="dialog" aria-modal="true" aria-label="${(I18N[LANG]||I18N.he).langTitle}" style="text-align:center"><div style="font-size:48px">🌐</div><h3 style="margin:4px 0 12px">${(I18N[LANG]||I18N.he).langTitle}</h3>`+
   Object.keys(I18N).map(l=>`<button type="button" data-lang="${l}" class="${l===LANG?'add':'ghost'}" style="display:block;width:100%;margin:6px 0;min-height:50px;font-size:17px">${I18N[l].name}${l===LANG?' ✓':''}</button>`).join('')+
@@ -1267,7 +1287,7 @@ swipe($('list'),'.items li',(li,dir)=>{const id=li.dataset.id,x=ITEMS[id];if(!x)
  else{const s=[{id,...x}];delete ITEMS[id];push(id);render();toast(`"${x.n}" נמחק`,()=>restore(s))}});
 swipe($('shopList'),'.srow',(b)=>{b.dataset.swiped='';b.click()});
 /* ---------- render ---------- */
-function render(){try{quickBtn()}catch(e){}try{if(navigator.clearAppBadge)navigator.clearAppBadge()}catch(e){}
+function render(){try{applyGreeting()}catch(e){}try{quickBtn()}catch(e){}try{if(navigator.clearAppBadge)navigator.clearAppBadge()}catch(e){}
  list().forEach(x=>{const[v,k]=resolve(x.n,x.c);ITEMS[x.id].p=v;ITEMS[x.id].src=k});
  const it=list(),done=it.filter(x=>x.d).length;
  $('count').textContent=it.length?`${done} מתוך ${it.length} בעגלה`:'';
@@ -1818,7 +1838,7 @@ render();status('מתחבר לרשימה המשותפת…');
  try{db=await window.claude?.use?.('db')}catch(e){}
  try{user=await window.claude?.use?.('user')}catch(e){}
  if(!db){status();return}
- USER=user;try{ME=(user&&await user.id())||''}catch(e){}
+ USER=user;try{ME=(user&&await user.id())||''}catch(e){}try{meName().then(n=>{MENAME=n||MENAME;applyGreeting()})}catch(e){}
  try{if(user&&user.can){const w=await user.can('data.write');if(w===false)READONLY=true}}catch(e){}
  DB=db;
  const seed=local&&local.items?ITEMS:null;  /* a list made before sharing was on */
