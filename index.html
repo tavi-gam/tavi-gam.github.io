@@ -732,6 +732,14 @@ const cleanCat=a=>Array.isArray(a)?a.filter(x=>x&&typeof x.n==='string'&&x.n.tri
 function applyCat(arr){
  CUSTOM.forEach(n=>{const c=IDX[n];if(c!=null){const i=CAT[c].indexOf(n);if(i>=0)CAT[c].splice(i,1)}delete IDX[n];const j=ALL.indexOf(n);if(j>=0)ALL.splice(j,1);delete PIC_CACHE[n]});CUSTOM.clear();
  MYCAT=arr;arr.forEach(x=>{if(IDX[x.n]!=null)return;CAT[x.c].unshift(x.n);IDX[x.n]=x.c;ALL.push(x.n);CUSTOM.add(x.n)})}
+/* global catalog: owner-approved products shared with every family (merged like MYCAT, but global) */
+let GLOBALCAT=[];const GCUSTOM=new Set();
+function applyGlobalCat(arr){
+ GCUSTOM.forEach(n=>{const c=IDX[n];if(c!=null){const i=CAT[c].indexOf(n);if(i>=0)CAT[c].splice(i,1)}delete IDX[n];const j=ALL.indexOf(n);if(j>=0)ALL.splice(j,1);delete PIC_CACHE[n]});GCUSTOM.clear();
+ GLOBALCAT=arr;arr.forEach(x=>{if(IDX[x.n]!=null)return;CAT[x.c].unshift(x.n);IDX[x.n]=x.c;ALL.push(x.n);GCUSTOM.add(x.n)})}
+async function loadGlobalCat(){try{
+ const r=await fetch('https://iqspnyespxskqrznpvcz.supabase.co/rest/v1/rpc/shop_global_cat',{method:'POST',headers:{apikey:'sb_publishable_XZF0tC5GMduD2LHvZ70D5g_9eUZs9vi',Authorization:'Bearer sb_publishable_XZF0tC5GMduD2LHvZ70D5g_9eUZs9vi','Content-Type':'application/json'},body:'{}'});
+ if(!r.ok)return;const j=await r.json();if(Array.isArray(j)){applyGlobalCat(cleanCat(j));try{render()}catch(e){}try{grid()}catch(e){}}}catch(e){}}
 /* basket totals, ILS, same 110-product basket, Institute for Retail Research via Pricez, Aug 2026 */
 const CHAINS=[['רמי לוי',1667.53],['אושר עד',1667.53*3151.83/3127.49,1],['נטו חסכון',1667.53*3157.17/3127.49,1],['יוחננוף',1729.20],['קרפור היפר',1743.70],['מחסני השוק',1797.21],['סלאח דבאח',1868.41],['ויקטורי',1875.18],['קשת טעמים',1955.53],['יוניברס',1987.87],['שופרסל דיל',2038.18],['טיב טעם',2243.04]];
 const OTHER=['שופרסל שלי','יש חסד','חצי חינם','קרפור מרקט','קינג סטור','סופר שכונתי','רשת אחרת'];
@@ -1002,7 +1010,7 @@ function confetti(){
   document.body.appendChild(d);setTimeout(()=>d.remove(),(dur+delay)*1000+120)}
  try{toast(CELEB[Math.floor(Math.random()*CELEB.length)])}catch(e){}
 }
-applyGreeting();loadOff();loadHist();setInterval(()=>{if(document.visibilityState==='visible'){loadOff();loadHist()}},30*60*1000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){applyGreeting();loadOff();loadHist();offlineBar();flushPending()}});
+applyGreeting();loadGlobalCat();loadOff();loadHist();setInterval(()=>{if(document.visibilityState==='visible'){loadOff();loadHist()}},30*60*1000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){applyGreeting();loadOff();loadHist();offlineBar();flushPending()}});
 offlineBar();setTimeout(flushPending,3500);
 /* ---------- language (phase 1: core UI) ---------- */
 const I18N={

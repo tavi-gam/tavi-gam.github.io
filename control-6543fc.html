@@ -17,6 +17,8 @@ button.ghost{background:transparent;color:var(--ink);border:2px solid var(--line
 .top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}
 .stat{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:14px}.stat b{display:block;font-size:30px}
+.catrow{display:flex;align-items:center;gap:8px;padding:10px 0;border-top:1px dashed var(--line);flex-wrap:wrap}
+.catrow>div{flex:1;min-width:140px}.catrow button{flex:none;padding:6px 12px;font-size:14px}
 .fam{display:grid;gap:10px}.famh{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-start}
 .code{font:700 20px ui-monospace,Menlo,monospace;background:var(--chip);border-radius:10px;padding:4px 10px;direction:ltr;display:inline-block}
 .pill{display:inline-block;border-radius:99px;padding:3px 10px;font-size:13px;font-weight:600;background:var(--chip)}
@@ -50,11 +52,14 @@ button[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:
  <div class="card" id="biz" hidden></div>
  <div class="card" id="health" hidden style="border-width:2px"></div>
  <div class="card" id="renew" hidden style="border:2px solid #c27a00"></div>
- <div style="display:flex;gap:8px;margin:6px 0 4px;flex-wrap:wrap"><button class="ghost" id="fOn" aria-pressed="true">🟢 מחוברים עכשיו</button><button class="ghost" id="fAll" aria-pressed="false">👨‍👩‍👧 כל המשפחות (מנויים)</button><button class="ghost" id="fSet">💳 מחיר ופרטי תשלום</button><button class="ghost" id="fPr">📊 מחירי רשתות</button></div>
+ <div style="display:flex;gap:8px;margin:6px 0 4px;flex-wrap:wrap"><button class="ghost" id="fOn" aria-pressed="true">🟢 מחוברים עכשיו</button><button class="ghost" id="fAll" aria-pressed="false">👨‍👩‍👧 כל המשפחות (מנויים)</button><button class="ghost" id="fSet">💳 מחיר ופרטי תשלום</button><button class="ghost" id="fPr">📊 מחירי רשתות</button><button class="ghost" id="fCat">🧩 מוצרים מבוקשים</button></div>
  <div class="card" id="prCard" hidden><h2>📊 מחירים אמיתיים לפי רשת</h2><div class="mut" id="prUpd" style="margin-bottom:8px"></div>
   <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:15px"><thead><tr style="text-align:start;color:var(--mut)"><th style="text-align:start;padding:6px">רשת</th><th style="text-align:start;padding:6px">מוצרים עם מחיר</th><th style="text-align:start;padding:6px">כיסוי</th><th style="text-align:start;padding:6px">סניף</th><th style="text-align:start;padding:6px">עודכן</th><th style="text-align:start;padding:6px">סטטוס</th></tr></thead><tbody id="prBody"></tbody></table></div>
   <p class="mut" style="font-size:13px;margin-top:8px">מתעדכן לבד כל לילה מקובצי שקיפות המחירים של הרשתות. אותם נתונים שהאפליקציה משתמשת בהם.</p>
   <h2 style="margin-top:18px">📈 שינויים במחירים · 30 ימים אחרונים</h2><div id="prChg" class="mut"></div></div>
+ <div class="card" id="catCard" hidden><h2>🧩 מוצרים שמשפחות מוסיפות — ולא בקטלוג</h2>
+  <div class="mut" style="font-size:13px;margin:4px 0 12px">מוצרים שמשפחות הקלידו ידנית. אישור מוסיף אותם לקטלוג של <b>כל המשפחות</b> עם מחיר אמיתי. מוצג מי שהותאם לו מחיר תחילה.</div>
+  <div id="catBody"><div class="mut">טוען…</div></div></div>
  <div class="card" id="setCard" hidden><h2>💳 מה המשפחות רואות כשהניסיון נגמר</h2>
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><div><label class="mut">מחיר חודשי</label><input id="sPrice" maxlength="60"></div><div><label class="mut">מחיר שנתי</label><input id="sYear" maxlength="60"></div></div>
   <label class="mut" style="display:block;margin-top:10px">הסבר איך משלמים (מספר ביט / פייבוקס וכו׳)</label><textarea id="sPay" maxlength="600" style="width:100%;min-height:90px;border:2px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--bg);color:inherit;font:inherit"></textarea>
@@ -160,6 +165,26 @@ $('fPr').onclick=async()=>{const c=$('prCard');c.hidden=!c.hidden;if(c.hidden)re
   $('prBody').innerHTML=rows.map(x=>`<tr style="border-top:1px solid var(--line)"><td style="padding:8px 6px"><b>${esc(x.n)}</b></td><td style="padding:8px 6px">${x.k}</td><td style="padding:8px 6px">${x.ok?Math.round(x.k/tot*100)+'%':'—'}</td><td style="padding:8px 6px">${esc(x.st||'—')}</td><td style="padding:8px 6px">${x.t?new Date(x.t*1000).toLocaleDateString('he-IL'):'—'}</td><td style="padding:8px 6px">${x.ok?(x.old?'<span class="pill trial">ישן</span>':'<span class="pill paid">פעיל</span>'):'<span class="pill exp">לא נגיש</span>'}</td></tr>`).join('')}
  catch(e){$('prBody').innerHTML='<tr><td class="mut" style="padding:6px">לא הצלחתי לטעון את המחירים</td></tr>'}};
 $('fSet').onclick=()=>{const c=$('setCard');c.hidden=!c.hidden;if(!c.hidden&&DATA){$('sPrice').value=DATA.price||'';$('sYear').value=DATA.price_year||'';$('sPay').value=DATA.payinfo||''}};
+/* requested products (manual items across families) -> approve into the global catalog */
+const CATPIC=['🥬','🍞','🥙','🍗','🧀','🥫','🥣','🍫','🥤','🧊','🧽','🧴','👶','🐾','🛒'];
+let PRICESET=null;
+async function priceSet(){if(PRICESET)return PRICESET;const s=new Set();try{const j=await(await fetch('prices.json?t='+Date.now())).json();Object.values(j.chains||{}).forEach(c=>Object.entries(c.items||{}).forEach(([n,v])=>{if(v&&v.p>0)s.add(n)}))}catch(e){}PRICESET=s;return s}
+async function loadCat(){const el=$('catBody');el.innerHTML='<div class="mut">טוען…</div>';
+ try{const r=await fetch(SB_URL+'/rest/v1/rpc/shop_super_cat',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({pass:PASS,minfam:1})});
+  const cands=await r.json();
+  if(!Array.isArray(cands)||!cands.length){el.innerHTML='<div class="mut" style="padding:8px 0">אין כרגע מוצרים חדשים מחוץ לקטלוג 🎉</div>';return}
+  const ps=await priceSet();cands.forEach(c=>c._pr=ps.has(c.n));cands.sort((a,b)=>(b._pr-a._pr)||(b.famn-a.famn));
+  el.innerHTML=cands.map(c=>`<div class="catrow" data-n="${esc(c.n)}" data-c="${c.c}">
+    <div style="flex:1;min-width:0"><b>${CATPIC[c.c]||'🛒'} ${esc(c.n)}</b>
+      <div class="mut" style="font-size:12px">${c.famn} ${c.famn===1?'משפחה ביקשה':'משפחות ביקשו'} · ${c._pr?'✅ נמצא מחיר אמיתי':'⚠️ אין התאמת מחיר'}</div></div>
+    <button class="ghost" data-a="add" style="border-color:#1f8a4c;color:#1f8a4c">✓ אשר</button>
+    <button class="ghost" data-a="dismiss" style="color:#b3261e;border-color:#b3261e">דחה</button></div>`).join('');
+ }catch(e){el.innerHTML='<div class="mut">לא הצלחתי לטעון מועמדים</div>'}}
+$('fCat').onclick=()=>{const c=$('catCard');c.hidden=!c.hidden;if(!c.hidden)loadCat()};
+$('catBody').addEventListener('click',async e=>{const btn=e.target.closest('[data-a]');if(!btn)return;const row=btn.closest('.catrow');if(!row)return;
+ const nm=row.dataset.n,cat=+row.dataset.c,dismiss=btn.dataset.a==='dismiss';btn.disabled=true;
+ try{const r=await fetch(SB_URL+'/rest/v1/rpc/shop_super_cat_add',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({pass:PASS,nm,cat,dismiss})});
+  if(await r.json()){toast(dismiss?'נדחה':'✓ נוסף לקטלוג לכל המשפחות');row.style.opacity=.4;row.style.pointerEvents='none'}else{toast('נכשל');btn.disabled=false}}catch(err){toast('אין חיבור');btn.disabled=false}});
 $('sSave').onclick=async()=>{try{const r=await fetch(SB_URL+'/rest/v1/rpc/shop_super_pub',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({pass:PASS,price:$('sPrice').value.trim(),price_year:$('sYear').value.trim(),payinfo:$('sPay').value.trim()})});
  if(await r.json()){toast('נשמר');$('setCard').hidden=true;load()}else toast('נכשל')}catch(e){toast('אין חיבור')}};
 $('lf').addEventListener('submit',async e=>{e.preventDefault();$('err').textContent='';PASS=$('pw').value;
