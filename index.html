@@ -1941,12 +1941,14 @@ render();status('מתחבר לרשימה המשותפת…');
 <style>
 .onb{position:fixed;inset:0;z-index:28;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center}
 .onb[hidden]{display:none}
-.onb-in{background:var(--paper);color:var(--ink);width:min(520px,100%);border-radius:var(--r-lg) var(--r-lg) 0 0;padding:26px 22px calc(20px + env(safe-area-inset-bottom));text-align:center}
-.onb-ic{font-size:54px;line-height:1;width:104px;height:104px;margin:4px auto 16px;display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle at 50% 35%,var(--acc2),light-dark(#f4ede0,#20262b));box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.4)}
-.onb-in h2{margin:0 0 10px;font-size:23px}
-.onb-in ul{text-align:start;margin:0 auto 6px;padding:0 18px 0 0;line-height:1.75;font-size:16px;max-width:420px;list-style:none}
-.onb-in ul li{position:relative;padding-inline-start:26px;margin-bottom:9px}
-.onb-in ul li::before{content:"✓";position:absolute;inset-inline-start:0;top:0;color:var(--ok);font-weight:900}
+.onb-in{background:var(--paper);color:var(--ink);width:min(520px,100%);border-radius:var(--r-lg) var(--r-lg) 0 0;padding:16px 22px calc(20px + env(safe-area-inset-bottom));text-align:center;animation:onbup .32s cubic-bezier(.2,.9,.3,1)}
+@keyframes onbup{from{transform:translateY(26px);opacity:.6}to{transform:translateY(0);opacity:1}}
+.onb-in::before{content:"";display:block;width:42px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 20px}
+.onb-ic{font-size:56px;line-height:1;width:108px;height:108px;margin:2px auto 18px;display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle at 50% 32%,var(--acc2),light-dark(#f4ede0,#20262b));box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.4)}
+.onb-in h2{margin:0 0 14px;font-size:24px;font-weight:900;letter-spacing:-.02em}
+.onb-in ul{text-align:start;margin:0 auto 6px;padding:0;line-height:1.5;font-size:16px;max-width:420px;list-style:none}
+.onb-in ul li{position:relative;padding-inline-start:34px;margin-bottom:13px}
+.onb-in ul li::before{content:"✓";position:absolute;inset-inline-start:0;top:1px;width:22px;height:22px;border-radius:50%;background:light-dark(#dcefe3,#1f3a2a);color:var(--ok);display:grid;place-items:center;font-size:13px;font-weight:900}
 .onb-dots i{transition:width .25s,background .25s}
 .onb-dots{display:flex;gap:7px;justify-content:center;margin:16px 0}
 .onb-dots i{width:9px;height:9px;border-radius:50%;background:var(--line)}

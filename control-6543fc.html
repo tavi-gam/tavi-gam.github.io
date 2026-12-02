@@ -3,20 +3,22 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>תביא גם · שליטה</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
-:root{--ink:#1d2433;--paper:#fffdf8;--bg:#f4efe6;--line:#e6dfd2;--acc:#d8452e;--blue:#1f5fbf;--ok:#1f8a4c;--mut:#6b7280;--chip:#f1ebe0}
-[data-theme=dark]{--ink:#e8e6e1;--paper:#1f232b;--bg:#14171c;--line:#353b46;--mut:#9aa3b2;--chip:#2a2f38;color-scheme:dark}
-*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:16px}
+:root{--ink:#1d2433;--paper:#fffdf8;--bg:#f4efe6;--line:#e6dfd2;--acc:#d8452e;--blue:#1f5fbf;--ok:#1f8a4c;--mut:#6b7280;--chip:#f1ebe0;--shadow:0 6px 18px -10px rgba(30,25,15,.22);--shadow-sm:0 2px 8px -5px rgba(30,25,15,.18)}
+[data-theme=dark]{--ink:#e8e6e1;--paper:#1f232b;--bg:#14171c;--line:#353b46;--mut:#9aa3b2;--chip:#2a2f38;--shadow:0 8px 22px -10px rgba(0,0,0,.5);--shadow-sm:0 2px 10px -5px rgba(0,0,0,.45);color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;font-family:Rubik,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:16px}
 .wrap{max-width:1000px;margin:0 auto;padding:16px}
-h1{font-size:26px;margin:4px 0}h2{font-size:18px;margin:0 0 8px}.mut{color:var(--mut);font-size:14px}
-.card{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:16px;margin:12px 0}
+h1{font-size:27px;margin:4px 0;font-weight:900;letter-spacing:-.025em}h2{font-size:18px;margin:0 0 8px;font-weight:800;letter-spacing:-.015em}.mut{color:var(--mut);font-size:14px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:17px;margin:12px 0;box-shadow:var(--shadow)}
 input,button{font:inherit;font-size:16px}
 input{width:100%;min-height:46px;border:2px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--bg);color:inherit}
-button{min-height:42px;border:0;border-radius:12px;padding:0 14px;background:var(--acc);color:#fff;font-weight:600;cursor:pointer}
+button{min-height:42px;border:0;border-radius:12px;padding:0 14px;background:var(--acc);color:#fff;font-weight:600;cursor:pointer;transition:transform .08s,box-shadow .15s}button:active{transform:scale(.97)}
 button.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
 .top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}
-.stat{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:14px}.stat b{display:block;font-size:30px}
+.stat{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:var(--shadow-sm)}.stat b{display:block;font-size:30px;font-weight:800;letter-spacing:-.02em}
 .catrow{display:flex;align-items:center;gap:8px;padding:10px 0;border-top:1px dashed var(--line);flex-wrap:wrap}
 .catrow>div{flex:1;min-width:140px}.catrow button{flex:none;padding:6px 12px;font-size:14px}
 .fam{display:grid;gap:10px}.famh{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-start}
