@@ -59,6 +59,15 @@ button[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:
   <h2 style="margin-top:18px">📈 שינויים במחירים · 30 ימים אחרונים</h2><div id="prChg" class="mut"></div></div>
  <div class="card" id="catCard" hidden><h2>🧩 מוצרים שמשפחות מוסיפות — ולא בקטלוג</h2>
   <div class="mut" style="font-size:13px;margin:4px 0 12px">מוצרים שמשפחות הקלידו ידנית. אישור מוסיף אותם לקטלוג של <b>כל המשפחות</b> עם מחיר אמיתי. מוצג מי שהותאם לו מחיר תחילה.</div>
+  <div id="catCfg" style="background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:14px">
+   <label style="display:flex;align-items:center;gap:10px;cursor:pointer;font-weight:600"><input type="checkbox" id="caAuto" style="width:20px;height:20px">⚡ אישור אוטומטי</label>
+   <div class="mut" style="font-size:12.5px;margin:6px 0 10px">כשמופעל, מוצר שהקלידו <b id="caMinTxt">3</b> משפחות או יותר (אחרי איחוד כתיבים) נכנס לקטלוג לבד, כל לילה. מתחת לסף — נשאר לאישור ידני כאן.</div>
+   <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+    <span class="mut" style="font-size:13px">סף משפחות:</span>
+    <select id="caMin" style="padding:6px 10px;border-radius:10px;border:2px solid var(--line);background:transparent;color:inherit;font:inherit"><option>3</option><option>4</option><option>5</option><option>7</option><option>10</option></select>
+    <button class="ghost" id="caRun" style="margin-inline-start:auto">▶️ הרץ עכשיו</button>
+   </div>
+  </div>
   <div id="catBody"><div class="mut">טוען…</div></div></div>
  <div class="card" id="setCard" hidden><h2>💳 מה המשפחות רואות כשהניסיון נגמר</h2>
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><div><label class="mut">מחיר חודשי</label><input id="sPrice" maxlength="60"></div><div><label class="mut">מחיר שנתי</label><input id="sYear" maxlength="60"></div></div>
@@ -191,7 +200,12 @@ async function loadCat(){const el=$('catBody');el.innerHTML='<div class="mut">ט
     <button class="ghost" data-a="add" style="border-color:#1f8a4c;color:#1f8a4c">✓ אשר</button>
     <button class="ghost" data-a="dismiss" style="color:#b3261e;border-color:#b3261e">דחה</button></div>`}).join('');
  }catch(e){el.innerHTML='<div class="mut">לא הצלחתי לטעון מועמדים</div>'}}
-$('fCat').onclick=()=>{const c=$('catCard');c.hidden=!c.hidden;if(!c.hidden)loadCat()};
+function catCfgInit(){if(!DATA)return;$('caAuto').checked=String(DATA.catauto??'1')==='1';const m=String(DATA.catauto_min||'3');$('caMin').value=['3','4','5','7','10'].includes(m)?m:'3';$('caMinTxt').textContent=$('caMin').value}
+async function catCfgSave(){const auto=$('caAuto').checked,minfam=+$('caMin').value||3;$('caMinTxt').textContent=minfam;
+ try{await fetch(SB_URL+'/rest/v1/rpc/shop_super_cat_cfg',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({pass:PASS,auto,minfam})});toast('נשמר');if(DATA){DATA.catauto=auto?'1':'0';DATA.catauto_min=String(minfam)}}catch(e){toast('אין חיבור')}}
+$('caAuto').onchange=catCfgSave;$('caMin').onchange=catCfgSave;
+$('caRun').onclick=async()=>{$('caRun').disabled=true;try{const r=await fetch(SB_URL+'/rest/v1/rpc/shop_super_cat_run',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({pass:PASS})});const n=await r.json();toast(n>0?`✓ נוספו ${n} מוצרים אוטומטית`:'אין כרגע מוצרים שעברו את הסף');loadCat()}catch(e){toast('אין חיבור')}$('caRun').disabled=false};
+$('fCat').onclick=()=>{const c=$('catCard');c.hidden=!c.hidden;if(!c.hidden){catCfgInit();loadCat()}};
 async function catAdd(nm,cat,dismiss){const r=await fetch(SB_URL+'/rest/v1/rpc/shop_super_cat_add',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({pass:PASS,nm,cat,dismiss})});return r.json()}
 $('catBody').addEventListener('click',async e=>{const btn=e.target.closest('[data-a]');if(!btn)return;const row=btn.closest('.catrow');if(!row)return;
  const nm=row.dataset.n,cat=+row.dataset.c,dismiss=btn.dataset.a==='dismiss';
