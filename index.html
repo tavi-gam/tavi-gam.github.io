@@ -1479,11 +1479,46 @@ function recapOpen(){const d=recapData();if(!d){toast('עוד אין מספיק 
  el.onclick=e=>{if(e.target===el||e.target.dataset.x)el.hidden=true};
  $('recapShareB').onclick=()=>recapShare(d);
 }
-function recapShare(d){const r=v=>'₪'+Math.round(v).toLocaleString('he-IL');
+function recapShareText(d){const r=v=>'₪'+Math.round(v).toLocaleString('he-IL');
  const text=['✨ הסיכום שלנו בתביא גם'+(d.monthly?' · '+d.month:''),`🛒 ${d.shops} קניות · ${r(d.spent)}`,d.top.length?`🏆 הכי קנינו: ${d.top.join(', ')}`:'',d.favChain?`💚 רשת מועדפת: ${d.favChain}`:'',`📅 יום הקניות שלנו: ${d.busyDay}`].filter(Boolean).join('\n')+'\n\nhttps://tavi-gam.github.io';
  if(navigator.share)navigator.share({text}).catch(()=>{});
  else if(navigator.clipboard){navigator.clipboard.writeText(text).then(()=>toast('הסיכום הועתק')).catch(()=>{})}
  else toast('השיתוף לא נתמך במכשיר');
+}
+/* draw the recap as a shareable PNG (no external deps) */
+function recapBlob(d){return new Promise(res=>{try{
+ const W=1080,H=1600,r=v=>'₪'+Math.round(v).toLocaleString('he-IL');
+ const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+ const g=x.createLinearGradient(0,0,W*.4,H);g.addColorStop(0,'#c9372a');g.addColorStop(.45,'#d9642f');g.addColorStop(1,'#e0a93f');
+ x.fillStyle=g;x.fillRect(0,0,W,H);
+ const cx=W/2,F='Rubik,system-ui,sans-serif';x.textAlign='center';x.direction='rtl';x.fillStyle='#fff';
+ const rr=(X,Y,w,h,rad)=>{x.beginPath();x.moveTo(X+rad,Y);x.arcTo(X+w,Y,X+w,Y+h,rad);x.arcTo(X+w,Y+h,X,Y+h,rad);x.arcTo(X,Y+h,X,Y,rad);x.arcTo(X,Y,X+w,Y,rad);x.closePath()};
+ let y=150;
+ x.globalAlpha=.9;x.font='600 36px '+F;x.fillText('✨ הסיכום שלכם'+(d.monthly?' · '+d.month:''),cx,y);x.globalAlpha=1;
+ y+=95;x.font='900 74px '+F;x.fillText(d.persona.e+' '+d.persona.t,cx,y);
+ y+=235;x.font='900 210px '+F;x.fillText(String(d.shops),cx,y);
+ y+=78;x.globalAlpha=.92;x.font='600 44px '+F;x.fillText('קניות'+(d.monthly?' החודש':'')+' · '+r(d.spent)+' בסך הכול',cx,y);x.globalAlpha=1;
+ // stats panel
+ y+=70;const px=90,pw=W-180;const lines=[['🧺','סה״כ מוצרים',String(d.items)],['📅','יום הקניות',d.busyDay]];if(d.favChain)lines.push(['💚','רשת מועדפת',d.favChain]);
+ const ph=70+lines.length*78;x.fillStyle='rgba(255,255,255,.16)';rr(px,y,pw,ph,36);x.fill();
+ let ly=y+86;x.fillStyle='#fff';lines.forEach(l=>{x.textAlign='right';x.font='600 40px '+F;x.globalAlpha=.92;x.fillText(l[0]+' '+l[1],W-px-40,ly);x.globalAlpha=1;x.textAlign='left';x.font='800 44px '+F;x.fillText(l[2],px+40,ly);ly+=78});
+ y+=ph+60;
+ // top products
+ if(d.top.length){const th=78+d.top.length*72;x.fillStyle='rgba(255,255,255,.16)';rr(px,y,pw,th,36);x.fill();
+  x.fillStyle='#fff';x.textAlign='center';x.globalAlpha=.9;x.font='600 36px '+F;x.fillText('הכי קניתם',cx,y+64);x.globalAlpha=1;
+  const med=['🥇','🥈','🥉'];let ty=y+140;d.top.forEach((n,i)=>{x.textAlign='right';x.font='700 44px '+F;x.fillText(n,W-px-40,ty);x.textAlign='left';x.font='44px '+F;x.fillText(med[i]||'',px+40,ty);ty+=72});y+=th+60}
+ // footer
+ x.textAlign='center';x.globalAlpha=.95;x.font='800 46px '+F;x.fillText('🛒 תביא גם',cx,H-120);x.globalAlpha=.8;x.font='500 34px '+F;x.fillText('tavi-gam.github.io',cx,H-68);x.globalAlpha=1;
+ c.toBlob(b=>res(b),'image/png');
+}catch(e){res(null)}})}
+async function recapShare(d){const btn=document.getElementById('recapShareB');const lbl=btn?btn.textContent:'';if(btn){btn.disabled=true;btn.textContent='מכין תמונה…'}
+ try{if(document.fonts&&document.fonts.ready)await document.fonts.ready;
+  const blob=await recapBlob(d);
+  if(blob){const file=new File([blob],'tavi-gam-recap.png',{type:'image/png'});
+   if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file]})}catch(e){}if(btn){btn.disabled=false;btn.textContent=lbl}return}
+   const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='tavi-gam-recap.png';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),3000);toast('התמונה הורדה');if(btn){btn.disabled=false;btn.textContent=lbl}return}
+ }catch(e){}
+ if(btn){btn.disabled=false;btn.textContent=lbl}recapShareText(d);
 }
 let SHOP=false,PRES=null,KNOWN=null,FRESH=new Set();
 /* ---------- learned store route ---------- */
