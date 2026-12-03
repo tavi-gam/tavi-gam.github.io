@@ -1457,7 +1457,7 @@ function recapData(){
  const wd=[0,0,0,0,0,0,0];scope.forEach(h=>wd[new Date(h.t).getDay()]++);let bd=0;for(let i=1;i<7;i++)if(wd[i]>wd[bd])bd=i;
  const dayShare=shops?wd[bd]/shops:0;
  let persona;
- if(dayShare>=0.5)persona={e:'📅',t:'משפחת יום '+WDAY[bd]};
+ if(dayShare>=0.5)persona={e:'📅',t:'אלופי יום '+WDAY[bd]};
  else if(favEnt&&favEnt[1]/shops>=0.7)persona={e:'💚',t:'נאמנים ל'+favChain};
  else if(shops>=8)persona={e:'🏃',t:'משפחה על הגלגלים'};
  else persona={e:'🛒',t:'קניינים מגוונים'};
