@@ -1432,7 +1432,7 @@ function hist(){
  H.forEach(h=>{const m=mk(new Date(h.t)),o=months.find(x=>x.m===m);if(o)o.sum+=h.total});
  const thisM=months[5].sum,lastM=months[4].sum,avg=H.reduce((a,h)=>a+h.total,0)/H.length,mx=Math.max(1,...months.map(x=>x.sum));
  const r=v=>'₪'+Math.round(v).toLocaleString('he-IL');
- let h=`<div class="hs"><div><span>החודש</span><b>${r(thisM)}</b></div><div><span>חודש שעבר</span><b>${r(lastM)}</b></div><div><span>ממוצע לקנייה</span><b>${r(avg)}</b></div></div>
+ let h=`<button type="button" class="recapbtn" id="recapGo">✨ הסיכום שלכם</button><div class="hs"><div><span>החודש</span><b>${r(thisM)}</b></div><div><span>חודש שעבר</span><b>${r(lastM)}</b></div><div><span>ממוצע לקנייה</span><b>${r(avg)}</b></div></div>
  <h3>הוצאה לפי חודש</h3><div class="mbars">${months.map(o=>`<div><em>${o.sum?r(o.sum):''}</em><i style="height:${(o.sum/mx*100).toFixed(1)}%"></i>${o.label}</div>`).join('')}</div>
  <h3>קניות אחרונות</h3>`;
  h+=H.slice(0,30).map((t,i)=>{const d=new Date(t.t);return `<details class="trip"><summary><span>${d.toLocaleDateString('he-IL',{weekday:'long',day:'numeric',month:'long'})}<small>${esc(t.chain)} · ${t.count} מוצרים</small></span><b>${money(t.total)}</b></summary>
@@ -1440,6 +1440,50 @@ function hist(){
  h+='<p class="note">הסכומים מחושבים לפי המחירים שהיו ברשימה, כולל הערכות. הם לא מחליפים את הקבלה.</p>';
  $('histView').innerHTML=h;
  $('histView').querySelectorAll('.again').forEach(b=>b.addEventListener('click',()=>{const t=H[+b.dataset.i];t.items.forEach(x=>{if(!list().some(y=>y.n===x.n&&!y.d))add(x.q>1?x.q+' '+x.n:x.n)});render();toast('המוצרים נוספו לרשימה');setView('list')}));
+ const rg=$('recapGo');if(rg)rg.onclick=recapOpen;
+}
+/* ---- shareable family shopping recap ("Wrapped") ---- */
+const WDAY=['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'];
+function recapData(){
+ if(!HIST||!HIST.length)return null;
+ const mk=d=>d.getFullYear()*12+d.getMonth(),cm=mk(new Date());
+ let scope=HIST.filter(h=>mk(new Date(h.t))===cm),monthly=true;
+ if(scope.length<2){scope=HIST;monthly=false}
+ const shops=scope.length,spent=scope.reduce((a,h)=>a+(+h.total||0),0),items=scope.reduce((a,h)=>a+(+h.count||0),0);
+ const q={};scope.forEach(h=>(h.items||[]).forEach(x=>{if(x&&x.n)q[x.n]=(q[x.n]||0)+(+x.q||1)}));
+ const top=Object.entries(q).sort((a,b)=>b[1]-a[1]).slice(0,3).map(e=>e[0]);
+ const ch={};scope.forEach(h=>{if(h.chain)ch[h.chain]=(ch[h.chain]||0)+1});
+ const favEnt=Object.entries(ch).sort((a,b)=>b[1]-a[1])[0],favChain=favEnt?favEnt[0]:null;
+ const wd=[0,0,0,0,0,0,0];scope.forEach(h=>wd[new Date(h.t).getDay()]++);let bd=0;for(let i=1;i<7;i++)if(wd[i]>wd[bd])bd=i;
+ const dayShare=shops?wd[bd]/shops:0;
+ let persona;
+ if(dayShare>=0.5)persona={e:'📅',t:'משפחת יום '+WDAY[bd]};
+ else if(favEnt&&favEnt[1]/shops>=0.7)persona={e:'💚',t:'נאמנים ל'+favChain};
+ else if(shops>=8)persona={e:'🏃',t:'משפחה על הגלגלים'};
+ else persona={e:'🛒',t:'קניינים מגוונים'};
+ return{monthly,month:new Date().toLocaleDateString('he-IL',{month:'long'}),shops,spent,items,top,favChain,busyDay:WDAY[bd],persona};
+}
+function recapOpen(){const d=recapData();if(!d){toast('עוד אין מספיק קניות לסיכום');return}
+ const r=v=>'₪'+Math.round(v).toLocaleString('he-IL');const medal=['🥇','🥈','🥉'];
+ $('recapCard').innerHTML=`<h2>✨ הסיכום שלכם${d.monthly?' · '+d.month:''}</h2>
+  <div class="recap-persona">${d.persona.e} ${esc(d.persona.t)}</div>
+  <div class="recap-hero">${d.shops}<small>קניות${d.monthly?' החודש':''} · ${r(d.spent)} בסך הכול</small></div>
+  <div class="recap-grid">
+   <div class="recap-tile"><span>סה״כ מוצרים</span><b>${d.items}</b></div>
+   <div class="recap-tile"><span>יום הקניות שלכם</span><b>${esc(d.busyDay)}</b></div>
+   ${d.favChain?`<div class="recap-tile" style="grid-column:1/-1"><span>רשת מועדפת</span><b>💚 ${esc(d.favChain)}</b></div>`:''}
+  </div>
+  ${d.top.length?`<div class="recap-top"><span>הכי קניתם</span><ol>${d.top.map((n,i)=>`<li><i>${medal[i]||''}</i> ${esc(n)}</li>`).join('')}</ol></div>`:''}
+  <div class="recap-row"><button type="button" class="recap-share" id="recapShareB">📤 שיתוף</button><button type="button" class="recap-close" data-x="1">סגירה</button></div>`;
+ const el=$('recap');el.hidden=false;
+ el.onclick=e=>{if(e.target===el||e.target.dataset.x)el.hidden=true};
+ $('recapShareB').onclick=()=>recapShare(d);
+}
+function recapShare(d){const r=v=>'₪'+Math.round(v).toLocaleString('he-IL');
+ const text=['✨ הסיכום שלנו בתביא גם'+(d.monthly?' · '+d.month:''),`🛒 ${d.shops} קניות · ${r(d.spent)}`,d.top.length?`🏆 הכי קנינו: ${d.top.join(', ')}`:'',d.favChain?`💚 רשת מועדפת: ${d.favChain}`:'',`📅 יום הקניות שלנו: ${d.busyDay}`].filter(Boolean).join('\n')+'\n\nhttps://tavi-gam.github.io';
+ if(navigator.share)navigator.share({text}).catch(()=>{});
+ else if(navigator.clipboard){navigator.clipboard.writeText(text).then(()=>toast('הסיכום הועתק')).catch(()=>{})}
+ else toast('השיתוף לא נתמך במכשיר');
 }
 let SHOP=false,PRES=null,KNOWN=null,FRESH=new Set();
 /* ---------- learned store route ---------- */
@@ -1954,12 +1998,30 @@ render();status('מתחבר לרשימה המשותפת…');
 .onb-dots i{width:9px;height:9px;border-radius:50%;background:var(--line)}
 .onb-dots i.on{background:var(--acc,#d8452e);width:22px;border-radius:5px}
 .onb-row{display:flex;gap:10px}.onb-row button{flex:1;min-height:52px;font-size:17px}
+.recapbtn{width:100%;margin:0 0 14px;min-height:52px;border:0;border-radius:var(--r);font-size:17px;font-weight:800;color:#fff;cursor:pointer;background:linear-gradient(120deg,#d8452e,#e0813f 55%,#e0b347);box-shadow:var(--shadow)}
+.recap{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px}
+.recap[hidden]{display:none}
+.recap-card{width:min(440px,100%);max-height:92vh;overflow-y:auto;border-radius:24px;padding:26px 22px calc(24px + env(safe-area-inset-bottom));color:#fff;text-align:center;background:linear-gradient(160deg,#c9372a,#d9642f 45%,#e0a93f);box-shadow:0 20px 60px -15px rgba(0,0,0,.6);animation:onbup .35s cubic-bezier(.2,.9,.3,1)}
+.recap-card h2{margin:0 0 4px;font-size:15px;font-weight:700;opacity:.9;letter-spacing:.02em}
+.recap-persona{font-size:27px;font-weight:900;margin:2px 0 20px;letter-spacing:-.02em}
+.recap-hero{font-size:52px;font-weight:900;line-height:1;letter-spacing:-.03em}
+.recap-hero small{display:block;font-size:15px;font-weight:600;opacity:.9;margin-top:4px;letter-spacing:0}
+.recap-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:22px 0}
+.recap-tile{background:rgba(255,255,255,.16);border-radius:16px;padding:13px 10px;backdrop-filter:blur(2px)}
+.recap-tile span{display:block;font-size:12.5px;opacity:.9;margin-bottom:3px}
+.recap-tile b{font-size:19px;font-weight:800;line-height:1.15;display:block}
+.recap-top{background:rgba(255,255,255,.16);border-radius:16px;padding:14px;margin-bottom:22px}
+.recap-top span{font-size:12.5px;opacity:.9}.recap-top ol{margin:8px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px}
+.recap-top li{display:flex;gap:8px;align-items:center;font-weight:700;font-size:16px}.recap-top li i{font-style:normal;opacity:.85;font-weight:900}
+.recap-row{display:flex;gap:10px}.recap-row button{flex:1;min-height:50px;font-size:16px;font-weight:800;border:0;border-radius:14px;cursor:pointer}
+.recap-share{background:#fff;color:#c9372a}.recap-close{background:rgba(255,255,255,.2);color:#fff}
 </style>
 <div class="onb" id="onb" hidden role="dialog" aria-modal="true" aria-labelledby="onbT"><div class="onb-in">
  <video id="onbV" src="guide.mp4" muted playsinline controls preload="metadata" style="display:none;width:auto;max-width:100%;max-height:58vh;border-radius:16px;margin:0 auto 12px;background:#000;aspect-ratio:1/2"></video><button type="button" id="onbSnd" class="add" style="display:none;margin:0 auto 12px;min-height:46px;padding:0 20px">🔊 צפייה עם קול</button><div class="onb-ic" id="onbI" aria-hidden="true"></div><h2 id="onbT"></h2><ul id="onbB"></ul>
  <div class="onb-dots" id="onbD" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
  <div class="onb-row"><button type="button" class="ghost" id="onbS">דילוג</button><button type="button" class="add" id="onbN">הבא</button></div>
-</div></div>
+ </div></div>
+<div class="recap" id="recap" hidden role="dialog" aria-modal="true" aria-label="הסיכום שלכם"><div class="recap-card" id="recapCard"></div></div>
 <script>
 {
  const K='shop-onb-v5',$=id=>document.getElementById(id);
