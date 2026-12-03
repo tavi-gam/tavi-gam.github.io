@@ -1430,7 +1430,7 @@ async function aiSend(msg){
  let res;try{res=await window.__ai(msg)}catch(e){res={ok:false,error:'network'}}
  if(send){send.disabled=false;send.textContent='שליחה'}
  if(!out)return;
- if(!res||!res.ok){out.innerHTML='<p class="hint">'+(res&&res.error==='not_configured'?'העוזר עדיין לא מופעל — נפעיל אותו בקרוב.':'משהו השתבש, נסו שוב בעוד רגע.')+'</p>';return}
+ if(!res||!res.ok){const er=res&&res.error;out.innerHTML='<p class="hint">'+(er==='not_configured'?'העוזר עדיין לא מופעל — נפעיל אותו בקרוב.':er==='busy'?'העוזר עמוס כרגע 🙏 נסו שוב בעוד רגע.':'משהו השתבש, נסו שוב בעוד רגע.')+'</p>';return}
  let h='';if(res.reply)h+='<p class="airep">'+esc(res.reply)+'</p>';
  const items=Array.isArray(res.items)?res.items.slice():[];
  if(items.length){h+='<ul class="ailist">'+items.map((x,i)=>'<li data-i="'+i+'"><span>'+esc(x.n)+(x.q>1?' ×'+x.q:'')+'</span><button type="button" class="ailx" data-i="'+i+'" aria-label="הסר">✕</button></li>').join('')+'</ul><button type="button" class="add" id="aiAdd" style="width:100%;margin-top:4px">➕ הוספה לרשימה ('+items.length+')</button>';}
