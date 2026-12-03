@@ -140,6 +140,12 @@ button.tpill.green{cursor:pointer}
 .sprows{display:flex;flex-direction:column;gap:2px;margin-bottom:6px}
 .sprow{display:flex;justify-content:space-between;padding:7px 2px;border-bottom:1px solid var(--line);font-size:15px}
 .sprow:last-child{border-bottom:0}.sprow b{font-weight:800}
+.aibtn{flex:none;border:0;cursor:pointer;background:linear-gradient(130deg,#8b5cf6,#d8452e);color:#fff;font-size:19px;border-radius:var(--r);padding:0 13px;line-height:1}
+.airow{display:flex;gap:8px;margin-bottom:4px}.airow input{flex:1}
+.airep{background:light-dark(#f3eefc,#241f33);border-radius:var(--r);padding:11px 13px;margin:6px 0 10px;font-size:15px;line-height:1.5}
+.ailist{list-style:none;margin:0 0 6px;padding:0;display:flex;flex-direction:column;gap:6px}
+.ailist li{display:flex;align-items:center;justify-content:space-between;gap:8px;background:light-dark(#f6f8fa,#1a1e24);border-radius:12px;padding:9px 12px;font-weight:600;font-size:15px}
+.ailx{flex:none;border:0;background:transparent;color:var(--mut,#8a93a0);font-size:16px;cursor:pointer;padding:0 4px}
 button.urgb{opacity:.45}button.urgb.on{opacity:1;color:#d8452e}
 .srow.urgent{border:2px solid #d8452e;background:#fff3f0}
 [data-theme=dark] .srow.urgent,body.dark .srow.urgent{background:#3a1f1b}
@@ -399,6 +405,7 @@ function flush(){const names=[...new Set(pend)];pend=[];if(!names.length)return;
 window.__beacon=(p,d)=>{try{cache[p]=d;persist();fetch(SB_URL+'/rest/v1/rpc/shop_put',{method:'POST',keepalive:true,headers:{'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({code:cfg.code,p,d})}).catch(()=>{})}catch(e){}};
 window.__push=(t,b,g)=>sendPush(t,b,g);
 function sendPush(title,body,tag){fetch(FN,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:cfg.code,from:cfg.uid,title,body,tag}),keepalive:true}).catch(()=>{})}
+window.__ai=async(message)=>{try{const r=await fetch(SB_URL+'/functions/v1/ai-assist',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:cfg.code,message})});return await r.json()}catch(e){return{ok:false,error:'network'}}};
 const b64u=s=>{const p='='.repeat((4-s.length%4)%4);const r=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from([...r].map(c=>c.charCodeAt(0)))};
 const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
@@ -585,6 +592,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     <div class="tabs scroll" id="tabs" role="tablist" aria-label="קטגוריות"></div>
     <form id="f" autocomplete="off">
       <input type="text" id="inp" placeholder="חיפוש מוצר, או הקלדת מוצר שלא בקטלוג" data-i18n-ph="search" aria-label="חיפוש או הוספה" role="combobox" aria-expanded="false" aria-controls="sug">
+      <button class="aibtn" type="button" id="aiGo" aria-label="עוזר AI" title="עוזר AI">✨</button>
       <button class="add" type="submit" data-i18n="add">הוסף</button>
       <ul class="sug" id="sug" role="listbox"></ul>
     </form>
@@ -1107,6 +1115,7 @@ function updateThemeIcon(){const b=document.getElementById('themeBtn');if(!b)ret
 window.updateThemeIcon=updateThemeIcon;
 function applyTheme(){const r=document.documentElement;let t='';try{t=localStorage.getItem(THEME_K)||''}catch(e){}if(t==='light'||t==='dark')r.setAttribute('data-theme',t);else if(!r.classList.contains('a11y-dark'))r.removeAttribute('data-theme');updateThemeIcon()}
 document.getElementById('themeBtn')&&document.getElementById('themeBtn').addEventListener('click',()=>{const next=effTheme()==='dark'?'light':'dark';try{localStorage.setItem(THEME_K,next)}catch(e){}document.documentElement.setAttribute('data-theme',next);updateThemeIcon()});
+document.getElementById('aiGo')&&document.getElementById('aiGo').addEventListener('click',()=>aiOpen());
 applyTheme();
 let trT=0;const trObs=new MutationObserver(()=>{if(LANG==='he'||TRANSLATING)return;clearTimeout(trT);trT=setTimeout(()=>translateDOM(document.body),60)});
 try{trObs.observe(document.body,{childList:true,subtree:true,characterData:true})}catch(e){}
@@ -1399,6 +1408,37 @@ function sparkOpen(n){const t=trendOf(n);if(!t)return;
  const rows=[['מחיר היום',money(t.cur)],['הכי זול ('+dd(s.reduce((a,b)=>b[1]<a[1]?b:a)[0])+')',money(t.min)],['הכי יקר',money(t.max)]];
  el.hidden=false;
  el.innerHTML='<div class="sheetin" role="dialog" aria-modal="true" aria-label="היסטוריית מחיר"><h3 style="margin:0 0 2px">📈 '+esc(n)+'</h3><p class="hint" style="margin:0 0 10px">המחיר הזול ביותר מבין הרשתות, '+s.length+' ימים אחרונים</p><div class="spark">'+sparkSVG(s)+'</div><div class="sprows">'+rows.map(r=>'<div class="sprow"><span>'+esc(r[0])+'</span><b>'+r[1]+'</b></div>').join('')+'</div><div class="prow"><button type="button" class="ghost" data-x="1">סגירה</button></div></div>';}
+/* ---- AI shopping assistant ---- */
+function aiOpen(){
+ if(typeof window.__ai!=='function'){toast('העוזר זמין רק כשמחוברים לרשימה משפחתית');return}
+ let el=document.getElementById('aisheet');
+ if(!el){el=document.createElement('div');el.id='aisheet';el.className='sheet';document.body.appendChild(el);el.onclick=e=>{if(e.target===el||e.target.dataset.x)el.hidden=true}}
+ el.hidden=false;
+ el.innerHTML=`<div class="sheetin" role="dialog" aria-modal="true" aria-label="עוזר הקניות"><h3 style="margin:0 0 4px">✨ עוזר הקניות</h3>
+  <p class="hint" style="margin:0 0 12px">כתבו מה להוסיף, או שם של מנה — ואוסיף את המצרכים. למשל: ״חלב, ביצים ולחם״ או ״אני עושה שקשוקה״.</p>
+  <form id="aiForm" class="airow"><input id="aiMsg" type="text" maxlength="200" placeholder="מה להוסיף?" autocomplete="off" aria-label="בקשה לעוזר"><button type="submit" class="add" id="aiSend">שליחה</button></form>
+  <div id="aiOut"></div>
+  <div class="prow" style="margin-top:12px"><button type="button" class="ghost" data-x="1">סגירה</button></div></div>`;
+ const form=document.getElementById('aiForm');
+ form.onsubmit=e=>{e.preventDefault();const m=document.getElementById('aiMsg').value.trim();if(m)aiSend(m)};
+ setTimeout(()=>{const m=document.getElementById('aiMsg');if(m)m.focus()},120);
+}
+async function aiSend(msg){
+ const out=document.getElementById('aiOut'),send=document.getElementById('aiSend');
+ if(send){send.disabled=true;send.textContent='חושב…'}
+ if(out)out.innerHTML='<p class="hint">חושב… ✨</p>';
+ let res;try{res=await window.__ai(msg)}catch(e){res={ok:false,error:'network'}}
+ if(send){send.disabled=false;send.textContent='שליחה'}
+ if(!out)return;
+ if(!res||!res.ok){out.innerHTML='<p class="hint">'+(res&&res.error==='not_configured'?'העוזר עדיין לא מופעל — נפעיל אותו בקרוב.':'משהו השתבש, נסו שוב בעוד רגע.')+'</p>';return}
+ let h='';if(res.reply)h+='<p class="airep">'+esc(res.reply)+'</p>';
+ const items=Array.isArray(res.items)?res.items.slice():[];
+ if(items.length){h+='<ul class="ailist">'+items.map((x,i)=>'<li data-i="'+i+'"><span>'+esc(x.n)+(x.q>1?' ×'+x.q:'')+'</span><button type="button" class="ailx" data-i="'+i+'" aria-label="הסר">✕</button></li>').join('')+'</ul><button type="button" class="add" id="aiAdd" style="width:100%;margin-top:4px">➕ הוספה לרשימה ('+items.length+')</button>';}
+ out.innerHTML=h;
+ out.querySelectorAll('.ailx').forEach(b=>b.onclick=()=>{items[+b.dataset.i]=null;b.closest('li').remove();const left=items.filter(Boolean);const ab=document.getElementById('aiAdd');if(ab){ab.textContent='➕ הוספה לרשימה ('+left.length+')';ab.disabled=!left.length}});
+ const ab=document.getElementById('aiAdd');
+ if(ab)ab.onclick=()=>{const left=items.filter(Boolean);if(!left.length)return;left.forEach(x=>add(x.q>1?x.q+' '+x.n:x.n));toast('נוספו '+left.length+' פריטים');const sh=document.getElementById('aisheet');if(sh)sh.hidden=true;setView('list')};
+}
 
 function pdate(e){const p=String(e).split('-');return p.length===3?(+p[2])+'/'+(+p[1]):e}
 function promoRender(){const card=$('promoCard');if(!card)return;const open=list().filter(x=>!x.d);const myCh=OFFMAP[CHAIN]||CHAIN;const rows=[];
