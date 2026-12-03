@@ -9,8 +9,14 @@
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
+  "orientation": "portrait",
   "background_color": "#f3efe6",
   "theme_color": "#1d2327",
+  "screenshots": [
+    { "src": "store/01-list.png", "sizes": "1080x1920", "type": "image/png", "form_factor": "narrow", "label": "הרשימה המשפחתית עם מחירים אמיתיים וחיסכון" },
+    { "src": "store/02-compare.png", "sizes": "1080x1920", "type": "image/png", "form_factor": "narrow", "label": "השוואת מחירים בין הרשתות — איפה הכי זול" },
+    { "src": "store/04-recap.png", "sizes": "1080x1920", "type": "image/png", "form_factor": "narrow", "label": "הסיכום החודשי — כמה חסכתם" }
+  ],
   "icons": [
     {
       "src": "icon-192.png",
