@@ -1470,8 +1470,10 @@ function hist(){
  const months=[];for(let i=5;i>=0;i--){const m=cm-i;months.push({m,sum:0,label:new Date(Math.floor(m/12),m%12,1).toLocaleDateString('he-IL',{month:'short'})})}
  H.forEach(h=>{const m=mk(new Date(h.t)),o=months.find(x=>x.m===m);if(o)o.sum+=h.total});
  const thisM=months[5].sum,lastM=months[4].sum,avg=H.reduce((a,h)=>a+h.total,0)/H.length,mx=Math.max(1,...months.map(x=>x.sum));
+ const savedM=H.filter(h=>mk(new Date(h.t))===cm).reduce((a,h)=>a+(+h.save||0),0);
+ const savedAll=H.reduce((a,h)=>a+(+h.save||0),0);
  const r=v=>'₪'+Math.round(v).toLocaleString('he-IL');
- let h=`<button type="button" class="recapbtn" id="recapGo">✨ הסיכום שלכם</button><div class="hs"><div><span>החודש</span><b>${r(thisM)}</b></div><div><span>חודש שעבר</span><b>${r(lastM)}</b></div><div><span>ממוצע לקנייה</span><b>${r(avg)}</b></div></div>
+ let h=`${savedM>0?`<div class="savebar">💰 החודש חסכתם <b>${r(savedM)}</b><span>בזכות קנייה ברשת הזולה</span></div>`:savedAll>0?`<div class="savebar">💰 עד היום חסכתם <b>${r(savedAll)}</b><span>בזכות קנייה ברשת הזולה</span></div>`:''}<button type="button" class="recapbtn" id="recapGo">✨ הסיכום שלכם</button><div class="hs"><div><span>החודש</span><b>${r(thisM)}</b></div><div><span>חודש שעבר</span><b>${r(lastM)}</b></div><div><span>ממוצע לקנייה</span><b>${r(avg)}</b></div></div>
  <h3>הוצאה לפי חודש</h3><div class="mbars">${months.map(o=>`<div><em>${o.sum?r(o.sum):''}</em><i style="height:${(o.sum/mx*100).toFixed(1)}%"></i>${o.label}</div>`).join('')}</div>
  <h3>קניות אחרונות</h3>`;
  h+=H.slice(0,30).map((t,i)=>{const d=new Date(t.t);return `<details class="trip"><summary><span>${d.toLocaleDateString('he-IL',{weekday:'long',day:'numeric',month:'long'})}<small>${esc(t.chain)} · ${t.count} מוצרים</small></span><b>${money(t.total)}</b></summary>
@@ -1488,7 +1490,7 @@ function recapData(){
  const mk=d=>d.getFullYear()*12+d.getMonth(),cm=mk(new Date());
  let scope=HIST.filter(h=>mk(new Date(h.t))===cm),monthly=true;
  if(scope.length<2){scope=HIST;monthly=false}
- const shops=scope.length,spent=scope.reduce((a,h)=>a+(+h.total||0),0),items=scope.reduce((a,h)=>a+(+h.count||0),0);
+ const shops=scope.length,spent=scope.reduce((a,h)=>a+(+h.total||0),0),items=scope.reduce((a,h)=>a+(+h.count||0),0),saved=scope.reduce((a,h)=>a+(+h.save||0),0);
  const q={};scope.forEach(h=>(h.items||[]).forEach(x=>{if(x&&x.n)q[x.n]=(q[x.n]||0)+(+x.q||1)}));
  const top=Object.entries(q).sort((a,b)=>b[1]-a[1]).slice(0,3).map(e=>e[0]);
  const ch={};scope.forEach(h=>{if(h.chain)ch[h.chain]=(ch[h.chain]||0)+1});
@@ -1500,13 +1502,14 @@ function recapData(){
  else if(favEnt&&favEnt[1]/shops>=0.7)persona={e:'💚',t:'נאמנים ל'+favChain};
  else if(shops>=8)persona={e:'🏃',t:'משפחה על הגלגלים'};
  else persona={e:'🛒',t:'קניינים מגוונים'};
- return{monthly,month:new Date().toLocaleDateString('he-IL',{month:'long'}),shops,spent,items,top,favChain,busyDay:WDAY[bd],persona};
+ return{monthly,month:new Date().toLocaleDateString('he-IL',{month:'long'}),shops,spent,items,saved:Math.round(saved),top,favChain,busyDay:WDAY[bd],persona};
 }
 function recapOpen(){const d=recapData();if(!d){toast('עוד אין מספיק קניות לסיכום');return}
  const r=v=>'₪'+Math.round(v).toLocaleString('he-IL');const medal=['🥇','🥈','🥉'];
  $('recapCard').innerHTML=`<h2>✨ הסיכום שלכם${d.monthly?' · '+d.month:''}</h2>
   <div class="recap-persona">${d.persona.e} ${esc(d.persona.t)}</div>
   <div class="recap-hero">${d.shops}<small>קניות${d.monthly?' החודש':''} · ${r(d.spent)} בסך הכול</small></div>
+  ${d.saved>0?`<div class="recap-saved">💰 חסכתם ${r(d.saved)}<small>בזכות קנייה ברשת הזולה</small></div>`:''}
   <div class="recap-grid">
    <div class="recap-tile"><span>סה״כ מוצרים</span><b>${d.items}</b></div>
    <div class="recap-tile"><span>יום הקניות שלכם</span><b>${esc(d.busyDay)}</b></div>
@@ -1518,8 +1521,20 @@ function recapOpen(){const d=recapData();if(!d){toast('עוד אין מספיק 
  el.onclick=e=>{if(e.target===el||e.target.dataset.x)el.hidden=true};
  $('recapShareB').onclick=()=>recapShare(d);
 }
+/* gentle post-shop moment: show the month's savings and invite a share (once/day) */
+function maybeSharePrompt(){try{
+ const d=recapData();if(!d)return;
+ const today=new Date().toDateString();
+ try{if(localStorage.getItem('shop-sharep')===today)return;localStorage.setItem('shop-sharep',today)}catch(e){}
+ let el=document.getElementById('sharep');
+ if(!el){el=document.createElement('div');el.id='sharep';el.className='sheet';document.body.appendChild(el);el.onclick=e=>{if(e.target===el||e.target.dataset.x)el.hidden=true}}
+ const r=v=>'₪'+Math.round(v).toLocaleString('he-IL');
+ el.hidden=false;
+ el.innerHTML='<div class="sheetin" role="dialog" aria-modal="true" aria-label="קנייה נשמרה" style="text-align:center"><div style="font-size:42px;line-height:1">🎉</div><h3 style="margin:8px 0 4px">קנייה נשמרה!</h3>'+(d.saved>0?'<p class="hint" style="margin:0 0 16px;font-size:15px">💰 החודש חסכתם <b style="color:var(--ok);font-size:17px">'+r(d.saved)+'</b> בזכות קנייה ברשת הזולה</p>':'<p class="hint" style="margin:0 0 16px">הסיכום שלכם מתעדכן ✨</p>')+'<button type="button" class="add" id="sharepGo" style="width:100%;margin-bottom:8px;min-height:50px">✨ שתפו את הסיכום שלכם</button><button type="button" class="ghost" data-x="1" style="width:100%;min-height:46px">אחר כך</button></div>';
+ const g=document.getElementById('sharepGo');if(g)g.onclick=()=>{el.hidden=true;recapOpen()};
+}catch(e){}}
 function recapShareText(d){const r=v=>'₪'+Math.round(v).toLocaleString('he-IL');
- const text=['✨ הסיכום שלנו בתביא גם'+(d.monthly?' · '+d.month:''),`🛒 ${d.shops} קניות · ${r(d.spent)}`,d.top.length?`🏆 הכי קנינו: ${d.top.join(', ')}`:'',d.favChain?`💚 רשת מועדפת: ${d.favChain}`:'',`📅 יום הקניות שלנו: ${d.busyDay}`].filter(Boolean).join('\n')+'\n\nhttps://tavi-gam.github.io';
+ const text=['✨ הסיכום שלנו בתביא גם'+(d.monthly?' · '+d.month:''),`🛒 ${d.shops} קניות · ${r(d.spent)}`,d.saved>0?`💰 חסכנו ${r(d.saved)} בקנייה ברשת הזולה`:'',d.top.length?`🏆 הכי קנינו: ${d.top.join(', ')}`:'',d.favChain?`💚 רשת מועדפת: ${d.favChain}`:'',`📅 יום הקניות שלנו: ${d.busyDay}`].filter(Boolean).join('\n')+'\n\nhttps://tavi-gam.github.io';
  if(navigator.share)navigator.share({text}).catch(()=>{});
  else if(navigator.clipboard){navigator.clipboard.writeText(text).then(()=>toast('הסיכום הועתק')).catch(()=>{})}
  else toast('השיתוף לא נתמך במכשיר');
@@ -1537,6 +1552,7 @@ function recapBlob(d){return new Promise(res=>{try{
  y+=95;x.font='900 74px '+F;x.fillText(d.persona.e+' '+d.persona.t,cx,y);
  y+=235;x.font='900 210px '+F;x.fillText(String(d.shops),cx,y);
  y+=78;x.globalAlpha=.92;x.font='600 44px '+F;x.fillText('קניות'+(d.monthly?' החודש':'')+' · '+r(d.spent)+' בסך הכול',cx,y);x.globalAlpha=1;
+ if(d.saved>0){y+=56;const bw=W-240;x.fillStyle='rgba(255,255,255,.22)';rr(120,y,bw,96,28);x.fill();x.fillStyle='#fff';x.font='900 46px '+F;x.fillText('💰 חסכתם '+r(d.saved),cx,y+62);y+=96}
  // stats panel
  y+=70;const px=90,pw=W-180;const lines=[['🧺','סה״כ מוצרים',String(d.items)],['📅','יום הקניות',d.busyDay]];if(d.favChain)lines.push(['💚','רשת מועדפת',d.favChain]);
  const ph=70+lines.length*78;x.fillStyle='rgba(255,255,255,.16)';rr(px,y,pw,ph,36);x.fill();
@@ -1981,11 +1997,13 @@ $('finish').addEventListener('click',async()=>{
  const total=Math.round(got.reduce((a,x)=>a+(+x.p||0)*x.q,0)*100)/100;
  if(!finArm){finArm=1;$('finish').textContent=`לשמור קנייה של ${money(total)}?`;clearTimeout(finT);finT=setTimeout(()=>{finArm=0;$('finish').textContent='סיימתי קנייה ✓'},5000);return}
  finArm=0;clearTimeout(finT);$('finish').textContent='סיימתי קנייה ✓';
- const rec={t:Date.now(),total,count:got.length,chain:CHAIN,items:got.slice(0,150).map(x=>({n:x.n,q:x.q,p:+x.p||0}))};
+ let save=0;{const chs=Object.keys(OFF||{}).filter(ch=>!chainStale(ch));if(chs.length>=2)got.forEach(x=>{const paid=+x.p||0;if(!paid)return;let mx=0;chs.forEach(ch=>{const op=offPrice(x.n,ch);if(op>mx)mx=op});if(mx>paid)save+=(mx-paid)*x.q})}save=Math.round(save*100)/100;
+ const rec={t:Date.now(),total,save,count:got.length,chain:CHAIN,items:got.slice(0,150).map(x=>({n:x.n,q:x.q,p:+x.p||0}))};
  if(DB&&!READONLY){try{await DB.collection('history').doc(uid()).set(rec)}catch(e){toast('השמירה להיסטוריה נכשלה. נסו שוב');return}}
  else{HIST.unshift({id:uid(),...rec});HIST=HIST.slice(0,60)}
  got.forEach(x=>{delete ITEMS[x.id];push(x.id)});const n=addStaples();saveLocal();render();
  toast(`נשמרה קנייה של ${money(total)}${n?` · ${n} מוצרים קבועים נוספו`:''}`);
+ setTimeout(()=>{try{maybeSharePrompt()}catch(e){}},700);
 });
 $('undo').addEventListener('click',()=>{if(last)last();last=null;$('toast').classList.remove('on')});
 $('copy').addEventListener('click',async()=>{
@@ -2048,7 +2066,7 @@ render();status('מתחבר לרשימה המשותפת…');
  db.doc('settings/barcodes').onSnapshot(d=>{const v=d.exists?d.data():null;const m={};if(v&&v.m&&typeof v.m==='object')for(const[k,n]of Object.entries(v.m)){if(/^\d{6,20}$/.test(k)&&typeof n==='string')m[k]=n.slice(0,60)}BC=m},()=>{});
  db.doc('settings/catalog').onSnapshot(d=>{const v=d.exists?d.data():null;applyCat(cleanCat(v&&v.items));saveLocal();render();grid()},()=>{});
  db.doc('presence/shop').onSnapshot(d=>{const v=d.exists?d.data():null;PRES=v&&typeof v.by==='string'?{by:v.by,t:+v.t||0,on:!!v.on,quiet:!!v.quiet}:null;if(!PRES_READY&&PRES&&PRES.by===ME&&PRES.on&&!SHOP&&Date.now()-PRES.t<PRES_TTL)setTimeout(()=>{if(!SHOP)$('shopGo').click()},300);PRES_READY=true;presBanner()},()=>{});
- db.collection('history').orderBy('t','desc').limit(60).onSnapshot(sn=>{HIST=sn.docs.map(d=>{const v=d.data()||{};return{id:d.id,t:+v.t||0,total:+v.total||0,count:+v.count||0,chain:typeof v.chain==='string'?v.chain.slice(0,30):'',items:Array.isArray(v.items)?v.items.filter(i=>i&&typeof i.n==='string').slice(0,150).map(i=>({n:i.n.slice(0,60),q:Math.max(1,Math.min(99,+i.q||1)),p:+i.p>0?+i.p:0})):[]}});if(VIEW==='hist')hist()},()=>{});
+ db.collection('history').orderBy('t','desc').limit(60).onSnapshot(sn=>{HIST=sn.docs.map(d=>{const v=d.data()||{};return{id:d.id,t:+v.t||0,total:+v.total||0,save:+v.save>0?+v.save:0,count:+v.count||0,chain:typeof v.chain==='string'?v.chain.slice(0,30):'',items:Array.isArray(v.items)?v.items.filter(i=>i&&typeof i.n==='string').slice(0,150).map(i=>({n:i.n.slice(0,60),q:Math.max(1,Math.min(99,+i.q||1)),p:+i.p>0?+i.p:0})):[]}});if(VIEW==='hist')hist()},()=>{});
  saveLocal();
 })();
 }
@@ -2073,6 +2091,8 @@ render();status('מתחבר לרשימה המשותפת…');
 .onb-dots i.on{background:var(--acc,#d8452e);width:22px;border-radius:5px}
 .onb-row{display:flex;gap:10px}.onb-row button{flex:1;min-height:52px;font-size:17px}
 .recapbtn{width:100%;margin:0 0 14px;min-height:52px;border:0;border-radius:var(--r);font-size:17px;font-weight:800;color:#fff;cursor:pointer;background:linear-gradient(120deg,#d8452e,#e0813f 55%,#e0b347);box-shadow:var(--shadow)}
+.savebar{background:light-dark(#e4f6ea,#17311f);color:light-dark(#0f7a40,#7be8a6);border-radius:var(--r);padding:13px 16px;margin:0 0 12px;font-size:16px;font-weight:700;text-align:center}
+.savebar b{font-size:21px;font-weight:900;margin:0 4px}.savebar span{display:block;font-size:12.5px;font-weight:500;opacity:.9;margin-top:2px}
 .recap{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px}
 .recap[hidden]{display:none}
 .recap-card{width:min(440px,100%);max-height:92vh;overflow-y:auto;border-radius:24px;padding:26px 22px calc(24px + env(safe-area-inset-bottom));color:#fff;text-align:center;background:linear-gradient(160deg,#c9372a,#d9642f 45%,#e0a93f);box-shadow:0 20px 60px -15px rgba(0,0,0,.6);animation:onbup .35s cubic-bezier(.2,.9,.3,1)}
@@ -2080,6 +2100,8 @@ render();status('מתחבר לרשימה המשותפת…');
 .recap-persona{font-size:27px;font-weight:900;margin:2px 0 20px;letter-spacing:-.02em}
 .recap-hero{font-size:52px;font-weight:900;line-height:1;letter-spacing:-.03em}
 .recap-hero small{display:block;font-size:15px;font-weight:600;opacity:.9;margin-top:4px;letter-spacing:0}
+.recap-saved{background:rgba(255,255,255,.22);border-radius:16px;padding:12px 14px;margin:18px 0 0;font-size:22px;font-weight:900;letter-spacing:-.02em}
+.recap-saved small{display:block;font-size:13px;font-weight:600;opacity:.92;margin-top:2px;letter-spacing:0}
 .recap-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:22px 0}
 .recap-tile{background:rgba(255,255,255,.16);border-radius:16px;padding:13px 10px;backdrop-filter:blur(2px)}
 .recap-tile span{display:block;font-size:12.5px;opacity:.9;margin-bottom:3px}
