@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "io.github.tavi_gam.twa",
+    "sha256_cert_fingerprints": ["1B:BA:0A:18:BA:02:98:59:9A:61:59:5D:52:F5:96:8F:F9:00:E5:12:88:FB:C1:42:62:CD:71:EF:53:67:07:11"]
+  }
+}]
