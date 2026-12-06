@@ -410,7 +410,7 @@ window.__push=(t,b,g)=>sendPush(t,b,g);
 function sendPush(title,body,tag){fetch(FN,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:cfg.code,from:cfg.uid,title,body,tag}),keepalive:true}).catch(()=>{})}
 window.__ai=async(message)=>{try{const r=await fetch(SB_URL+'/functions/v1/ai-assist',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:cfg.code,message})});return await r.json()}catch(e){return{ok:false,error:'network'}}};
 window.__fam=()=>cfg.code||'';
-window.__report=async(payload)=>{try{payload=payload||{};const id=await rpc('shop_report_add',{code:cfg.code,p_kind:payload.kind==='idea'?'idea':'bug',p_category:(payload.category||'').slice(0,60)||null,p_message:String(payload.message||'').slice(0,2000),p_context:payload.context||null});return{ok:true,id}}catch(e){return{ok:false,error:e.code||'error'}}};
+window.__report=async(payload)=>{try{payload=payload||{};const id=await rpc('shop_report_add',{code:cfg.code,p_kind:payload.kind==='idea'?'idea':'bug',p_category:(payload.category||'').slice(0,60)||null,p_message:String(payload.message||'').slice(0,2000),p_context:payload.context||null,p_email:payload.email??null,p_urgency:payload.urgency??null,p_screenshot:payload.screenshot??null});return{ok:true,id}}catch(e){return{ok:false,error:e.code||'error'}}};
 const b64u=s=>{const p='='.repeat((4-s.length%4)%4);const r=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from([...r].map(c=>c.charCodeAt(0)))};
 const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
@@ -683,6 +683,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   <div class="repkind"><button type="button" class="rk on" data-k="bug">🐞 תקלה</button><button type="button" class="rk" data-k="idea">💡 הצעת שיפור</button></div>
   <label class="plab">במה מדובר? (לא חובה)<input id="repcat" maxlength="60" autocomplete="off" class="pdate" placeholder="למשל: רשימה, מחירים, התראות"></label>
   <label class="plab">פירוט<textarea id="repmsg" maxlength="1000" rows="4" placeholder="ספרו מה קרה או מה הייתם משפרים…" style="font:inherit;font-size:16px;border:2px solid var(--line);border-radius:12px;padding:10px 12px;background:transparent;color:inherit;resize:vertical;width:100%;box-sizing:border-box"></textarea></label>
+  <label class="plab">אימייל ליצירת קשר (לא חובה)<input id="repemail" type="email" maxlength="120" autocomplete="email" class="pdate" placeholder="כדי שנוכל לחזור אליכם"></label>
+  <label class="plab">דחיפות<select id="repurg" class="pdate" style="font:inherit;font-size:16px;border:2px solid var(--line);border-radius:12px;padding:10px 12px;background:transparent;color:inherit;width:100%;box-sizing:border-box"><option value="low">נמוכה</option><option value="normal" selected>רגילה</option><option value="high">גבוהה</option></select></label>
   <div class="prow"><button class="add" type="submit" id="repsend">שליחה</button><button type="button" id="repclose" class="ghost">ביטול</button></div>
   <p class="hint">הדיווח נשלח למפתח כדי לשפר את האפליקציה. לא נשלחים פרטים אישיים.</p></form></div>
 <div class="shop" id="shop" hidden role="dialog" aria-modal="true" aria-label="מצב קנייה">
@@ -1914,7 +1916,7 @@ window.openEmo=()=>{if(!window.__emos)return;const cur=window.__myEmo();let el=d
 function updateFam(){try{const c=window.__fam&&window.__fam();const bx=$('fambox'),cd=$('famcode');if(!bx||!cd)return;if(c){cd.textContent=c;bx.hidden=false}else{bx.hidden=true}}catch(e){}}
 updateFam();setTimeout(updateFam,1500);document.addEventListener('visibilitychange',updateFam);
 {const fc=$('famcopy');if(fc)fc.onclick=async()=>{const c=(window.__fam&&window.__fam())||'';if(!c)return;try{await navigator.clipboard.writeText(c);toast('הקוד הועתק')}catch(e){try{await navigator.share({text:c})}catch(_){}}};}
-window.openReport=()=>{const el=$('repsheet');if(!el)return;el.hidden=false;const m=el.querySelector('#repmsg'),cat=el.querySelector('#repcat');if(m)m.value='';if(cat)cat.value='';el.querySelectorAll('.rk').forEach(b=>b.classList.toggle('on',b.dataset.k==='bug'));setTimeout(()=>{m&&m.focus()},40)};
+window.openReport=()=>{const el=$('repsheet');if(!el)return;el.hidden=false;const m=el.querySelector('#repmsg'),cat=el.querySelector('#repcat'),em=el.querySelector('#repemail'),ug=el.querySelector('#repurg');if(m)m.value='';if(cat)cat.value='';if(em)em.value='';if(ug)ug.value='normal';el.querySelectorAll('.rk').forEach(b=>b.classList.toggle('on',b.dataset.k==='bug'));setTimeout(()=>{m&&m.focus()},40)};
 {const rb=$('repbtn');if(rb)rb.onclick=()=>window.openReport();}
 {const el=$('repsheet');if(el){
  el.addEventListener('click',e=>{if(e.target===el){el.hidden=true;return}const rk=e.target.closest('.rk');if(rk){el.querySelectorAll('.rk').forEach(b=>b.classList.remove('on'));rk.classList.add('on')}});
@@ -1923,9 +1925,11 @@ window.openReport=()=>{const el=$('repsheet');if(!el)return;el.hidden=false;cons
   const msg=(el.querySelector('#repmsg').value||'').trim();if(!msg){toast('כתבו קצת פירוט');return}
   const on=el.querySelector('.rk.on');const kind=on?on.dataset.k:'bug';
   const cat=(el.querySelector('#repcat').value||'').trim();
+  const email=(el.querySelector('#repemail')?.value||'').trim()||null;
+  const urgency=el.querySelector('#repurg')?.value||'normal';
   const btn=el.querySelector('#repsend');btn.disabled=true;
   const ctx={lang:LANG,chain:CHAIN,ua:navigator.userAgent,path:location.pathname,ts:Date.now()};
-  let r={ok:false};try{r=window.__report?await window.__report({kind,category:cat,message:msg,context:ctx}):{ok:false}}catch(_){r={ok:false}}
+  let r={ok:false};try{r=window.__report?await window.__report({kind,category:cat,message:msg,context:ctx,email,urgency}):{ok:false}}catch(_){r={ok:false}}
   btn.disabled=false;
   if(r&&r.ok){el.hidden=true;toast('תודה! הדיווח נשלח 🙏')}else{toast('לא הצלחנו לשלוח, נסו שוב')}
  });
