@@ -484,13 +484,14 @@ function openCust(fid,scroll){CUST=fid;const f=famByFid(fid);const card=$('custC
   ${bill(f)}
   <div class="nums" style="margin-top:8px"><span>📝 ברשימה: <b>${f.open_items||0}</b></span><span>📦 פריטים: <b>${f.items||0}</b></span><span>⭐ נוספו: <b>${f.catalog||0}</b></span><span class="mut">מזהה: ${esc(f.id)}</span></div>
   <h2 style="margin:16px 0 6px">🎫 כרטיסים של המשפחה</h2><div id="custTkts" class="mut">טוען…</div>
+  <h2 style="margin:16px 0 6px">💬 וואטסאפ של המשפחה</h2><div id="custWa" class="mut">טוען…</div>
   <h2 style="margin:16px 0 6px">✅ משימות של המשפחה</h2><div id="custTasks" class="mut">טוען…</div>
   <h2 style="margin:16px 0 6px">🗒️ הערות פנימיות</h2>
   <div style="display:flex;gap:8px;margin-bottom:8px"><input id="custNoteIn" maxlength="500" placeholder="הוסיפו הערה פנימית…"><button id="custNoteAdd" style="flex:none">הוספה</button></div>
   <div id="custNotes" class="mut">טוען…</div>`;
  $('custClose').onclick=()=>{card.hidden=true;CUST=null};
  $('custNoteAdd').onclick=addNote;
- loadCustTkts(f);loadCustTasks(f);loadCustNotes(f);
+ loadCustTkts(f);loadCustWa(f);loadCustTasks(f);loadCustNotes(f);
 }
 $('custCard').addEventListener('click',e=>{if(e.target.closest('[data-del]'))onDel(e)});
 $('custCard').addEventListener('click',onBill);
@@ -499,6 +500,22 @@ async function loadCustTkts(f){const el=$('custTkts');if(!el)return;
   let rows=r.ok?await r.json():[];if(!Array.isArray(rows))rows=[];
   rows=rows.filter(x=>{const fk=x.family??x.code??x.family_code;return fk!=null&&(String(fk)===String(f.code)||String(fk)===String(f.fid)||String(fk)===String(f.id))});
   el.innerHTML=rows.length?rows.map(x=>`<div class="tkt">${x.ticket_no?`<b style="direction:ltr">#${esc(x.ticket_no)}</b> `:''}<span class="pill">${esc(RST[x.status]||x.status||'')}</span> ${urgPill(x.urgency)} <span class="mut" style="font-size:12px">${esc(ago(x.created_at))}</span><div style="white-space:pre-wrap">${esc(x.message)}</div></div>`).join(''):'<div class="mut">אין כרטיסים למשפחה זו</div>';
+ }catch(e){el.innerHTML='<div class="mut">שגיאה בטעינה</div>'}}
+async function loadCustWa(f){const el=$('custWa');if(!el)return;
+ try{const rows=await rpc('shop_super_fam_wa',{p_family:f.code});const a=Array.isArray(rows)?rows:[];
+  if(!a.length){el.innerHTML='<div class="mut">אין שיחות וואטסאפ למשפחה זו עדיין.</div>';return}
+  const chats={},order=[];
+  a.forEach(x=>{const cid=x.chat_id||'';if(!chats[cid]){chats[cid]=[];order.push(cid)}chats[cid].push(x)});
+  const modeBadge=m=>{const mm=String(m||'').toUpperCase();return mm==='MANUAL'?'<span class="pill">👤 נציג</span>':mm==='PAUSED'?'<span class="pill">⏸️ מושהה</span>':'<span class="pill">🤖 בוט</span>'};
+  el.innerHTML=order.map(cid=>{
+   const msgs=chats[cid].slice().reverse();// oldest -> newest
+   const mode=(msgs.find(m=>m.mode)||{}).mode;
+   const digits=String(cid).replace(/@c\.us$/i,'').replace(/\D/g,'');
+   const head=`<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:10px 0 4px"><b style="direction:ltr">${esc(digits||cid)}</b>${modeBadge(mode)}${digits?`<a class="pill" style="text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/${digits}">פתח בוואטסאפ</a>`:''}</div>`;
+   const bubbles=msgs.map(m=>{const inbound=m.sender==='in';
+    return `<div style="display:flex;justify-content:${inbound?'flex-start':'flex-end'};margin:3px 0"><div class="tkt" style="max-width:85%;margin:0;background:${inbound?'var(--paper)':'var(--acc)'};color:${inbound?'inherit':'#fff'}"><div style="white-space:pre-wrap">${esc(m.body||'')}</div><div class="mut" style="font-size:12px;${inbound?'':'color:rgba(255,255,255,.8)'}">${esc(ago(m.at))}</div></div></div>`}).join('');
+   return head+bubbles;
+  }).join('');
  }catch(e){el.innerHTML='<div class="mut">שגיאה בטעינה</div>'}}
 async function loadCustTasks(f){const el=$('custTasks');if(!el)return;
  try{const rows=await rpcTry('shop_super_tasks',[{p_family:f.code},{family:f.code},{p_family:f.fid}]);const a=Array.isArray(rows)?rows:[];
