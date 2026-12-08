@@ -385,6 +385,13 @@ let REPF='',REPU='';
 const RKIND={bug:'🐞 תקלה',idea:'💡 הצעה'};
 const RST={new:'🆕 חדש',in_progress:'🔧 בטיפול',waiting:'⏳ ממתין',done:'✅ טופל',closed:'🔒 סגור'};
 function urgPill(u){if(!u)return '';return u==='high'?'<span class="pill exp">🔴 גבוהה</span>':u==='low'?'<span class="pill paid">🟢 נמוכה</span>':u==='normal'?'<span class="pill trial">🟡 רגילה</span>':'<span class="pill">'+esc(u)+'</span>'}
+function aiSevPill(s){const m={'גבוהה':'exp','בינונית':'trial','נמוכה':'paid'};return s?`<span class="pill ${m[s]||''}">חומרה: ${esc(s)}</span>`:''}
+function aiPanel(x){if(!x.ai_at)return '';
+ const dup=x.ai_dup_no?`<div style="color:#b3261e;font-weight:600;margin-top:4px">⚠️ נראה כפול לכרטיס #${esc(x.ai_dup_no)}</div>`:'';
+ const reply=x.ai_reply?`<div style="margin-top:6px"><div class="mut" style="font-size:12px">טיוטת תשובה למשתמש:</div><div class="aiReply" style="white-space:pre-wrap;line-height:1.5;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:6px 10px;margin-top:3px">${esc(x.ai_reply)}</div><button class="ghost aiCopy" style="font-size:13px;margin-top:4px">📋 העתק תשובה</button></div>`:'';
+ return `<div style="margin-top:8px;background:var(--paper);border:1px solid #7c3aed;border-radius:12px;padding:8px 12px">
+  <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><b style="color:#7c3aed">🤖 ניתוח AI</b>${x.ai_category?`<span class="pill">${esc(x.ai_category)}</span>`:''}${aiSevPill(x.ai_severity)}<span class="mut" style="font-size:11.5px">${esc(ago(x.ai_at))}</span></div>
+  ${x.ai_summary?`<div style="margin-top:4px;line-height:1.5">${esc(x.ai_summary)}</div>`:''}${dup}${reply}</div>`}
 async function loadReports(){const el=$('repBody');if(!el)return;el.innerHTML='<div class="mut">טוען…</div>';
  try{const body={pass:PASS};if(REPF)body.p_status=REPF;
   const r=await fetch(SB_URL+'/rest/v1/rpc/shop_super_reports',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});
@@ -403,17 +410,27 @@ async function loadReports(){const el=$('repBody');if(!el)return;el.innerHTML='<
      <div style="margin:6px 0;white-space:pre-wrap;line-height:1.5">${esc(x.message)}</div>
      ${(email||shot)?`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px">${email}${shot}</div>`:''}
      ${ctx?`<div class="mut" style="font-size:11.5px;direction:ltr;text-align:start;word-break:break-all">${ctx}</div>`:''}
+     ${aiPanel(x)}
      <div style="margin-top:6px"><input class="rNote" maxlength="500" placeholder="הערה פנימית…" value="${esc(x.admin_note??'')}" style="font-size:14px;min-height:38px"></div>
      <div class="rHistBox mut" style="font-size:12px;margin-top:6px"></div>
     </div>
     <div style="display:flex;flex-direction:column;gap:6px;flex:none">
      <select class="rStat" style="padding:6px 10px;border-radius:10px;border:2px solid var(--line);background:transparent;color:inherit;font:inherit">${stSel}</select>
      <button class="ghost rSave" style="border-color:#1f8a4c;color:#1f8a4c;font-size:14px">💾 שמירה</button>
+     <button class="ghost rAI" style="border-color:#7c3aed;color:#7c3aed;font-size:14px">🤖 נתח</button>
      <button class="ghost rHist" style="font-size:14px">📜 היסטוריה</button>
     </div></div>`}).join('');
  }catch(e){el.innerHTML='<div class="mut">לא הצלחתי לטעון כרטיסים</div>'}}
 async function reportSet(id,status,note){const r=await fetch(SB_URL+'/rest/v1/rpc/shop_super_report_set',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({pass:PASS,p_id:id,p_status:status,p_note:note})});return r.ok}
 $('repBody').addEventListener('click',async e=>{
+ const cp=e.target.closest('.aiCopy');
+ if(cp){const box=cp.closest('div').querySelector('.aiReply');const txt=box?box.innerText:'';
+  try{await navigator.clipboard.writeText(txt);toast('הועתק ✓')}catch(_){toast('לא ניתן להעתיק')}return}
+ const ai=e.target.closest('.rAI');
+ if(ai){const row=ai.closest('.catrow');ai.disabled=true;ai.textContent='⏳ מנתח…';
+  try{const r=await fetch(SB_URL+'/functions/v1/triage',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({pass:PASS,id:row.dataset.id})});
+   const d=await r.json();if(d&&d.ok){toast('✓ נותח');loadReports()}else{toast('ניתוח נכשל: '+((d&&d.error)||''));ai.disabled=false;ai.textContent='🤖 נתח'}
+  }catch(_){toast('אין חיבור');ai.disabled=false;ai.textContent='🤖 נתח'}return}
  const hb=e.target.closest('.rHist');
  if(hb){const row=hb.closest('.catrow');const box=row.querySelector('.rHistBox');box.textContent='טוען…';
   try{const rows=await rpc('shop_super_report_events',{p_id:row.dataset.id});const a=Array.isArray(rows)?rows:[];
