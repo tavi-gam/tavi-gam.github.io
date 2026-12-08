@@ -411,9 +411,6 @@ function sendPush(title,body,tag){fetch(FN,{method:'POST',headers:{'Content-Type
 window.__ai=async(message)=>{try{const r=await fetch(SB_URL+'/functions/v1/ai-assist',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:cfg.code,message})});return await r.json()}catch(e){return{ok:false,error:'network'}}};
 window.__fam=()=>cfg.code||'';
 window.__report=async(payload)=>{try{payload=payload||{};const id=await rpc('shop_report_add',{code:cfg.code,p_kind:payload.kind==='idea'?'idea':'bug',p_category:(payload.category||'').slice(0,60)||null,p_message:String(payload.message||'').slice(0,2000),p_context:payload.context||null,p_email:payload.email??null,p_urgency:payload.urgency??null,p_screenshot:payload.screenshot??null});return{ok:true,id}}catch(e){return{ok:false,error:e.code||'error'}}};
-window.__myReports=async()=>{try{return await rpc('shop_report_mine',{code:cfg.code})||[]}catch(e){return[]}};
-window.__reportThread=async(id)=>{try{return await rpc('shop_report_thread',{code:cfg.code,p_id:id})||[]}catch(e){return[]}};
-window.__reportReply=async(id,body)=>{try{const r=await rpc('shop_report_user_reply',{code:cfg.code,p_id:id,p_body:String(body||'').slice(0,2000)});return{ok:!!r,id:r}}catch(e){return{ok:false}}};
 const b64u=s=>{const p='='.repeat((4-s.length%4)%4);const r=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from([...r].map(c=>c.charCodeAt(0)))};
 const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
@@ -648,7 +645,6 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   <p class="note">כדי לצרף בני בית: שלחו להם את כתובת האתר ואת הקוד המשפחתי. כל סימון, מחיקה או הוספה מופיעים אצל כולם מיד.<br><button type="button" class="leave" onclick="window.openGuide&&openGuide()">📖 איך משתמשים</button> <button type="button" class="leave" onclick="window.openEmo&&openEmo()">😀 הסמל שלי</button> <button type="button" class="leave" onclick="window.openRef&&openRef()">🎁 הביאו חברים</button> <button type="button" class="leave" onclick="window.__shopLeave()">יציאה מהרשימה במכשיר הזה</button></p>
   <div class="fambox" id="fambox" hidden><span>הקוד המשפחתי שלכם:</span> <b id="famcode" dir="ltr"></b><button type="button" id="famcopy">📋 העתקה</button></div>
   <button type="button" class="repbtn" id="repbtn">🐞 דיווח על תקלה או הצעת שיפור</button>
-  <button type="button" class="repbtn" id="myrepbtn">📨 הפניות שלי</button>
 </div>
 <div class="sheet" id="psheet" hidden><form class="sheetin" id="pform" role="dialog" aria-modal="true" aria-labelledby="pn">
   <h3 id="pn"></h3><p id="ph" class="hint"></p>
@@ -681,27 +677,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 .repkind{display:flex;gap:8px;margin:2px 0 4px}
 .repkind .rk{flex:1;min-height:46px;border:2px solid var(--line);background:transparent;color:var(--ink);border-radius:12px;font:600 16px inherit;cursor:pointer}
 .repkind .rk.on{border-color:var(--acc);background:var(--acc);color:#fff}
-#myrepform,#rethform{display:block;max-height:92vh;overflow-y:auto}
-.mrlist{display:flex;flex-direction:column;gap:10px;margin:4px 0 2px}
-.mrrow{display:block;width:100%;text-align:start;background:transparent;border:2px solid var(--line);border-radius:14px;padding:12px 14px;cursor:pointer;color:inherit;font:inherit;min-height:44px}
-.mrrow:active{transform:scale(.995)}
-.mrtop{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.mrno{font:700 14px ui-monospace,monospace;color:var(--mute)}
-.mrbadge{font-size:12.5px;font-weight:700;border-radius:999px;padding:2px 10px;background:var(--bg,#f4efe6);color:var(--ink)}
-.mrdot{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:#d33;color:#fff;font-size:12px;font-weight:700;margin-inline-start:auto}
-.mrdate{font-size:12.5px;color:var(--mute)}
-.mrprev{margin:6px 0 0;font-size:15px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-.mrempty{text-align:center;color:var(--mute);padding:24px 8px;font-size:15.5px}
-.mrorig{background:var(--bg,#f4efe6);border-radius:14px;padding:12px 14px;margin:2px 0 10px;font-size:15px;white-space:pre-wrap;word-break:break-word}
-.mrthread{display:flex;flex-direction:column;gap:8px;margin:2px 0 4px;max-height:52vh;overflow-y:auto;-webkit-overflow-scrolling:touch}
-.mrbub{max-width:82%;border-radius:16px;padding:9px 13px;font-size:15px;white-space:pre-wrap;word-break:break-word;line-height:1.45}
-.mrbub .mrwho{display:block;font-size:12px;font-weight:700;opacity:.8;margin:0 0 2px}
-.mrbub .mrtime{display:block;font-size:11.5px;opacity:.65;margin:3px 0 0}
-.mrbub.user{align-self:flex-start;background:var(--acc);color:#fff}
-.mrbub.admin{align-self:flex-end;background:var(--bg,#f4efe6);color:var(--ink);border:1px solid var(--line)}
-.mrreply{display:flex;gap:8px;align-items:flex-end;margin-top:10px}
-.mrreply textarea{flex:1;font:inherit;font-size:16px;border:2px solid var(--line);border-radius:12px;padding:10px 12px;background:transparent;color:inherit;resize:vertical;min-height:48px;box-sizing:border-box}
-.mrreply button{min-height:48px}
+.wabtn{display:block;width:100%;margin:12px 0 0;background:#25d366;color:#fff;border:0;border-radius:12px;padding:12px 14px;font:700 16px inherit;min-height:48px;cursor:pointer;box-shadow:var(--shadow-sm)}
+.wabtn:active{transform:scale(.99)}
 </style>
 <div class="sheet" id="repsheet" hidden><form class="sheetin" id="repform" role="dialog" aria-modal="true" aria-labelledby="reph">
   <h3 id="reph">🐞 דיווח על תקלה או הצעה</h3>
@@ -711,17 +688,11 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   <label class="plab">אימייל ליצירת קשר (לא חובה)<input id="repemail" type="email" maxlength="120" autocomplete="email" class="pdate" placeholder="כדי שנוכל לחזור אליכם"></label>
   <label class="plab">דחיפות<select id="repurg" class="pdate" style="font:inherit;font-size:16px;border:2px solid var(--line);border-radius:12px;padding:10px 12px;background:transparent;color:inherit;width:100%;box-sizing:border-box"><option value="low">נמוכה</option><option value="normal" selected>רגילה</option><option value="high">גבוהה</option></select></label>
   <div class="prow"><button class="add" type="submit" id="repsend">שליחה</button><button type="button" id="repclose" class="ghost">ביטול</button></div>
-  <p class="hint">הדיווח נשלח למפתח כדי לשפר את האפליקציה. לא נשלחים פרטים אישיים.</p></form></div>
-<div class="sheet" id="myrepsheet" hidden><div class="sheetin" id="myrepform" role="dialog" aria-modal="true" aria-labelledby="myreph">
-  <h3 id="myreph">📨 הפניות שלי</h3>
-  <div class="mrlist" id="mrlist" aria-live="polite"></div>
-  <div class="prow"><button type="button" id="myrepclose" class="ghost" style="flex:1">סגירה</button></div></div></div>
-<div class="sheet" id="rethsheet" hidden><div class="sheetin" id="rethform" role="dialog" aria-modal="true" aria-labelledby="rethh">
-  <h3 id="rethh">💬 שיחה</h3>
-  <div class="mrorig" id="rethorig"></div>
-  <div class="mrthread" id="rethread" aria-live="polite"></div>
-  <div class="mrreply"><textarea id="rethtext" maxlength="2000" rows="2" placeholder="כתבו תשובה…" aria-label="תשובה"></textarea><button class="add" type="button" id="rethsend">שלח</button></div>
-  <div class="prow"><button type="button" id="rethback" class="ghost" style="flex:1">חזרה</button></div></div></div>
+  <p class="hint">הדיווח נשלח למפתח כדי לשפר את האפליקציה. לא נשלחים פרטים אישיים.</p></form><div class="sheetin" id="repdone" role="dialog" aria-modal="true" aria-labelledby="repdoneh" hidden>
+  <h3 id="repdoneh">תודה! הדיווח נשלח 🙏</h3>
+  <p class="hint" style="font-size:15px">כדי להמשיך את הטיפול בפנייה, אפשר לעבור לשיחה בוואטסאפ.</p>
+  <button type="button" class="wabtn" id="wacont">💬 המשך בוואטסאפ</button>
+  <div class="prow"><button type="button" id="repdoneclose" class="ghost" style="flex:1">סגירה</button></div></div></div>
 <div class="shop" id="shop" hidden role="dialog" aria-modal="true" aria-label="מצב קנייה">
   <div class="shophead"><div><b id="shopLeft"></b><span id="shopCost"></span><button type="button" id="shopRoute" style="display:block;background:transparent;border:0;color:inherit;opacity:.85;font-size:13px;padding:2px 0 0;min-height:0;text-align:start;text-decoration:underline dotted"></button></div><div style="display:flex;gap:8px"><button type="button" id="scanGo" style="background:#1f5fbf">📷 סריקה</button><button type="button" id="shopExit">✅ יצאתי מהסופר</button></div><div class="shopbar"><span class="trk"><i id="shopBarI"></i></span><b id="shopProg"></b></div></div>
   <div class="shopnew" id="shopNew" hidden role="alert"></div>
@@ -815,6 +786,8 @@ const OTHER=['שופרסל שלי','יש חסד','חצי חינם','קרפור �
 const PRESETS={'סל שבועי בסיסי':['חלב 3%','לחם פרוס','ביצים L','קוטג׳','גבינה צהובה','עגבניות','מלפפונים','בננות','חזה עוף','אורז לבן','נייר טואלט'],
  'ארוחת שישי':['חלה','עוף שלם','תפוחי אדמה','סלט חצילים','חומוס','מטבוחה','מיץ ענבים לקידוש','נרות שבת','עוגה','שמיר'],
  'ארוחות בוקר':['ביצים L','גבינה לבנה 5%','לחם מלא','עגבניות','מלפפונים','זיתים','קפה נמס','יוגורט','שיבולת שועל']};
+// TODO: replace with the business WhatsApp number (international, digits only, no +), e.g. 972501234567
+const WA_NUM = '972509212312';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>String(s).replace(/["׳'`]/g,'').trim();
@@ -1951,7 +1924,9 @@ window.openEmo=()=>{if(!window.__emos)return;const cur=window.__myEmo();let el=d
 function updateFam(){try{const c=window.__fam&&window.__fam();const bx=$('fambox'),cd=$('famcode');if(!bx||!cd)return;if(c){cd.textContent=c;bx.hidden=false}else{bx.hidden=true}}catch(e){}}
 updateFam();setTimeout(updateFam,1500);document.addEventListener('visibilitychange',updateFam);
 {const fc=$('famcopy');if(fc)fc.onclick=async()=>{const c=(window.__fam&&window.__fam())||'';if(!c)return;try{await navigator.clipboard.writeText(c);toast('הקוד הועתק')}catch(e){try{await navigator.share({text:c})}catch(_){}}};}
-window.openReport=()=>{const el=$('repsheet');if(!el)return;el.hidden=false;const m=el.querySelector('#repmsg'),cat=el.querySelector('#repcat'),em=el.querySelector('#repemail'),ug=el.querySelector('#repurg');if(m)m.value='';if(cat)cat.value='';if(em)em.value='';if(ug)ug.value='normal';el.querySelectorAll('.rk').forEach(b=>b.classList.toggle('on',b.dataset.k==='bug'));setTimeout(()=>{m&&m.focus()},40)};
+window.openReport=()=>{const el=$('repsheet');if(!el)return;el.hidden=false;const fm=$('repform'),dn=$('repdone');if(fm)fm.hidden=false;if(dn)dn.hidden=true;const m=el.querySelector('#repmsg'),cat=el.querySelector('#repcat'),em=el.querySelector('#repemail'),ug=el.querySelector('#repurg');if(m)m.value='';if(cat)cat.value='';if(em)em.value='';if(ug)ug.value='normal';el.querySelectorAll('.rk').forEach(b=>b.classList.toggle('on',b.dataset.k==='bug'));setTimeout(()=>{m&&m.focus()},40)};
+function waHandoff(){const code=(window.__fam&&window.__fam())||'';const txt=encodeURIComponent('שלום 👋 דיווחתי עכשיו על פנייה באפליקציית "תביא גם" ואשמח להמשך טיפול כאן.\n(קוד משפחה: '+code+')');const url='https://wa.me/'+WA_NUM+'?text='+txt;window.open(url,'_blank')}
+{const wc=$('wacont');if(wc)wc.onclick=waHandoff;const dc=$('repdoneclose');if(dc)dc.onclick=()=>{const el=$('repsheet');if(el)el.hidden=true};}
 {const rb=$('repbtn');if(rb)rb.onclick=()=>window.openReport();}
 {const el=$('repsheet');if(el){
  el.addEventListener('click',e=>{if(e.target===el){el.hidden=true;return}const rk=e.target.closest('.rk');if(rk){el.querySelectorAll('.rk').forEach(b=>b.classList.remove('on'));rk.classList.add('on')}});
@@ -1966,51 +1941,9 @@ window.openReport=()=>{const el=$('repsheet');if(!el)return;el.hidden=false;cons
   const ctx={lang:LANG,chain:CHAIN,ua:navigator.userAgent,path:location.pathname,ts:Date.now()};
   let r={ok:false};try{r=window.__report?await window.__report({kind,category:cat,message:msg,context:ctx,email,urgency}):{ok:false}}catch(_){r={ok:false}}
   btn.disabled=false;
-  if(r&&r.ok){el.hidden=true;toast('תודה! הדיווח נשלח 🙏')}else{toast('לא הצלחנו לשלוח, נסו שוב')}
+  if(r&&r.ok){const fm=$('repform'),dn=$('repdone');if(fm)fm.hidden=true;if(dn)dn.hidden=false;toast('תודה! הדיווח נשלח 🙏')}else{toast('לא הצלחנו לשלוח, נסו שוב')}
  });
 }}
-const MR_STAT={new:'🆕 חדש',in_progress:'🔧 בטיפול',waiting:'⏳ ממתינה לך',done:'✅ טופל',closed:'🔒 סגור'};
-function mrRel(ts){try{const d=new Date(ts),now=Date.now(),s=Math.round((now-d.getTime())/1000);if(!isFinite(s))return'';if(s<60)return'הרגע';const m=Math.round(s/60);if(m<60)return'לפני '+m+' דק׳';const h=Math.round(m/60);if(h<24)return'לפני '+h+' שע׳';const dy=Math.round(h/24);if(dy<7)return'לפני '+dy+' ימים';return d.toLocaleDateString('he-IL',{day:'numeric',month:'numeric',year:'numeric'})}catch(e){return''}}
-window.openMyReports=async()=>{const el=$('myrepsheet');if(!el)return;const box=$('mrlist');box.textContent='';box.appendChild(Object.assign(document.createElement('div'),{className:'mrempty',textContent:'טוען…'}));el.hidden=false;
- let rows=[];try{rows=window.__myReports?await window.__myReports():[]}catch(_){rows=[]}
- box.textContent='';
- if(!rows||!rows.length){box.appendChild(Object.assign(document.createElement('div'),{className:'mrempty',textContent:'עדיין אין לכם פניות. דיווח חדש תוכלו לפתוח מכפתור הדיווח 🐞'}));return}
- rows.forEach(r=>{
-  const b=document.createElement('button');b.type='button';b.className='mrrow';
-  const top=document.createElement('div');top.className='mrtop';
-  const no=document.createElement('span');no.className='mrno';no.textContent='#'+(r.ticket_no!=null?r.ticket_no:'');top.appendChild(no);
-  const bd=document.createElement('span');bd.className='mrbadge';bd.textContent=MR_STAT[r.status]||r.status||'';top.appendChild(bd);
-  if(+r.unread>0){const dot=document.createElement('span');dot.className='mrdot';dot.textContent=String(r.unread);dot.setAttribute('aria-label',r.unread+' תגובות חדשות');top.appendChild(dot)}
-  b.appendChild(top);
-  const pv=document.createElement('p');pv.className='mrprev';pv.textContent=r.message||'';b.appendChild(pv);
-  const dt=document.createElement('div');dt.className='mrdate';dt.textContent=mrRel(r.created_at);b.appendChild(dt);
-  b.onclick=()=>openReportThread(r);
-  box.appendChild(b);
- });
-};
-async function openReportThread(r){const el=$('rethsheet');if(!el)return;
- $('rethh').textContent='💬 פנייה #'+(r.ticket_no!=null?r.ticket_no:'');
- $('rethorig').textContent=r.message||'';
- const th=$('rethread');th.textContent='';th.appendChild(Object.assign(document.createElement('div'),{className:'mrempty',textContent:'טוען…'}));
- el.hidden=false;$('rethtext').value='';
- let msgs=[];try{msgs=window.__reportThread?await window.__reportThread(r.id):[]}catch(_){msgs=[]}
- th.textContent='';msgs.forEach(m=>th.appendChild(mrBubble(m)));th.scrollTop=th.scrollHeight;
- const send=$('rethsend');send.onclick=async()=>{const ta=$('rethtext'),txt=(ta.value||'').trim();if(!txt){toast('כתבו תשובה');return}
-  send.disabled=true;let res={ok:false};try{res=window.__reportReply?await window.__reportReply(r.id,txt):{ok:false}}catch(_){res={ok:false}}
-  send.disabled=false;
-  if(res&&res.ok){th.appendChild(mrBubble({sender:'user',body:txt,created_at:new Date().toISOString()}));th.scrollTop=th.scrollHeight;ta.value=''}
-  else toast('לא הצלחנו לשלוח, נסו שוב');
- };
-}
-function mrBubble(m){const who=m.sender==='admin'?'admin':'user';const b=document.createElement('div');b.className='mrbub '+who;
- const w=document.createElement('span');w.className='mrwho';w.textContent=who==='admin'?'צוות התמיכה':'אני';b.appendChild(w);
- b.appendChild(document.createTextNode(m.body||''));
- const t=document.createElement('span');t.className='mrtime';t.textContent=mrRel(m.created_at);b.appendChild(t);
- return b;
-}
-{const mb=$('myrepbtn');if(mb)mb.onclick=()=>window.openMyReports();}
-{const el=$('myrepsheet');if(el){el.addEventListener('click',e=>{if(e.target===el)el.hidden=true});const c=$('myrepclose');if(c)c.onclick=()=>{el.hidden=true}}}
-{const el=$('rethsheet');if(el){el.addEventListener('click',e=>{if(e.target===el)el.hidden=true});const bk=$('rethback');if(bk)bk.onclick=()=>{el.hidden=true}}}
 function totals(){
  list().forEach(x=>{const[v,k]=resolve(x.n,x.c);ITEMS[x.id].p=v;ITEMS[x.id].src=k});
  const it=list(),priced=it.filter(x=>+x.p>0),sum=priced.reduce((s,x)=>s+x.p*x.q,0);

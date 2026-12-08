@@ -62,16 +62,6 @@ button[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:
 .notecard{padding:10px 12px;border-radius:12px;background:var(--chip);color:var(--mut);font-size:13px}
 .tkt{border-top:1px dashed var(--line);padding:8px 0}.tkt:first-child{border-top:0}
 textarea{resize:vertical}
-.rThread{margin-top:8px;border-top:1px dashed var(--line);padding-top:8px}
-.rThread .msgs{display:flex;flex-direction:column;gap:7px;max-height:300px;overflow-y:auto;padding:2px}
-.bub{max-width:80%;padding:7px 11px;border-radius:14px;line-height:1.45;font-size:14px;white-space:pre-wrap;word-break:break-word}
-.bub small{display:block;font-size:11px;opacity:.7;margin-top:3px}
-.bub.admin{align-self:flex-start;background:var(--blue);color:#fff;border-bottom-right-radius:4px}
-.bub.user{align-self:flex-end;background:var(--chip);color:var(--ink);border-bottom-left-radius:4px}
-.rReply{margin-top:8px;display:flex;flex-direction:column;gap:6px}
-.rReply textarea{min-height:60px;border:2px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--bg);color:inherit;width:100%}
-.rReply .rRactions{display:flex;gap:6px;flex-wrap:wrap}
-.rReply button{min-height:44px;font-size:14px}
 @media(max-width:760px){
  .sidebar{transform:translateX(100%);transition:transform .2s;width:260px;box-shadow:var(--shadow)}
  .sidebar.open{transform:translateX(0)}
@@ -423,59 +413,19 @@ async function loadReports(){const el=$('repBody');if(!el)return;el.innerHTML='<
      ${aiPanel(x)}
      <div style="margin-top:6px"><input class="rNote" maxlength="500" placeholder="הערה פנימית…" value="${esc(x.admin_note??'')}" style="font-size:14px;min-height:38px"></div>
      <div class="rHistBox mut" style="font-size:12px;margin-top:6px"></div>
-     <div class="rThread" data-aireply="${esc(x.ai_reply||'')}" hidden></div>
     </div>
     <div style="display:flex;flex-direction:column;gap:6px;flex:none">
      <select class="rStat" style="padding:6px 10px;border-radius:10px;border:2px solid var(--line);background:transparent;color:inherit;font:inherit">${stSel}</select>
      <button class="ghost rSave" style="border-color:#1f8a4c;color:#1f8a4c;font-size:14px">💾 שמירה</button>
-     <button class="ghost rChat" style="border-color:var(--blue);color:var(--blue);font-size:14px">💬 שיחה</button>
      <button class="ghost rAI" style="border-color:#7c3aed;color:#7c3aed;font-size:14px">🤖 נתח</button>
      <button class="ghost rHist" style="font-size:14px">📜 היסטוריה</button>
     </div></div>`}).join('');
  }catch(e){el.innerHTML='<div class="mut">לא הצלחתי לטעון כרטיסים</div>'}}
 async function reportSet(id,status,note){const r=await fetch(SB_URL+'/rest/v1/rpc/shop_super_report_set',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({pass:PASS,p_id:id,p_status:status,p_note:note})});return r.ok}
-/* ===== Two-way conversation thread per ticket ===== */
-async function loadThread(row){const box=row.querySelector('.rThread');if(!box)return;const id=row.dataset.id;
- const ai=box.dataset.aireply||'';
- box.innerHTML='<div class="mut" style="font-size:12px">טוען שיחה…</div>';
- let msgs=[];
- try{const rows=await rpc('shop_super_report_msgs',{p_id:id});msgs=Array.isArray(rows)?rows:[]}
- catch(_){box.innerHTML='<div class="mut">שגיאה בטעינת השיחה</div>';return}
- const wrap=document.createElement('div');wrap.className='msgs';
- if(!msgs.length){const e=document.createElement('div');e.className='mut';e.style.fontSize='12px';e.textContent='אין עדיין הודעות בשיחה';wrap.appendChild(e)}
- else msgs.forEach(m=>{const b=document.createElement('div');b.className='bub '+(m.sender==='admin'?'admin':'user');
-  b.appendChild(document.createTextNode(m.body||''));
-  const s=document.createElement('small');s.textContent=(m.sender==='admin'?'ניהול':'המשתמש')+' · '+ago(m.created_at);b.appendChild(s);
-  wrap.appendChild(b)});
- box.innerHTML='';box.appendChild(wrap);
- const rep=document.createElement('div');rep.className='rReply';
- const ta=document.createElement('textarea');ta.className='rReplyTxt';ta.maxLength=1000;ta.placeholder='כתבו תשובה למשתמש…';
- const acts=document.createElement('div');acts.className='rRactions';
- const send=document.createElement('button');send.className='ghost rSend';send.style.borderColor='#1f8a4c';send.style.color='#1f8a4c';send.textContent='שלח תשובה';
- acts.appendChild(send);
- if(ai){const fill=document.createElement('button');fill.className='ghost rAIfill';fill.style.borderColor='#7c3aed';fill.style.color='#7c3aed';fill.textContent='⚡ שלח טיוטת AI';acts.appendChild(fill)}
- rep.appendChild(ta);rep.appendChild(acts);box.appendChild(rep);
- wrap.scrollTop=wrap.scrollHeight;
-}
 $('repBody').addEventListener('click',async e=>{
  const cp=e.target.closest('.aiCopy');
  if(cp){const box=cp.closest('div').querySelector('.aiReply');const txt=box?box.innerText:'';
   try{await navigator.clipboard.writeText(txt);toast('הועתק ✓')}catch(_){toast('לא ניתן להעתיק')}return}
- const chat=e.target.closest('.rChat');
- if(chat){const row=chat.closest('.catrow');const box=row.querySelector('.rThread');
-  if(!box.hidden){box.hidden=true;return}
-  box.hidden=false;loadThread(row);return}
- const fill=e.target.closest('.rAIfill');
- if(fill){const box=fill.closest('.rThread');const ta=box.querySelector('.rReplyTxt');
-  if(ta){ta.value=box.dataset.aireply||'';ta.focus()}return}
- const send=e.target.closest('.rSend');
- if(send){const row=send.closest('.catrow');const box=row.querySelector('.rThread');const ta=box.querySelector('.rReplyTxt');
-  const txt=(ta&&ta.value||'').trim();if(!txt){toast('אין טקסט לשליחה');return}
-  send.disabled=true;
-  try{const res=await rpc('shop_super_report_reply',{p_id:row.dataset.id,p_body:txt});
-   if(res){toast('נשלח');if(ta)ta.value='';await loadThread(row);loadReports()}
-   else{toast('נכשל');send.disabled=false}}
-  catch(_){toast('אין חיבור');send.disabled=false}return}
  const ai=e.target.closest('.rAI');
  if(ai){const row=ai.closest('.catrow');ai.disabled=true;ai.textContent='⏳ מנתח…';
   try{const r=await fetch(SB_URL+'/functions/v1/triage',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({pass:PASS,id:row.dataset.id})});
