@@ -419,10 +419,18 @@ async function loadReports(){const el=$('repBody');if(!el)return;el.innerHTML='<
      <button class="ghost rSave" style="border-color:#1f8a4c;color:#1f8a4c;font-size:14px">💾 שמירה</button>
      <button class="ghost rAI" style="border-color:#7c3aed;color:#7c3aed;font-size:14px">🤖 נתח</button>
      <button class="ghost rHist" style="font-size:14px">📜 היסטוריה</button>
+     ${['done','closed'].includes(x.status)?'<button class="ghost rDel" style="border-color:#b3261e;color:#b3261e;font-size:14px">🗑️ מחק</button>':''}
     </div></div>`}).join('');
  }catch(e){el.innerHTML='<div class="mut">לא הצלחתי לטעון כרטיסים</div>'}}
 async function reportSet(id,status,note){const r=await fetch(SB_URL+'/rest/v1/rpc/shop_super_report_set',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({pass:PASS,p_id:id,p_status:status,p_note:note})});return r.ok}
 $('repBody').addEventListener('click',async e=>{
+ const db=e.target.closest('.rDel');
+ if(db){const row=db.closest('.catrow');if(!row)return;
+  if(!confirm('למחוק את הפנייה לצמיתות? לא ניתן לשחזר.'))return;
+  db.disabled=true;db.textContent='מוחק…';
+  try{const r=await rpc('shop_super_report_del',{p_id:row.dataset.id});
+   if(r){toast('נמחק');row.remove()}else{toast('מחיקה נכשלה');db.disabled=false;db.textContent='🗑️ מחק'}
+  }catch(_){toast('אין חיבור');db.disabled=false;db.textContent='🗑️ מחק'}return}
  const cp=e.target.closest('.aiCopy');
  if(cp){const box=cp.closest('div').querySelector('.aiReply');const txt=box?box.innerText:'';
   try{await navigator.clipboard.writeText(txt);toast('הועתק ✓')}catch(_){toast('לא ניתן להעתיק')}return}
