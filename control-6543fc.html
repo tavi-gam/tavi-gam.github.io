@@ -501,7 +501,7 @@ async function loadCustTkts(f){const el=$('custTkts');if(!el)return;
   rows=rows.filter(x=>{const fk=x.family??x.code??x.family_code;return fk!=null&&(String(fk)===String(f.code)||String(fk)===String(f.fid)||String(fk)===String(f.id))});
   el.innerHTML=rows.length?rows.map(x=>`<div class="tkt">${x.ticket_no?`<b style="direction:ltr">#${esc(x.ticket_no)}</b> `:''}<span class="pill">${esc(RST[x.status]||x.status||'')}</span> ${urgPill(x.urgency)} <span class="mut" style="font-size:12px">${esc(ago(x.created_at))}</span><div style="white-space:pre-wrap">${esc(x.message)}</div></div>`).join(''):'<div class="mut">אין כרטיסים למשפחה זו</div>';
  }catch(e){el.innerHTML='<div class="mut">שגיאה בטעינה</div>'}}
-async function loadCustWa(f){const el=$('custWa');if(!el)return;
+async function loadCustWa(f){const el=$('custWa');if(!el)return;bindCustWa();
  try{const rows=await rpc('shop_super_fam_wa',{p_family:f.code});const a=Array.isArray(rows)?rows:[];
   if(!a.length){el.innerHTML='<div class="mut">אין שיחות וואטסאפ למשפחה זו עדיין.</div>';return}
   const chats={},order=[];
@@ -514,9 +514,16 @@ async function loadCustWa(f){const el=$('custWa');if(!el)return;
    const head=`<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:10px 0 4px"><b style="direction:ltr">${esc(digits||cid)}</b>${modeBadge(mode)}${digits?`<a class="pill" style="text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/${digits}">פתח בוואטסאפ</a>`:''}</div>`;
    const bubbles=msgs.map(m=>{const inbound=m.sender==='in';
     return `<div style="display:flex;justify-content:${inbound?'flex-start':'flex-end'};margin:3px 0"><div class="tkt" style="max-width:85%;margin:0;background:${inbound?'var(--paper)':'var(--acc)'};color:${inbound?'inherit':'#fff'}"><div style="white-space:pre-wrap">${esc(m.body||'')}</div><div class="mut" style="font-size:12px;${inbound?'':'color:rgba(255,255,255,.8)'}">${esc(ago(m.at))}</div></div></div>`}).join('');
-   return head+bubbles;
+   return head+bubbles+`<div data-chat="${esc(cid)}">${waReplyUI(cid)}</div>`;
   }).join('');
  }catch(e){el.innerHTML='<div class="mut">שגיאה בטעינה</div>'}}
+let _custWaBound=false;
+function bindCustWa(){if(_custWaBound)return;_custWaBound=true;
+ const el=$('custWa');if(!el)return;
+ el.addEventListener('click',async e=>{const s=e.target.closest('.waSendBtn');if(!s)return;
+  const ta=s.closest('[data-chat]').querySelector('.waReply');const text=(ta&&ta.value||'').trim();if(!text)return;s.disabled=true;
+  try{const res=await waSend(s.dataset.chat,text);if(res&&res.ok){toast('נשלח');if(ta)ta.value='';if(CUST){const f=famByFid(CUST);if(f)loadCustWa(f)}}else{toast((res&&res.error)||'נכשל');s.disabled=false}}catch(_){toast('אין חיבור');s.disabled=false}});
+}
 async function loadCustTasks(f){const el=$('custTasks');if(!el)return;
  try{const rows=await rpcTry('shop_super_tasks',[{p_family:f.code},{family:f.code},{p_family:f.fid}]);const a=Array.isArray(rows)?rows:[];
   el.innerHTML=a.length?a.map(x=>`<div class="tkt"><b>${esc(x.title||'')}</b> <span class="pill ${x.status==='done'?'paid':''}">${esc(RST_T(x.status))}</span>${x.due_date?` <span class="mut">📅 ${dd(x.due_date)}</span>`:''}</div>`).join(''):'<div class="mut">אין משימות למשפחה זו</div>';
@@ -588,6 +595,12 @@ async function dashCounts(){const el=$('dashCounts');if(!el)return;
 /* ===== WhatsApp / bot ===== */
 let WAF=null, waTimer=null;
 const WA_MODE={AUTO:['🤖','בוט פעיל','#0a7d33'],MANUAL:['👤','נציג אנושי','#c27a00'],PAUSED:['⏸️','הוסלם — בוט מושהה','#b3261e']};
+async function waSend(chat, body){
+  const to=String(chat||'').replace(/@c\.us$/,'').replace(/\D/g,'');
+  const r=await fetch(SB_URL+'/functions/v1/wa-send',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({pass:PASS,to,chat,body})});
+  return r.json().catch(()=>({error:'network'}));
+}
+const waReplyUI=chat=>`<div style="width:100%;display:flex;gap:6px;align-items:flex-end;margin-top:6px"><textarea class="waReply" data-chat="${esc(chat)}" rows="2" placeholder="כתבו תשובה ללקוח…" style="flex:1;min-height:44px;padding:8px;border:1px solid var(--line);border-radius:8px;font:inherit;direction:rtl;resize:vertical"></textarea><button class="ghost waSendBtn" data-chat="${esc(chat)}" style="min-height:44px;min-width:44px">📤 שלח</button></div>`;
 async function loadWa(){const el=$('waBody');if(!el)return;el.innerHTML='<div class="mut">טוען…</div>';
  try{const rows=await rpc('shop_super_wa_convos',{p_mode:WAF});const a=Array.isArray(rows)?rows:[];
   if(!a.length){el.innerHTML='<div class="notecard">אין שיחות'+(WAF?' במצב הזה':' עדיין')+'. השיחות יופיעו כאן כשהבוט יתחיל לקבל הודעות.</div>';return}
@@ -598,9 +611,15 @@ async function loadWa(){const el=$('waBody');if(!el)return;el.innerHTML='<div cl
      <span style="font-weight:700">${who}</span>
      <span style="color:${m[2]};font-weight:700;font-size:13px;border:1.5px solid ${m[2]};border-radius:999px;padding:2px 10px">${m[0]} ${m[1]}</span>
      <span class="mut" style="font-size:12.5px">תפריט: ${esc(c.current_menu||'root')} · עודכן ${ago?ago(c.updated_at):''}</span>
-     <span style="margin-inline-start:auto;display:flex;gap:6px">${take}${back}</span></div>`;}).join('');
+     <span style="margin-inline-start:auto;display:flex;gap:6px">${take}${back}</span>
+     ${waReplyUI(c.chat_id)}</div>`;}).join('');
  }catch(e){el.innerHTML='<div class="notecard">לא הצלחתי לטעון שיחות. ודא שהרצת את bot_schema.sql ב-Supabase.</div>'}}
-$('waBody').addEventListener('click',async e=>{const b=e.target.closest('[data-wa]');if(!b)return;b.disabled=true;
+$('waBody').addEventListener('click',async e=>{
+ const s=e.target.closest('.waSendBtn');
+ if(s){const ta=s.closest('.catrow').querySelector('.waReply');const text=(ta&&ta.value||'').trim();if(!text)return;s.disabled=true;
+  try{const res=await waSend(s.dataset.chat,text);if(res&&res.ok){toast('נשלח');if(ta)ta.value='';loadWa()}else{toast((res&&res.error)||'נכשל');s.disabled=false}}catch(_){toast('אין חיבור');s.disabled=false}
+  return;}
+ const b=e.target.closest('[data-wa]');if(!b)return;b.disabled=true;
  try{await rpc('shop_super_wa_setmode',{p_chat:b.dataset.chat,p_mode:b.dataset.wa});toast(b.dataset.wa==='AUTO'?'הוחזר לבוט':'השתלטת על השיחה');loadWa()}catch(_){toast('אין חיבור');b.disabled=false}});
 function waFilter(f,btn){WAF=f;['wfAll','wfAuto','wfManual','wfPaused'].forEach(id=>$(id).setAttribute('aria-pressed',$(id)===btn));loadWa()}
 $('wfAll').onclick=e=>waFilter(null,e.target);$('wfAuto').onclick=e=>waFilter('AUTO',e.target);
