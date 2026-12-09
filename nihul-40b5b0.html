@@ -200,7 +200,7 @@ $('clist').addEventListener('change',e=>{const i=+e.target.dataset.i;if(isNaN(i)
   if(IDX[v]!=null||CATD.items.some((x,j)=>j!==i&&x.n===v)){toast('השם כבר קיים בקטלוג');clist();return}CATD.items[i].n=v;saveCat('השם עודכן')}
  else{CATD.items[i].c=+e.target.value;saveCat('המחלקה עודכנה')}});
 $('clist').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;
- if(!b.dataset.arm){b.dataset.arm=1;b.textContent='למחוק?';return}const n=CATD.items[+b.dataset.del].n;CATD.items.splice(+b.dataset.del,1);saveCat(`${n} נמחק`)});
+ if(!b.dataset.arm){b.dataset.arm=1;const ot=b.textContent;b.textContent='למחוק?';setTimeout(()=>{if(b.isConnected){delete b.dataset.arm;b.textContent=ot}},5000);return}const n=CATD.items[+b.dataset.del].n;const k=CATD.items.findIndex(x=>x.n===n);if(k<0)return;CATD.items.splice(k,1);saveCat(`${n} נמחק`)});
 $('nadd').onclick=async()=>{const n=$('nn').value.trim().replace(/\s+/g,' ').slice(0,40);if(n.length<2){toast('הקלידו שם');return}
  await loadCat();if(IDX[n]!=null||CATD.items.some(x=>x.n===n)){toast('כבר קיים בקטלוג');return}
  CATD.items.push({n,c:+$('nc').value});$('nn').value='';saveCat(`⭐ ${n} נוסף`)};

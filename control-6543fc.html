@@ -299,7 +299,7 @@ function draw(){
    ${bill(f)}
    <div class="nums"><span>📝 ברשימה עכשיו: <b>${f.open_items||0}</b></span><span>📦 פריטים בסה״כ: <b>${f.items||0}</b></span><span>⭐ מוצרים שנוספו: <b>${f.catalog||0}</b></span><span class="mut">מזהה: ${esc(f.id)}</span></div></div>`}).join('')||(MODE==='all'?'<div class="card mut">אין משפחות</div>':'<div class="card mut" style="text-align:center;padding:30px">😴 אף אחד לא מחובר כרגע</div>');
  if(curView==='subs')renderSubs();
- if(CUST&&!$('custCard').hidden)openCust(CUST,false);
+ if(CUST&&!$('custCard').hidden){const ni=$('custNoteIn');if(!(ni&&(ni.value||document.activeElement===ni)))openCust(CUST,false)}
 }
 const dd=t=>t?new Date(t).toLocaleDateString('he-IL'):'';
 function bill(f){const st=f.state,pu=f.paid_until&&new Date(f.paid_until).getFullYear()>=2099;
@@ -314,7 +314,7 @@ const onDel=async e=>{const x=e.target.closest('[data-del]');if(!x)return;
   if(await r.json()){toast('המשפחה נמחקה');if($('custCard'))$('custCard').hidden=true;CUST=null;load()}else toast('המחיקה נכשלה')}catch(err){toast('אין חיבור')}};
 $('fams').addEventListener('click',e=>{if(e.target.closest('[data-del]'))onDel(e)});
 const onBill=async e=>{const x=e.target.closest('[data-fid]');if(!x)return;
- if(x.dataset.a==='stop'&&!x.dataset.arm){x.dataset.arm=1;x.textContent='בטוח? לחצו שוב';return}
+ if(x.dataset.a==='stop'&&!x.dataset.arm){x.dataset.arm=1;const ot=x.textContent;x.textContent='בטוח? לחצו שוב';setTimeout(()=>{if(x.isConnected){delete x.dataset.arm;x.textContent=ot}},5000);return}
  try{const r=await fetch(SB_URL+'/rest/v1/rpc/shop_super_bill',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({pass:PASS,fid:x.dataset.fid,action:x.dataset.a,days:+x.dataset.d||0})});
   const j=await r.json();if(!j)return toast('נכשל');toast({paid:'המנוי הוארך',trial:'הניסיון הוארך',free:'הוגדר חינם',stop:'המנוי נעצר'}[x.dataset.a]);load()}catch(err){toast('אין חיבור')}};
 $('fams').addEventListener('click',onBill);$('renew').addEventListener('click',onBill);
@@ -340,7 +340,7 @@ async function loadPr(){$('prBody').innerHTML='<tr><td class="mut" style="paddin
   const rows=PR_ALL.map(n=>{const v=ch[n];const k=v?Object.keys(v.items||{}).length:0;return{n,k,st:v?v.store:'',t:v?v.t:0,ok:!!v&&k>0,old:v&&Date.now()/1000-v.t>3*86400}}).sort((a,b)=>b.k-a.k);
   const HI=j.history||[];
   $('prChg').innerHTML=HI.length?HI.map(h=>`<div style="margin:10px 0 4px;font-weight:700;color:var(--ink)">${new Date(h.t*1000).toLocaleDateString('he-IL')} · ${h.list.length} שינויים</div>`+h.list.slice(0,40).map(c=>{const up=c.new>c.old,pct=Math.round((c.new-c.old)/c.old*100);return `<div style="display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-top:1px dashed var(--line);color:var(--ink)"><span>${esc(c.n)} <span class="mut">· ${esc(c.ch)}</span></span><span style="white-space:nowrap;font-weight:700;color:${up?'#b3261e':'#1f8a4c'}">${up?'▲':'▼'} ₪${c.old} ← ₪${c.new} (${pct>0?'+':''}${pct}%)</span></div>`}).join('')+(h.list.length>40?`<div class="mut">ועוד ${h.list.length-40}…</div>`:'')).join(''):'עוד לא נרשמו שינויים. הם יופיעו כאן אחרי ההשוואה הלילית הבאה.';
-  $('prBody').innerHTML=rows.map(x=>`<tr style="border-top:1px solid var(--line)"><td style="padding:8px 6px"><b>${esc(x.n)}</b></td><td style="padding:8px 6px">${x.k}</td><td style="padding:8px 6px">${x.ok?Math.round(x.k/tot*100)+'%':'—'}</td><td style="padding:8px 6px">${esc(x.st||'—')}</td><td style="padding:8px 6px">${x.t?new Date(x.t*1000).toLocaleDateString('he-IL'):'—'}</td><td style="padding:8px 6px">${x.ok?(x.old?'<span class="pill trial">ישן</span>':'<span class="pill paid">פעיל</span>'):'<span class="pill exp">לא נגיש</span>'}</td></tr>`).join('')}
+  $('prBody').innerHTML=rows.map(x=>`<tr style="border-top:1px solid var(--line)"><td style="padding:8px 6px"><b>${esc(x.n)}</b></td><td style="padding:8px 6px">${esc(x.k)}</td><td style="padding:8px 6px">${x.ok?Math.round(x.k/tot*100)+'%':'—'}</td><td style="padding:8px 6px">${esc(x.st||'—')}</td><td style="padding:8px 6px">${x.t?new Date(x.t*1000).toLocaleDateString('he-IL'):'—'}</td><td style="padding:8px 6px">${x.ok?(x.old?'<span class="pill trial">ישן</span>':'<span class="pill paid">פעיל</span>'):'<span class="pill exp">לא נגיש</span>'}</td></tr>`).join('')}
  catch(e){$('prBody').innerHTML='<tr><td class="mut" style="padding:6px">לא הצלחתי לטעון את המחירים</td></tr>'}}
 function fillSettings(){if(DATA){$('sPrice').value=DATA.price||'';$('sYear').value=DATA.price_year||'';$('sPay').value=DATA.payinfo||''}}
 /* requested products (manual items across families) -> approve into the global catalog */
@@ -362,9 +362,9 @@ async function loadCat(){const el=$('catBody');el.innerHTML='<div class="mut">ט
    return{n:canon.n,c:canon.c,famn:vs.reduce((s,v)=>s+(+v.famn||0),0),_pr:vs.some(v=>v._pr),all:vs.map(v=>v.n)}});
   rows.sort((a,b)=>(b._pr-a._pr)||(b.famn-a.famn));
   el.innerHTML=rows.map(c=>{const others=c.all.filter(n=>n!==c.n);
-   return `<div class="catrow" data-n="${esc(c.n)}" data-c="${c.c}" data-all="${esc(JSON.stringify(c.all))}">
+   return `<div class="catrow" data-n="${esc(c.n)}" data-c="${esc(c.c)}" data-all="${esc(JSON.stringify(c.all))}">
     <div style="flex:1;min-width:0"><b>${CATPIC[c.c]||'🛒'} ${esc(c.n)}</b>
-      <div class="mut" style="font-size:12px">${c.famn} ${c.famn===1?'משפחה ביקשה':'משפחות ביקשו'} · ${c._pr?'✅ נמצא מחיר אמיתי':'⚠️ אין התאמת מחיר'}</div>
+      <div class="mut" style="font-size:12px">${esc(c.famn)} ${c.famn===1?'משפחה ביקשה':'משפחות ביקשו'} · ${c._pr?'✅ נמצא מחיר אמיתי':'⚠️ אין התאמת מחיר'}</div>
       ${others.length?`<div class="mut" style="font-size:11.5px">🔗 איחוד כתיבים: ${esc(others.join(', '))}</div>`:''}</div>
     <button class="ghost" data-a="add" style="border-color:#1f8a4c;color:#1f8a4c">✓ אשר</button>
     <button class="ghost" data-a="dismiss" style="color:#b3261e;border-color:#b3261e">דחה</button></div>`}).join('');
@@ -646,7 +646,7 @@ async function loadErrors(){const b=$('erBody');
   b.innerHTML=a.length?a.map(e=>`<div style="padding:8px 0;border-top:1px dashed var(--line)"><div><b>${esc(e.msg)}</b>${e.count>1?` <span class="mut">×${e.count}</span>`:''}</div><div class="mut" style="font-size:12px;direction:ltr;text-align:right">${esc((e.src||'').split('/').slice(-2).join('/'))}:${esc(e.line)} · ${esc(new Date(e.created_at).toLocaleString('he-IL'))} · ${esc(e.family||'-')} · ${esc((e.ua||'').slice(0,60))}</div></div>`).join(''):'<div class="mut">אין שגיאות 🎉</div>'}
  catch(_){b.innerHTML='<div class="mut">אין חיבור / הפונקציה לא הותקנה</div>'}}
 $('erReload').onclick=loadErrors;
-$('erClear').onclick=async()=>{if(!confirm('לנקות את כל השגיאות?'))return;try{await rpc('shop_super_errors_clear');toast('נוקה');loadErrors()}catch(_){toast('אין חיבור')}};
+$('erClear').onclick=async()=>{if(!confirm('לנקות את כל השגיאות?'))return;try{const r=await rpc('shop_super_errors_clear');if(!r)return toast('הניקוי נכשל');toast('נוקה');loadErrors()}catch(_){toast('אין חיבור')}};
 
 /* ===== Navigation ===== */
 let curView='dashboard';
@@ -661,7 +661,7 @@ function showView(v){if(!VT[v])return;curView=v;
  if(v==='dashboard'){loadChart();dashCounts()}
  else if(v==='subs')renderSubs();
  else if(v==='support')loadReports();
- else if(v==='whatsapp'){loadWa();waTimer=setInterval(()=>{if(curView==='whatsapp')loadWa()},15000)}
+ else if(v==='whatsapp'){loadWa();waTimer=setInterval(()=>{if(curView==='whatsapp'){const wb=$('waBody');if(wb&&(wb.contains(document.activeElement)||[...wb.querySelectorAll('.waReply')].some(t=>t.value)))return;loadWa()}},15000)}
  else if(v==='errors')loadErrors();
  else if(v==='tasks')loadTasks();
  else if(v==='prices')loadPr();
