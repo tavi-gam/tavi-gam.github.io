@@ -90,6 +90,7 @@ textarea{resize:vertical}
     <button class="navi" data-view="crm">👨‍👩‍👧 לקוחות / CRM</button>
     <button class="navi" data-view="subs">💳 מנויים</button>
     <button class="navi" data-view="support">🐞 תמיכה / תקלות</button>
+    <button class="navi" data-view="errors">🐞 שגיאות</button>
     <button class="navi" data-view="whatsapp">💬 וואטסאפ / בוט</button>
     <button class="navi" data-view="tasks">✅ משימות</button>
     <button class="navi" data-view="prices">🛒 מחירים</button>
@@ -160,6 +161,12 @@ textarea{resize:vertical}
        <button class="ghost" id="ruLow">🟢 נמוכה</button>
       </div>
       <div id="repBody"><div class="mut">טוען…</div></div></div>
+    </section>
+
+    <section class="view" data-view="errors" hidden>
+     <div class="card"><h2>🐞 שגיאות באפליקציה</h2>
+      <div class="toolbar"><button class="ghost" id="erReload">רענן</button><button class="ghost" id="erClear">נקה</button></div>
+      <div id="erBody"><div class="mut">טוען…</div></div></div>
     </section>
 
     <section class="view" data-view="whatsapp" hidden>
@@ -633,9 +640,17 @@ function waFilter(f,btn){WAF=f;['wfAll','wfAuto','wfManual','wfPaused'].forEach(
 $('wfAll').onclick=e=>waFilter(null,e.target);$('wfAuto').onclick=e=>waFilter('AUTO',e.target);
 $('wfManual').onclick=e=>waFilter('MANUAL',e.target);$('wfPaused').onclick=e=>waFilter('PAUSED',e.target);
 
+/* ===== App errors ===== */
+async function loadErrors(){const b=$('erBody');
+ try{const a=await rpc('shop_super_errors',{p_days:7});if(!Array.isArray(a))throw 0;
+  b.innerHTML=a.length?a.map(e=>`<div style="padding:8px 0;border-top:1px dashed var(--line)"><div><b>${esc(e.msg)}</b>${e.count>1?` <span class="mut">×${e.count}</span>`:''}</div><div class="mut" style="font-size:12px;direction:ltr;text-align:right">${esc((e.src||'').split('/').slice(-2).join('/'))}:${esc(e.line)} · ${esc(new Date(e.created_at).toLocaleString('he-IL'))} · ${esc(e.family||'-')} · ${esc((e.ua||'').slice(0,60))}</div></div>`).join(''):'<div class="mut">אין שגיאות 🎉</div>'}
+ catch(_){b.innerHTML='<div class="mut">אין חיבור / הפונקציה לא הותקנה</div>'}}
+$('erReload').onclick=loadErrors;
+$('erClear').onclick=async()=>{if(!confirm('לנקות את כל השגיאות?'))return;try{await rpc('shop_super_errors_clear');toast('נוקה');loadErrors()}catch(_){toast('אין חיבור')}};
+
 /* ===== Navigation ===== */
 let curView='dashboard';
-const VT={dashboard:'📊 דאשבורד',crm:'👨‍👩‍👧 לקוחות / CRM',subs:'💳 מנויים',support:'🐞 תמיכה / תקלות',whatsapp:'💬 וואטסאפ / בוט',tasks:'✅ משימות',prices:'🛒 מחירים',catalog:'🧩 קטלוג',settings:'⚙️ הגדרות'};
+const VT={dashboard:'📊 דאשבורד',crm:'👨‍👩‍👧 לקוחות / CRM',subs:'💳 מנויים',support:'🐞 תמיכה / תקלות',errors:'🐞 שגיאות',whatsapp:'💬 וואטסאפ / בוט',tasks:'✅ משימות',prices:'🛒 מחירים',catalog:'🧩 קטלוג',settings:'⚙️ הגדרות'};
 function showView(v){if(!VT[v])return;curView=v;
  document.querySelectorAll('.view').forEach(s=>s.hidden=s.dataset.view!==v);
  document.querySelectorAll('#nav .navi').forEach(b=>b.setAttribute('aria-current',b.dataset.view===v));
@@ -647,6 +662,7 @@ function showView(v){if(!VT[v])return;curView=v;
  else if(v==='subs')renderSubs();
  else if(v==='support')loadReports();
  else if(v==='whatsapp'){loadWa();waTimer=setInterval(()=>{if(curView==='whatsapp')loadWa()},15000)}
+ else if(v==='errors')loadErrors();
  else if(v==='tasks')loadTasks();
  else if(v==='prices')loadPr();
  else if(v==='catalog'){catCfgInit();loadCat()}

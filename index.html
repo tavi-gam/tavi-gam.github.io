@@ -312,6 +312,14 @@ body{padding-bottom:84px}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script>
+/* Error reporting */
+(()=>{let n=0;const SU='https://iqspnyespxskqrznpvcz.supabase.co',SK='sb_publishable_XZF0tC5GMduD2LHvZ70D5g_9eUZs9vi';
+const rep=(m,s,l)=>{try{if(n>=10||navigator.onLine===false)return;n++;let fam=null;try{fam=(JSON.parse(localStorage.getItem('shop-standalone-v1'))||{}).code||null}catch(e){}
+fetch(SU+'/rest/v1/rpc/log_app_error',{method:'POST',keepalive:true,headers:{'apikey':SK,'Authorization':'Bearer '+SK,'Content-Type':'application/json'},body:JSON.stringify({p_family:fam,p_msg:String(m),p_src:s?String(s):null,p_line:l|0,p_ua:navigator.userAgent,p_url:location.href})}).catch(()=>{})}catch(e){}};
+window.addEventListener('error',e=>rep(e.message||'error',e.filename,e.lineno));
+window.addEventListener('unhandledrejection',e=>{const r=e.reason;rep('unhandledrejection: '+((r&&r.message)||r),r&&r.stack?String(r.stack).split('\n')[1]:null,0)})})();
+</script>
+<script>
 /* Standalone backend: replaces Claude's shared store with Supabase. Family code gates all access. */
 (()=>{
 const SB_URL='https://iqspnyespxskqrznpvcz.supabase.co';
