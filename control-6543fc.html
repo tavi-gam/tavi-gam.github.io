@@ -24,6 +24,7 @@ button.ghost{background:transparent;color:var(--ink);border:2px solid var(--line
 .catrow>div{flex:1;min-width:140px}.catrow button{flex:none;padding:6px 12px;font-size:14px}
 .fam{display:grid;gap:10px}.famh{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-start}
 .code{font:700 20px ui-monospace,Menlo,monospace;background:var(--chip);border-radius:10px;padding:4px 10px;direction:ltr;display:inline-block}
+.nbadge{background:#d92d20;color:#fff;border-radius:99px;font-size:12px;font-weight:700;padding:1px 7px;margin-inline-start:auto}
 .pill{display:inline-block;border-radius:99px;padding:3px 10px;font-size:13px;font-weight:600;background:var(--chip)}
 .pill.live{background:#1f8a4c;color:#fff}.pill.idle{background:var(--chip);color:var(--mut)}
 .members{display:flex;flex-wrap:wrap;gap:8px}
@@ -104,6 +105,7 @@ textarea{resize:vertical}
     <div class="tb-actions">
      <input class="q" id="q" placeholder="חיפוש לפי שם או קוד">
      <button class="ghost" id="theme" aria-label="מצב תצוגה">🌙</button>
+     <button class="ghost" id="ntf" aria-pressed="true">🔔 התראות</button>
      <button class="ghost" id="ref">🔄 רענון</button>
      <button class="ghost" id="out">יציאה</button>
     </div>
@@ -639,6 +641,7 @@ function showView(v){if(!VT[v])return;curView=v;
  document.querySelectorAll('#nav .navi').forEach(b=>b.setAttribute('aria-current',b.dataset.view===v));
  $('vtitle').textContent=VT[v];
  $('sidebar').classList.remove('open');
+ if(NB[v]){NB[v]=0;renderBadges()}
  if(waTimer){clearInterval(waTimer);waTimer=null}
  if(v==='dashboard'){loadChart();dashCounts()}
  else if(v==='subs')renderSubs();
@@ -651,8 +654,42 @@ function showView(v){if(!VT[v])return;curView=v;
 }
 $('nav').addEventListener('click',e=>{const b=e.target.closest('.navi[data-view]');if(b)showView(b.dataset.view)});
 $('burger').onclick=()=>$('sidebar').classList.toggle('open');
+
+/* ===== Background alerts (new tickets / WhatsApp) ===== */
+const BASE_TITLE=document.title;
+let NB={support:0,whatsapp:0},ntfTimer=null,ntfBusy=false;
+const LSg=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:v}catch(_){return d}},LSs=(k,v)=>{try{localStorage.setItem(k,v)}catch(_){}};
+let NTF_ON=LSg('tg-ntf','1')==='1';
+function ntfUI(){const b=$('ntf');b.setAttribute('aria-pressed',NTF_ON);b.textContent=(NTF_ON?'🔔':'🔕')+' התראות'}
+function renderBadges(){let tot=0;for(const v in NB){tot+=NB[v];const b=document.querySelector('#nav .navi[data-view="'+v+'"]');if(!b)continue;let sp=b.querySelector('.nbadge');if(NB[v]){if(!sp){sp=document.createElement('span');sp.className='nbadge';b.appendChild(sp)}sp.textContent=NB[v]}else if(sp)sp.remove()}
+ document.title=(tot?'('+tot+') ':'')+BASE_TITLE}
+function beep(){try{const A=window.AudioContext||window.webkitAudioContext,c=new A(),o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.value=880;g.gain.setValueAtTime(.15,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+.4);o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+.4);setTimeout(()=>c.close(),600)}catch(_){}}
+function notifyNew(view,n,text){NB[view]+=n;renderBadges();toast(text);if(!NTF_ON)return;beep();
+ try{if('Notification' in window&&Notification.permission==='granted'){const nt=new Notification('תביא גם',{body:text,tag:'tg-'+view});nt.onclick=()=>{window.focus();showView(view);nt.close()}}}catch(_){}}
+async function ntfPoll(){if(ntfBusy||$('app').hidden)return;ntfBusy=true;
+ try{
+  let reps=null,cons=null;
+  try{reps=await rpc('shop_super_reports',{})}catch(_){}
+  try{cons=await rpc('shop_super_wa_convos',{p_mode:''})}catch(_){}
+  const chk=(key,view,rows,tsf,label)=>{if(!Array.isArray(rows))return;
+   const ts=x=>{const t=Date.parse(x[tsf]);return isNaN(t)?0:t};
+   const mx=rows.reduce((m,x)=>Math.max(m,ts(x)),0),prev=LSg(key,null);
+   if(prev===null){LSs(key,String(mx));return}
+   const p=+prev,n=rows.filter(x=>ts(x)>p).length;
+   if(mx>p)LSs(key,String(mx));
+   if(n&&view!==curView)notifyNew(view,n,label(n));
+   else if(n)notifyNew(view,0,label(n))};
+  if(Array.isArray(reps))reps=reps.filter(x=>!/^(done|closed|resolved)$/i.test(x.status||''));
+  chk('tg-seen-t','support',reps,'created_at',n=>'🐞 '+n+' תקלות/פניות חדשות');
+  chk('tg-seen-w','whatsapp',cons,'updated_at',n=>'💬 '+n+' שיחות וואטסאפ עם הודעה חדשה');
+ }finally{ntfBusy=false}}
+function ntfSchedule(){clearInterval(ntfTimer);ntfTimer=setInterval(()=>ntfPoll().catch(()=>{}),document.hidden?60000:30000)}
+document.addEventListener('visibilitychange',()=>{if($('app').hidden)return;ntfSchedule();if(!document.hidden)ntfPoll().catch(()=>{})});
+$('ntf').onclick=async()=>{NTF_ON=!NTF_ON;LSs('tg-ntf',NTF_ON?'1':'0');ntfUI();
+ if(NTF_ON){try{if('Notification' in window&&Notification.permission==='default')await Notification.requestPermission()}catch(_){}beep();toast('התראות פעילות')}else toast('התראות מושתקות')};
+ntfUI();
 /* ===== Session / entry ===== */
-function enter(){$('login').hidden=true;$('loginWrap').hidden=true;$('app').hidden=false;loadHealth();showView('dashboard');if(!timer)timer=setInterval(()=>load().catch(()=>{}),30000)}
+function enter(){$('login').hidden=true;$('loginWrap').hidden=true;$('app').hidden=false;loadHealth();showView('dashboard');if(!timer)timer=setInterval(()=>load().catch(()=>{}),30000);ntfPoll().catch(()=>{});ntfSchedule()}
 $('lf').addEventListener('submit',async e=>{e.preventDefault();$('err').textContent='';PASS=$('pw').value;
  try{if(await load()){try{sessionStorage.setItem('tg-sup',PASS)}catch(e){}enter()}else $('err').textContent='סיסמה שגויה (אחרי 5 ניסיונות נועל ל־15 דקות)'}catch(err){$('err').textContent='אין חיבור, נסו שוב'}});
 $('ref').onclick=()=>{loadHealth();load().then(()=>{toast('עודכן');if(curView==='dashboard'){loadChart();dashCounts()}}).catch(()=>toast('אין חיבור'))};
