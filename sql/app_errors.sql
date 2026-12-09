@@ -21,7 +21,7 @@ begin
   get diagnostics n = row_count;
   if n>0 then return; end if;
   insert into public.app_errors(family,msg,src,line,ua,url)
-  values (left(p_family,300),m,s,p_line,left(p_ua,300),left(p_url,300));
+  values (null,m,s,p_line,left(p_ua,300),left(split_part(split_part(p_url,'#',1),'?',1),300)); -- never store family codes or query/hash
 end $$;
 
 create or replace function public.shop_super_errors(pass text, p_days int default 7)
