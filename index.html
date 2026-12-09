@@ -314,8 +314,8 @@ body{padding-bottom:84px}
 <script>
 /* Error reporting */
 (()=>{let n=0;const SU='https://iqspnyespxskqrznpvcz.supabase.co',SK='sb_publishable_XZF0tC5GMduD2LHvZ70D5g_9eUZs9vi';
-const rep=(m,s,l)=>{try{if(n>=10||navigator.onLine===false)return;n++;let fam=null;try{fam=(JSON.parse(localStorage.getItem('shop-standalone-v1'))||{}).code||null}catch(e){}
-fetch(SU+'/rest/v1/rpc/log_app_error',{method:'POST',keepalive:true,headers:{'apikey':SK,'Authorization':'Bearer '+SK,'Content-Type':'application/json'},body:JSON.stringify({p_family:fam,p_msg:String(m),p_src:s?String(s):null,p_line:l|0,p_ua:navigator.userAgent,p_url:location.href})}).catch(()=>{})}catch(e){}};
+const rep=(m,s,l)=>{try{if(n>=10||navigator.onLine===false)return;n++;
+fetch(SU+'/rest/v1/rpc/log_app_error',{method:'POST',keepalive:true,headers:{'apikey':SK,'Authorization':'Bearer '+SK,'Content-Type':'application/json'},body:JSON.stringify({p_family:null,p_msg:String(m),p_src:s?String(s):null,p_line:l|0,p_ua:navigator.userAgent,p_url:location.origin+location.pathname})}).catch(()=>{})}catch(e){}};
 window.addEventListener('error',e=>rep(e.message||'error',e.filename,e.lineno));
 window.addEventListener('unhandledrejection',e=>{const r=e.reason;rep('unhandledrejection: '+((r&&r.message)||r),r&&r.stack?String(r.stack).split('\n')[1]:null,0)})})();
 </script>
@@ -329,7 +329,7 @@ let cfg={};try{cfg=JSON.parse(localStorage.getItem(LS))||{}}catch(e){}
 const saveCfg=()=>{try{localStorage.setItem(LS,JSON.stringify(cfg))}catch(e){}};
 if(!cfg.uid){cfg.uid='u_'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);saveCfg()}
 const rpc=async(fn,args)=>{const r=await fetch(SB_URL+'/rest/v1/rpc/'+fn,{method:'POST',headers:{'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY,'Content-Type':'application/json'},body:JSON.stringify(args)});
- if(!r.ok){const t=await r.text();const e=new Error(t);e.code=r.status===400?'invalid_argument':'unavailable';throw e}const t=await r.text();return t?JSON.parse(t):null};
+ if(!r.ok){const t=await r.text();const e=new Error(t);e.status=r.status;e.code=r.status===400?'invalid_argument':'unavailable';throw e}const t=await r.text();return t?JSON.parse(t):null};
 async function sha(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 
 /* ---- local cache + subscriptions ---- */
@@ -337,8 +337,9 @@ const CK='shop-cache-v1',OK='shop-outbox-v1';
 let cache={};             /* path -> data, persisted so the list opens without signal */
 let outbox=[];            /* writes not yet sent: [{p,d}] */
 try{const c=JSON.parse(localStorage.getItem(CK));if(c&&c.code===cfg.code&&c.data)cache=c.data}catch(e){}
-try{outbox=JSON.parse(localStorage.getItem(OK))||[]}catch(e){}
-let persT;const persist=()=>{clearTimeout(persT);persT=setTimeout(()=>{try{localStorage.setItem(CK,JSON.stringify({code:cfg.code,data:cache}));localStorage.setItem(OK,JSON.stringify(outbox))}catch(e){}},300)};
+try{const o=JSON.parse(localStorage.getItem(OK));if(o&&!Array.isArray(o)&&o.code===cfg.code&&Array.isArray(o.q))outbox=o.q}catch(e){}
+const lastW={};           /* path -> time of last local write */
+let persT;const persist=()=>{clearTimeout(persT);persT=setTimeout(()=>{try{localStorage.setItem(CK,JSON.stringify({code:cfg.code,data:cache}));localStorage.setItem(OK,JSON.stringify({code:cfg.code,q:outbox}))}catch(e){}},300)};
 let online=true;
 window.__shopOffline=()=>!online?(outbox.length?`אין קליטה · ${outbox.length} שינויים יישלחו כשהקליטה תחזור`:'אין קליטה · הרשימה שמורה בטלפון, אפשר להמשיך לעבוד'):null;
 const colSubs=[],docSubs=[];
@@ -354,9 +355,11 @@ async function refresh(){
  refreshing=(async()=>{try{
   await flushOut();
   const cols=[...new Set(colSubs.map(s=>s.path))],docs=[...new Set(docSubs.map(s=>s.path))];
+  const t0=Date.now();
   const res=await Promise.all([...cols.map(c=>rpc('shop_get',{code:cfg.code,prefix:c}).then(rows=>({c,rows}))),...docs.map(p=>rpc('shop_get_doc',{code:cfg.code,p}).then(d=>({p,d})))]);
-  res.forEach(r=>{if(r.c){Object.keys(cache).forEach(k=>{if(k.startsWith(r.c+'/')&&k.split('/').length===r.c.split('/').length+1)delete cache[k]});(r.rows||[]).forEach(x=>cache[x.path]=x.data)}
-   else{if(r.d==null)delete cache[r.p];else cache[r.p]=r.d}});
+  const fresh=k=>!(lastW[k]>=t0);
+  res.forEach(r=>{if(r.c){Object.keys(cache).forEach(k=>{if(fresh(k)&&k.startsWith(r.c+'/')&&k.split('/').length===r.c.split('/').length+1)delete cache[k]});(r.rows||[]).forEach(x=>{if(fresh(x.path))cache[x.path]=x.data})}
+   else if(fresh(r.p)){if(r.d==null)delete cache[r.p];else cache[r.p]=r.d}});
   outbox.forEach(o=>{if(o.d===null)delete cache[o.p];else cache[o.p]=o.d});
   emitAll();online=true;setStatus(true);persist();
  }catch(e){online=false;outbox.forEach(o=>{if(o.d===null)delete cache[o.p];else cache[o.p]=o.d});emitAll();setStatus(false)}finally{refreshing=null}})();
@@ -370,14 +373,15 @@ function setStatus(ok){const el=document.getElementById('sync');if(!el)return;
 let flushing=null;
 function flushOut(){if(flushing)return flushing;const pr=(async()=>{await 0;{
   while(outbox.length){const o=outbox[0];
-   if(o.d===null)await rpc('shop_del',{code:cfg.code,p:o.p});else await rpc('shop_put',{code:cfg.code,p:o.p,d:o.d});
-   outbox.shift();persist()}
+   try{if(o.d===null)await rpc('shop_del',{code:cfg.code,p:o.p});else await rpc('shop_put',{code:cfg.code,p:o.p,d:o.d})}
+   catch(e){if(e&&e.status>=400&&e.status<500&&e.status!==408&&e.status!==429){console.warn('dropping unsendable write',o.p,e.status);outbox=outbox.filter(x=>x!==o);persist();continue}throw e}
+   outbox=outbox.filter(x=>x!==o);persist()}
   notify();
  }})();flushing=pr;const clr=()=>{if(flushing===pr)flushing=null};pr.then(clr,clr);return pr}
 function write(p,data){
  try{watch(p,data)}catch(e){}
  if(data===null)delete cache[p];else cache[p]=JSON.parse(JSON.stringify(data));
- setTimeout(emitAll,0);
+ setTimeout(emitAll,0);lastW[p]=Date.now();
  outbox=outbox.filter(o=>o.p!==p);outbox.push({p,d:data===null?null:JSON.parse(JSON.stringify(data))});persist();
  return flushOut().then(()=>{if(!online){online=true;setStatus(true)}}).catch(()=>{online=false;setStatus(false)});
 }
@@ -847,7 +851,7 @@ function push(id){
   .catch(e=>{if(e&&e.code==='invalid_argument'){READONLY=true;status()}else if(e&&e.code==='quota_exceeded'){toast('הרשימה מלאה. נקו פריטים שנקנו')}else{PENDING.add(id);savePending();OFFLINE=true;offlineBar()}});
 }
 let memoQ=Promise.resolve();
-function pushMemo(){saveLocal();if(DB&&!READONLY){const d={m:{...MEMO},c:JSON.parse(JSON.stringify(CP))};memoQ=memoQ.then(()=>DB.doc('settings/prices').set(d)).catch(()=>{})}}
+let CPDEL=[];function pushMemo(){saveLocal();if(DB&&!READONLY){const lm={...MEMO},lc=JSON.parse(JSON.stringify(CP)),dl=CPDEL.splice(0);memoQ=memoQ.then(async()=>{let r=null;try{const sn=await DB.doc('settings/prices').get();r=sn&&sn.exists?sn.data():null}catch(e){}const rc=r&&r.c&&typeof r.c==='object'?r.c:{},c={...rc};for(const[ch,o]of Object.entries(lc))c[ch]={...(rc[ch]||{}),...o};for(const[ch,n]of dl)if(c[ch])delete c[ch][n];const d={m:{...(r&&r.m&&typeof r.m==='object'?r.m:{}),...lm},c};return DB.doc('settings/prices').set(d)}).catch(()=>{})}}
 let setQ=Promise.resolve();
 function pushChain(){saveLocal();if(DB&&!READONLY){const d={chain:CHAIN,budget:BUDGET||0,staples:STAPLES.slice(0,80)};setQ=setQ.then(()=>DB.doc('settings/main').set(d)).catch(()=>{})}}
 /* ---------- helpers ---------- */
@@ -1017,7 +1021,7 @@ async function checkPriceDrops(){try{
  const today=localDay();
  let mark=null;try{mark=await DB.doc('notif/pricedrop').get()}catch(e){}
  _pdDone=true;
- if(mark&&mark.d===today)return;                 // already alerted today
+ if(mark&&mark.exists&&mark.data()&&mark.data().d===today)return;                 // already alerted today
  try{await DB.doc('notif/pricedrop').set({d:today,n:best.n,t:Date.now()})}catch(e){return}
  window.__push&&window.__push('📉 ירידת מחיר: '+best.n,'עכשיו '+money(best.cur)+' — הזול ביותר מהחודש. אולי זה הזמן 🛒','pricedrop');
 }catch(e){}}
@@ -1309,7 +1313,7 @@ function annShow(v){let el=document.getElementById('ann');if(el)el.remove();if(!
  el.innerHTML=`<div style="flex:1"><b style="display:block;font-size:17px;margin-bottom:4px">📢 ${esc(String(v.title||'הודעה').slice(0,60))}</b><span style="white-space:pre-wrap">${esc(v.body.slice(0,400))}</span></div><button type="button" aria-label="סגירה" style="background:rgba(255,255,255,.2);color:#fff;border:0;border-radius:50%;width:34px;height:34px;min-height:0;padding:0;font-size:18px">✕</button>`;
  el.querySelector('button').onclick=()=>{try{localStorage.setItem('shop-ann-seen',String(v.t))}catch(e){}el.remove()};
  document.body.appendChild(el)}
-function pushCat(){saveLocal();if(DB&&!READONLY)DB.doc('settings/catalog').set({items:MYCAT}).catch(()=>toast('השמירה נכשלה. נסו שוב'))}
+function pushCat(drop){saveLocal();if(DB&&!READONLY)(async()=>{let r=null;try{const sn=await DB.doc('settings/catalog').get();r=sn&&sn.exists?sn.data():null}catch(e){}const ri=r&&Array.isArray(r.items)?r.items:[],seen=new Set(MYCAT.map(x=>x.n));return DB.doc('settings/catalog').set({items:[...MYCAT,...ri.filter(x=>x&&!seen.has(x.n)&&x.n!==drop)]})})().catch(()=>toast('השמירה נכשלה. נסו שוב'))}
 function openNew(name){$('nc').innerHTML=AISLES.map((a,i)=>`<option value="${i}">${esc(a)}</option>`).join('');
  $('nn').value=name||'';$('nc').value=String(CUR>=0?CUR:name?guess(name):AISLES.length-1);$('np').value='';$('nadd').checked=true;
  ncTouched=false;$('nsheet').hidden=false;setTimeout(()=>$('nn').focus(),30)}
@@ -1325,7 +1329,7 @@ $('nform').addEventListener('submit',e=>{e.preventDefault();const n=$('nn').valu
  applyCat(MYCAT.filter(x=>x.n!==n).concat([{n,c}]));pushCat();
  if($('nadd').checked)add(n);
  $('nsheet').hidden=true;$('inp').value='';render();grid();toast(`⭐ ${n} נוסף לקטלוג${$('nadd').checked?' ולרשימה':''}`)});
-$('pdel').addEventListener('click',()=>{const n=$('pn').textContent;applyCat(MYCAT.filter(x=>x.n!==n));pushCat();closePrice();render();grid();toast(`${n} הוסר מהקטלוג`)});
+$('pdel').addEventListener('click',()=>{const n=$('pn').textContent;applyCat(MYCAT.filter(x=>x.n!==n));pushCat(n);closePrice();render();grid();toast(`${n} הוסר מהקטלוג`)});
 $('pson').addEventListener('change',()=>{$('pbox').hidden=!$('pson').checked;if($('pson').checked)setTimeout(()=>$('ps').focus(),30)});
 $('pform').addEventListener('submit',e=>{e.preventDefault();const n=$('pn').textContent,num=x=>{const v=parseFloat(String(x).replace(',','.'));return v>0&&v<10000?Math.round(v*100)/100:0};
  const p=num($('pv').value),sOn=$('pson').checked,sp=num($('ps').value);
@@ -1375,10 +1379,6 @@ function swipe(root,sel,onDone){
  root.addEventListener('pointerup',end);root.addEventListener('pointercancel',end);
  root.addEventListener('click',e=>{const t=e.target.closest(sel);if(t&&t.dataset.swiped){e.stopPropagation();e.preventDefault()}},true);
 }
-swipe($('list'),'.items li',(li,dir)=>{const id=li.dataset.id,x=ITEMS[id];if(!x){render();return}
- try{navigator.vibrate&&navigator.vibrate(15)}catch(e){}
- if(dir==='right'){x.d=!x.d;x.by=x.d?ME:'';push(id);render();toast(x.d?`✓ ${x.n} בעגלה`:`${x.n} חזר לרשימה`)}
- else{const s=[{id,...x}];delete ITEMS[id];push(id);render();toast(`"${x.n}" נמחק`,()=>restore(s))}});
 swipe($('shopList'),'.srow',(b)=>{b.dataset.swiped='';b.click()});
 /* ---------- render ---------- */
 function render(){try{applyGreeting()}catch(e){}try{quickBtn()}catch(e){}try{if(navigator.clearAppBadge)navigator.clearAppBadge()}catch(e){}
@@ -1701,7 +1701,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&SHOP&&!WL
 $('shopGo').addEventListener('click',()=>{setTimeout(wakeOn,0);KNOWN=new Set(list().map(x=>x.id+':'+(x.bump||0)));FRESH=new Set();SESS=[];SHOP_T0=Date.now();LATER.clear();setPresence(true);SHOP=true;$('shop').hidden=false;document.body.style.overflow='hidden';shopRender()});
 $('shopExit').addEventListener('click',()=>{const fu=list().filter(x=>!x.d&&x.u&&!(x.oos&&x.oos>=SHOP_T0));if(fu.length&&!confirm(`🎯 שכחת משהו דחוף!\n${fu.map(x=>'• '+x.n).join('\n')}\n\nלצאת בכל זאת?`))return;scanClose();learnRoute();wakeOff();setPresence(false);KNOWN=null;$('shopNew').hidden=true;SHOP=false;$('shop').hidden=true;document.body.style.overflow='';render()});
 $('shopList').addEventListener('click',e=>{
- if(e.target.id==='shopFin'){learnRoute();wakeOff();setPresence(false);KNOWN=null;SHOP=false;$('shop').hidden=true;document.body.style.overflow='';setView('list');$('finish').click();return}
+ if(e.target.id==='shopFin'){learnRoute();wakeOff();setPresence(false);KNOWN=null;SHOP=false;$('shop').hidden=true;document.body.style.overflow='';setView('list');finishTrip();return}
  const da=e.target.closest('.deptall');
  if(da){e.preventDefault();e.stopPropagation();const ids=(da.dataset.dept||'').split(',').filter(id=>ITEMS[id]&&!ITEMS[id].d);if(!ids.length)return;const nms=ids.map(id=>ITEMS[id].n);ids.forEach(id=>{const it=ITEMS[id];FRESH.delete(id);sessRec(it);it.d=true;it.by=ME;push(id)});shopRender();render();toast(`✓ סומנו ${ids.length} פריטים`,()=>{ids.forEach(id=>{if(ITEMS[id]){ITEMS[id].d=false;ITEMS[id].by='';push(id)}});SESS=SESS.filter(y=>!nms.includes(y.n));shopRender();render()});return}
  const b=e.target.closest('.srow');if(!b)return;const id=b.dataset.id,x=ITEMS[id];if(!x)return;
@@ -1977,10 +1977,11 @@ function totals(){
 function add(raw){
  let t=raw.trim();if(!t)return;
  let q=1;const m=t.match(/^(\d+)\s+(.+)$/),m2=t.match(/^(.+?)\s+[x×]?(\d+)$/);
- if(m){q=+m[1];t=m[2]}else if(m2){t=m2[1];q=+m2[2]}
+ if(m&&+m[1]<100){q=+m[1];t=m[2]}else if(m2&&+m2[2]<100){t=m2[1];q=+m2[2]}
+ q=Math.max(1,Math.min(q,99));
  t=t.slice(0,60);
  const ex=list().find(x=>x.n===t);
- if(ex){ITEMS[ex.id].q+=q;ITEMS[ex.id].d=false;ITEMS[ex.id].by='';ITEMS[ex.id].add=ME;ITEMS[ex.id].bump=Date.now();push(ex.id)}
+ if(ex){ITEMS[ex.id].q=Math.min(99,(+ITEMS[ex.id].q||1)+q);ITEMS[ex.id].d=false;ITEMS[ex.id].by='';ITEMS[ex.id].add=ME;ITEMS[ex.id].bump=Date.now();push(ex.id)}
  else{const id=uid(),c=guess(t),[pp,ss]=resolve(t,c);ITEMS[id]={n:t,q:Math.max(1,Math.min(q,99)),c,d:false,p:pp,src:ss,add:ME};push(id)}
  FREQ[t]=(FREQ[t]||0)+1;saveLocal();
 }
@@ -2054,7 +2055,7 @@ $('list').addEventListener('change',e=>{if(!e.target.classList||!e.target.classL
  const id=e.target.closest('li').dataset.id,x=ITEMS[id];if(!x)return;
  const v=parseFloat(e.target.value.replace(',','.'));const pr=v>0?Math.round(v*100)/100:0;
  CP[CHAIN]=CP[CHAIN]||{};const cur=CP[CHAIN][x.n]||{};
- if(pr){if(cur.s&&cur.u>=Date.now())CP[CHAIN][x.n]={...cur,s:pr};else CP[CHAIN][x.n]={p:pr}}else delete CP[CHAIN][x.n];
+ if(pr){if(cur.s&&cur.u>=Date.now())CP[CHAIN][x.n]={...cur,s:pr};else CP[CHAIN][x.n]={p:pr}}else{delete CP[CHAIN][x.n];CPDEL.push([CHAIN,x.n])}
  pushMemo();e.target.blur();render()});
 $('clearDone').addEventListener('click',()=>{const d=list().filter(x=>x.d);if(!d.length){toast('עוד לא סימנתם כלום');return}
  d.forEach(x=>{delete ITEMS[x.id];push(x.id)});render();toast(`${d.length} פריטים הוסרו`,()=>restore(d))});
@@ -2063,19 +2064,25 @@ $('clearAll').addEventListener('click',()=>{const all=list();
  all.forEach(x=>{delete ITEMS[x.id];push(x.id)});const n=addStaples();render();
  toast(n?`רשימה חדשה, עם ${n} מוצרים קבועים`:'התחלתם רשימה חדשה',all.length?()=>{list().forEach(x=>{delete ITEMS[x.id];push(x.id)});restore(all)}:null)});
 let finArm=0,finT;
-$('finish').addEventListener('click',async()=>{
+async function finishTrip(){
  const got=list().filter(x=>x.d);
  if(!got.length){toast('סמנו קודם את המוצרים שקניתם');return}
  const total=Math.round(got.reduce((a,x)=>a+(+x.p||0)*x.q,0)*100)/100;
- if(!finArm){finArm=1;$('finish').textContent=`לשמור קנייה של ${money(total)}?`;clearTimeout(finT);finT=setTimeout(()=>{finArm=0;$('finish').textContent='סיימתי קנייה ✓'},5000);return}
  finArm=0;clearTimeout(finT);$('finish').textContent='סיימתי קנייה ✓';
- let save=0;{const chs=Object.keys(OFF||{}).filter(ch=>!chainStale(ch));if(chs.length>=2)got.forEach(x=>{const paid=+x.p||0;if(!paid)return;let mx=0;chs.forEach(ch=>{const op=offPrice(x.n,ch);if(op>mx)mx=op});if(mx>paid)save+=(mx-paid)*x.q})}save=Math.round(save*100)/100;
+  let save=0;{const chs=Object.keys(OFF||{}).filter(ch=>!chainStale(ch));if(chs.length>=2)got.forEach(x=>{const paid=+x.p||0;if(!paid)return;let mx=0;chs.forEach(ch=>{const op=offPrice(x.n,ch);if(op>mx)mx=op});if(mx>paid)save+=(mx-paid)*x.q})}save=Math.round(save*100)/100;
  const rec={t:Date.now(),total,save,count:got.length,chain:CHAIN,items:got.slice(0,150).map(x=>({n:x.n,q:x.q,p:+x.p||0}))};
  if(DB&&!READONLY){try{await DB.collection('history').doc(uid()).set(rec)}catch(e){toast('השמירה להיסטוריה נכשלה. נסו שוב');return}}
  else{HIST.unshift({id:uid(),...rec});HIST=HIST.slice(0,60)}
  got.forEach(x=>{delete ITEMS[x.id];push(x.id)});const n=addStaples();saveLocal();render();
  toast(`נשמרה קנייה של ${money(total)}${n?` · ${n} מוצרים קבועים נוספו`:''}`);
  setTimeout(()=>{try{maybeSharePrompt()}catch(e){}},700);
+}
+$('finish').addEventListener('click',()=>{
+ const got=list().filter(x=>x.d);
+ if(!got.length){toast('סמנו קודם את המוצרים שקניתם');return}
+ const total=Math.round(got.reduce((a,x)=>a+(+x.p||0)*x.q,0)*100)/100;
+ if(!finArm){finArm=1;$('finish').textContent=`לשמור קנייה של ${money(total)}?`;clearTimeout(finT);finT=setTimeout(()=>{finArm=0;$('finish').textContent='סיימתי קנייה ✓'},5000);return}
+ finishTrip();
 });
 $('undo').addEventListener('click',()=>{if(last)last();last=null;$('toast').classList.remove('on')});
 $('copy').addEventListener('click',async()=>{
@@ -2115,8 +2122,8 @@ render();status('מתחבר לרשימה המשותפת…');
  db.doc('settings/main').onSnapshot(d=>{const v=d.exists?d.data():null;
   if(v&&+v.budget>=0&&+v.budget<100000){BUDGET=+v.budget;$('budget').value=BUDGET||''}
   if(v&&Array.isArray(v.staples))STAPLES=v.staples.filter(x=>typeof x==='string').map(x=>x.slice(0,60)).slice(0,80);
-  render();
   if(v&&typeof v.chain==='string'&&(CHAINS.some(c=>c[0]===v.chain)||OTHER.includes(v.chain))){CHAIN=v.chain;$('chain').value=CHAIN}
+  render();
   totals()},()=>{});
  db.doc('settings/prices').onSnapshot(d=>{const v=d.exists?d.data():null;if(!v||typeof v.m!=='object'||!v.m)return;
   const m={};for(const[k,val]of Object.entries(v.m)){if(typeof k==='string'&&k.length<=60&&+val>0&&+val<10000)m[k]=+val}
