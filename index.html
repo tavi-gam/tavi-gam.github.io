@@ -312,6 +312,14 @@ body{padding-bottom:84px}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script>
+/* Error reporting */
+(()=>{let n=0;const SU='https://iqspnyespxskqrznpvcz.supabase.co',SK='sb_publishable_XZF0tC5GMduD2LHvZ70D5g_9eUZs9vi';
+const rep=(m,s,l)=>{try{if(n>=10||navigator.onLine===false)return;n++;let fam=null;try{fam=(JSON.parse(localStorage.getItem('shop-standalone-v1'))||{}).code||null}catch(e){}
+fetch(SU+'/rest/v1/rpc/log_app_error',{method:'POST',keepalive:true,headers:{'apikey':SK,'Authorization':'Bearer '+SK,'Content-Type':'application/json'},body:JSON.stringify({p_family:fam,p_msg:String(m),p_src:s?String(s):null,p_line:l|0,p_ua:navigator.userAgent,p_url:location.href})}).catch(()=>{})}catch(e){}};
+window.addEventListener('error',e=>rep(e.message||'error',e.filename,e.lineno));
+window.addEventListener('unhandledrejection',e=>{const r=e.reason;rep('unhandledrejection: '+((r&&r.message)||r),r&&r.stack?String(r.stack).split('\n')[1]:null,0)})})();
+</script>
+<script>
 /* Standalone backend: replaces Claude's shared store with Supabase. Family code gates all access. */
 (()=>{
 const SB_URL='https://iqspnyespxskqrznpvcz.supabase.co';
@@ -519,6 +527,7 @@ async function start(){
 }
 window.__shopLeave=()=>{if(confirm('לצאת מהרשימה המשפחתית במכשיר הזה?')){delete cfg.code;saveCfg();location.reload()}};
 function gate(){
+ let JOIN='';try{const m=/[#&]join=([^&]*)/.exec(location.hash);if(m){JOIN=decodeURIComponent(m[1]).slice(0,60);history.replaceState(null,'',location.pathname+location.search)}}catch(e){}
  if(cfg.code&&cfg.name){const go=()=>start().catch(()=>setTimeout(go,5000));go();return}
  const g=document.createElement('div');g.className='gate';
  g.innerHTML=`<form class="gatein" id="gform"><div class="gicon">🛒</div><h2>תביא גם</h2><p style="font-weight:500;color:var(--ink)">רשימת הקניות של המשפחה</p>${(()=>{try{return new URLSearchParams(location.search).get('ref')||localStorage.getItem('shop-ref')}catch(e){return null}})()?'<p style="background:#e8f6ee;color:#1f8a4c;border-radius:12px;padding:10px;font-weight:700">🎁 חברים הזמינו אתכם! מקבלים חודש ניסיון במתנה</p>':''}
@@ -537,6 +546,7 @@ function gate(){
    <video id="gvid" src="guide.mp4" controls playsinline preload="none" hidden></video>
    <p class="gnote">30 ימי ניסיון בחינם, בלי פרטי אשראי.</p></div></form>`;
  document.body.appendChild(g);
+ if(JOIN){const gc=g.querySelector('#gcode'),gn=g.querySelector('#gname');gc.value=JOIN;const iv=document.createElement('p');iv.className='gnote';iv.style.cssText='font-weight:700;color:var(--ink)';iv.textContent='הוזמנתם להצטרף לרשימה המשפחתית 👋 רק תכתבו את השם שלכם';gn.closest('label').before(iv);setTimeout(()=>gn.focus(),50)}
  {const vb=g.querySelector('#gvidBtn'),gv=g.querySelector('#gvid');if(vb)vb.onclick=()=>{vb.hidden=true;gv.hidden=false;gv.play().catch(()=>{})}}
  g.querySelector('#gform').addEventListener('submit',async e=>{e.preventDefault();
   const name=g.querySelector('#gname').value.trim(),code=g.querySelector('#gcode').value.trim();
@@ -643,7 +653,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     </ul>
   </section>
   <p class="note">כדי לצרף בני בית: שלחו להם את כתובת האתר ואת הקוד המשפחתי. כל סימון, מחיקה או הוספה מופיעים אצל כולם מיד.<br><button type="button" class="leave" onclick="window.openGuide&&openGuide()">📖 איך משתמשים</button> <button type="button" class="leave" onclick="window.openEmo&&openEmo()">😀 הסמל שלי</button> <button type="button" class="leave" onclick="window.openRef&&openRef()">🎁 הביאו חברים</button> <button type="button" class="leave" onclick="window.__shopLeave()">יציאה מהרשימה במכשיר הזה</button></p>
-  <div class="fambox" id="fambox" hidden><span>הקוד המשפחתי שלכם:</span> <b id="famcode" dir="ltr"></b><button type="button" id="famcopy">📋 העתקה</button></div>
+  <div class="fambox" id="fambox" hidden><span>הקוד המשפחתי שלכם:</span> <b id="famcode" dir="ltr"></b><button type="button" id="famcopy">📋 העתקה</button><button type="button" id="faminv">📲 הזמנת בן משפחה</button></div>
   <button type="button" class="repbtn" id="repbtn">🐞 דיווח על תקלה או הצעת שיפור</button>
 </div>
 <div class="sheet" id="psheet" hidden><form class="sheetin" id="pform" role="dialog" aria-modal="true" aria-labelledby="pn">
@@ -1924,6 +1934,7 @@ window.openEmo=()=>{if(!window.__emos)return;const cur=window.__myEmo();let el=d
 function updateFam(){try{const c=window.__fam&&window.__fam();const bx=$('fambox'),cd=$('famcode');if(!bx||!cd)return;if(c){cd.textContent=c;bx.hidden=false}else{bx.hidden=true}}catch(e){}}
 updateFam();setTimeout(updateFam,1500);document.addEventListener('visibilitychange',updateFam);
 {const fc=$('famcopy');if(fc)fc.onclick=async()=>{const c=(window.__fam&&window.__fam())||'';if(!c)return;try{await navigator.clipboard.writeText(c);toast('הקוד הועתק')}catch(e){try{await navigator.share({text:c})}catch(_){}}};}
+{const fi=$('faminv');if(fi)fi.onclick=async()=>{const c=(window.__fam&&window.__fam())||'';if(!c)return;const url=location.origin+location.pathname+'#join='+encodeURIComponent(c);if(navigator.share){try{await navigator.share({title:'תביא גם',text:'הצטרפו לרשימת הקניות שלנו',url});return}catch(e){if(e&&e.name==='AbortError')return}}try{await navigator.clipboard.writeText(url);toast('קישור ההזמנה הועתק')}catch(e){prompt('העתיקו את הקישור:',url)}}}
 window.openReport=()=>{const el=$('repsheet');if(!el)return;el.hidden=false;const fm=$('repform'),dn=$('repdone');if(fm)fm.hidden=false;if(dn)dn.hidden=true;const m=el.querySelector('#repmsg'),cat=el.querySelector('#repcat'),em=el.querySelector('#repemail'),ug=el.querySelector('#repurg');if(m)m.value='';if(cat)cat.value='';if(em)em.value='';if(ug)ug.value='normal';el.querySelectorAll('.rk').forEach(b=>b.classList.toggle('on',b.dataset.k==='bug'));setTimeout(()=>{m&&m.focus()},40)};
 function waHandoff(){const code=(window.__fam&&window.__fam())||'';const txt=encodeURIComponent('שלום 👋 דיווחתי עכשיו על פנייה באפליקציית "תביא גם" ואשמח להמשך טיפול כאן.\n(קוד משפחה: '+code+')');const url='https://wa.me/'+WA_NUM+'?text='+txt;window.open(url,'_blank')}
 {const wc=$('wacont');if(wc)wc.onclick=waHandoff;const dc=$('repdoneclose');if(dc)dc.onclick=()=>{const el=$('repsheet');if(el)el.hidden=true};}
