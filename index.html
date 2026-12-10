@@ -820,7 +820,7 @@ if(local&&Array.isArray(local.staples))STAPLES=local.staples;
 if(local&&Array.isArray(local.hist))HIST=local.hist;
 const LOCALREC=local&&Array.isArray(local.myrec)?local.myrec:[];
 if(local&&local.items){ITEMS=local.items;CHAIN=local.chain||CHAIN;FREQ=local.freq||{}}
-else{
+else if(!(typeof cfg!=='undefined'&&cfg&&cfg.code)){
  [['חלב 3%',2,4],['עגבניות',1,0],['חלה',1,1],['ביצים L',1,4],['חזה עוף',1,3],['קפה טורקי',1,6],['נייר טואלט',1,10]]
   .forEach(([n,q,c])=>{const id=uid();ITEMS[id]={n,q,c,d:false,p:REF[n]?REF[n][0]:'',src:REF[n]?'ref':''}});
  FREQ={'קוטג׳':3,'בננות':3,'גבינה צהובה':2,'פיתות':2,'במבה':2};
@@ -878,7 +878,7 @@ const guess=n=>{const w=' '+norm(n)+' ';const w2=norm(n);if(IDX[n]!=null)return 
  for(const k of ALL){const kk=norm(k);if(kk.length>2&&(w2.includes(kk)||kk.includes(w2)))return IDX[k]}
  // keyword classifier first (curated): the most specific (longest) matching keyword wins
  let best=-1,blen=0;
- for(const[ci,kws]of KW)for(const kw of kws.split('|')){if(kw&&(w.includes(' '+kw)||w.includes(kw))){if(kw.length>blen){blen=kw.length;best=ci}}}
+ for(const[ci,kws]of KW)for(const kw of kws.split('|')){if(kw&&(kw.trim().length<=3?w2.split(/[\s,.\-/()]+/).some(t=>t===kw.trim()||t.startsWith(kw.trim())):(w.includes(' '+kw)||w.includes(kw)))){if(kw.length>blen){blen=kw.length;best=ci}}}
  if(best>=0)return best;
  // loose fallback: share a word of 3+ letters with a catalog item
  const ww=w2.split(/\s+/).filter(x=>x.length>=3);
@@ -1141,13 +1141,13 @@ let TRANSLATING=false;
 function translateDOM(root){
  if(LANG==='he'||TRANSLATING)return;TRANSLATING=true;
  try{root=root||document.body;
-  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>/[֐-׿]/.test(n.nodeValue||'')?1:2});
+  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>(/[֐-׿]/.test(n.nodeValue||'')&&!(n.parentNode&&n.parentNode.closest&&n.parentNode.closest('[data-notr]')))?1:2});
   const ns=[];let nd;while(nd=w.nextNode())ns.push(nd);
   ns.forEach(n=>{const t=tr(n.nodeValue);if(t!==n.nodeValue)n.nodeValue=t});
   root.querySelectorAll('[placeholder],[aria-label],[title]').forEach(e=>{['placeholder','aria-label','title'].forEach(a=>{const v=e.getAttribute(a);if(v&&/[֐-׿]/.test(v)){const t=tr(v);if(t!==v)e.setAttribute(a,t)}})});
  }catch(e){}TRANSLATING=false;
 }
-function setLang(l){if(!I18N[l])l='he';const was=LANG;LANG=l;try{localStorage.setItem('shop-lang',l)}catch(e){}document.documentElement.lang=l;document.documentElement.dir=(l==='he'||l==='ar')?'rtl':'ltr';applyI18n();if(l==='he'&&was!=='he'){location.reload();return}translateDOM(document.body);applyGreeting()}
+function setLang(l){if(!I18N[l])l='he';const was=LANG;LANG=l;try{localStorage.setItem('shop-lang',l)}catch(e){}document.documentElement.lang=l;document.documentElement.dir=(l==='he'||l==='ar')?'rtl':'ltr';applyI18n();if(was!==l&&(l==='he'||was!=='he')){location.reload();return}translateDOM(document.body);applyGreeting()}
 window.openLang=()=>{let el=document.getElementById('langsheet');if(!el){el=document.createElement('div');el.id='langsheet';el.className='sheet';document.body.appendChild(el)}
  el.innerHTML=`<div class="sheetin" role="dialog" aria-modal="true" aria-label="${(I18N[LANG]||I18N.he).langTitle}" style="text-align:center"><div style="font-size:48px">🌐</div><h3 style="margin:4px 0 12px">${(I18N[LANG]||I18N.he).langTitle}</h3>`+
   Object.keys(I18N).map(l=>`<button type="button" data-lang="${l}" class="${l===LANG?'add':'ghost'}" style="display:block;width:100%;margin:6px 0;min-height:50px;font-size:17px">${I18N[l].name}${l===LANG?' ✓':''}</button>`).join('')+
@@ -1401,7 +1401,7 @@ function render(){try{applyGreeting()}catch(e){}try{quickBtn()}catch(e){}try{if(
   const nd=ci>=0&&g.some(x=>!x.d);
   h+=`<section class="aisle" style="--ac:${acOf(ci)}"><h2><em>${stop}</em>${a}${nd?`<button type="button" class="adone" data-aisle="${ci}" aria-label="סמן הכול ב${esc(a)}">✓ הכול</button>`:''}</h2><ul class="items">`+g.map(x=>`<li class="${x.d?'done':''}${x.id===JUSTDONE?' jd':''}" data-id="${esc(x.id)}"><div class="swipebg" aria-hidden="true"></div><div class="rowin">
    <button class="tick" data-a="t" aria-label="סמן ${esc(x.n)}"><span></span></button>
-   <span class="name" data-a="t">${x.add&&DB?`<span class="av" data-uid="${esc(x.add)}"></span>`:''}${PHOTOS[x.n]?`<img class="ph" src="${esc(PHOTOS[x.n])}" alt="">`:''}${x.u&&!x.d?'<span class="pill red">🎯 דחוף</span>':''}${!x.d&&promoOf(x.n,CHAIN)?'<span class="pill green">🏷️ מבצע</span>':''}${!x.d?trendPill(x.n):''}${STAPLES.includes(x.n)?'<span class="pill gold" title="מוצר קבוע">★ קבוע</span> ':''}${esc(x.n)}${x.note?`<small class="note-l">״${esc(x.note)}״</small>`:''}${x.d&&x.by?`<small class="who" data-by="${esc(x.by)}">סומן כנקנה</small>`:sub(x)}${!x.d&&x.add&&DB?`<small class="adder" data-uid="${esc(x.add)}"></small>`:''}</span>
+   <span class="name" data-a="t">${x.add&&DB?`<span class="av" data-uid="${esc(x.add)}"></span>`:''}${PHOTOS[x.n]?`<img class="ph" src="${esc(PHOTOS[x.n])}" alt="">`:''}${x.u&&!x.d?'<span class="pill red">🎯 דחוף</span>':''}${!x.d&&promoOf(x.n,CHAIN)?'<span class="pill green">🏷️ מבצע</span>':''}${!x.d?trendPill(x.n):''}${STAPLES.includes(x.n)?'<span class="pill gold" title="מוצר קבוע">★ קבוע</span> ':''}<span data-notr>${esc(x.n)}</span>${x.note?`<small class="note-l" data-notr>״${esc(x.note)}״</small>`:''}${x.d&&x.by?`<small class="who" data-by="${esc(x.by)}">סומן כנקנה</small>`:sub(x)}${!x.d&&x.add&&DB?`<small class="adder" data-uid="${esc(x.add)}"></small>`:''}</span>
    <span class="qty"><button data-a="m" aria-label="פחות">−</button><output>${esc(x.q)}</output><button data-a="p" aria-label="יותר">+</button></span>
    <input class="price${x.src==='est'||x.src==='rough'?' est':''}" inputmode="decimal" placeholder="₪" aria-label="מחיר ליחידה ${esc(x.n)}" value="${x.p===''||x.p==null?'':esc(x.p)}">
    <button class="edn${x.note?' has':''}" data-a="n" aria-label="הערה ל${esc(x.n)}">✎</button>

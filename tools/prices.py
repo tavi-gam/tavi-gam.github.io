@@ -234,6 +234,7 @@ def main():
         except Exception:
             prev = {}
     res = dict(prev)
+    refreshed = 0
     for chain in ONLY:
         scr = CHAINS[chain]
         t0 = time.time()
@@ -273,12 +274,17 @@ def main():
                 print(f'[{chain}] promos FAILED'); traceback.print_exc()
             for m in got.values():
                 m.pop('_ks', None)
+            refreshed += 1
             res[chain] = {'store': store, 'file': os.path.basename(files[0]), 't': int(time.time()), 'items': got}
             print(f'[{chain}] matched {len(got)}/{len(CAT["items"])} in {time.time()-t0:.0f}s')
             for k in list(got)[:8]:
                 print('   ', k, '->', got[k]['n'], got[k]['p'])
         except Exception:
             print(f'[{chain}] FAILED'); traceback.print_exc()
+    if refreshed == 0:
+        print('ERROR: no chain refreshed; leaving prices.json untouched', file=sys.stderr)
+        sys.exit(1)
+    print(f'refreshed {refreshed}/{len(ONLY)} chains')
     # price changes vs the previous run (same chain and same branch only)
     now = int(time.time())
     changes = []
