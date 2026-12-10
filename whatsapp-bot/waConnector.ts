@@ -23,7 +23,8 @@ export function startWhatsApp(deps: WaDeps) {
   client.on("disconnected", () => client.initialize());            // auto-reconnect
 
   client.on("message", async (msg) => {
-    if (msg.fromMe || msg.isStatus) return;                        // ignore own/status
+    if (msg.fromMe || msg.isStatus) return;
+    if ((msg.from || "").endsWith("@g.us")) return;               // ignore group chats                        // ignore own/status
     const phone = (msg.from || "").replace(/@c\.us$/, "").replace(/\D/g, "");
     try {
       const reply = await deps.onMessage({

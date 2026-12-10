@@ -10,6 +10,8 @@ const GKEY   = Deno.env.get('GEMINI_KEY') ?? '';
 const WA_TOKEN = Deno.env.get('WHATSAPP_TOKEN') ?? '';
 const WA_PHONE = Deno.env.get('WHATSAPP_PHONE_ID') ?? '';
 const VERIFY   = Deno.env.get('WHATSAPP_VERIFY_TOKEN') ?? '';
+const APP_SECRET = Deno.env.get('WA_APP_SECRET') ?? '';
+if (!PASS) console.error('FATAL CONFIG: ADMIN_PASS is not set - shop_bot_msg_new will reject every call');
 const GRAPH = 'https://graph.facebook.com/v21.0';
 const BIZ = 'תביא גם: אפליקציית רשימת קניות משפחתית משותפת עם השוואת מחירים בין רשתות הסופר. חינמית, בדפדפן ובטלפון, ללא התקנה. כל המשפחה רואה ומעדכנת את אותה רשימה בזמן אמת.';
 
@@ -76,10 +78,21 @@ async function route(text: string, family: string | null): Promise<{ reply: stri
   return { reply: (ai || 'לא בטוח שהבנתי. הנה מה שאפשר:\n' + MAIN) + (ai ? FOOT : '') };
 }
 
+async function verifySig(raw: string, header: string | null): Promise<boolean> {
+  if (!header || !header.startsWith('sha256=')) return false;
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(APP_SECRET), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const mac = new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(raw)));
+  const hex = header.slice(7).toLowerCase();
+  if (hex.length !== mac.length * 2) return false;
+  let bad = 0; for (let i = 0; i < mac.length; i++) { const b = parseInt(hex.slice(i * 2, i * 2 + 2), 16); bad |= Number.isNaN(b) ? 1 : (mac[i] ^ b); }
+  return bad === 0;
+}
+
 async function sendWA(to: string, body: string) {
-  await fetch(`${GRAPH}/${WA_PHONE}/messages`, { method: 'POST',
+  const r = await fetch(`${GRAPH}/${WA_PHONE}/messages`, { method: 'POST',
     headers: { Authorization: `Bearer ${WA_TOKEN}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({ messaging_product: 'whatsapp', to, type: 'text', text: { body } }) });
+  if (!r.ok) throw new Error(`sendWA ${r.status}: ${(await r.text()).slice(0, 300)}`);
 }
 
 Deno.serve(async (req) => {
@@ -91,14 +104,21 @@ Deno.serve(async (req) => {
     return new Response('forbidden', { status: 403 });
   }
   if (req.method !== 'POST') return new Response('ok');
-  let payload: any; try { payload = await req.json(); } catch { return new Response('bad', { status: 400 }); }
+  const raw = await req.text();
+  if (APP_SECRET) {
+    if (!(await verifySig(raw, req.headers.get('x-hub-signature-256')))) return new Response('bad signature', { status: 401 });
+  } else console.warn('WA_APP_SECRET not set: webhook signature NOT verified');
+  let payload: any; try { payload = JSON.parse(raw); } catch { return new Response('bad', { status: 400 }); }
+  let eventId = '';
   try {
     const msg = payload?.entry?.[0]?.changes?.[0]?.value?.messages?.[0];
     if (!msg || msg.type !== 'text') return new Response('ok');           // ignore non-text/status
     const from = String(msg.from); const chatId = from; const text = msg.text?.body || '';
-    const eventId = String(msg.id || `${from}:${msg.timestamp}`);
+    eventId = String(msg.id || `${from}:${msg.timestamp}`);
     // dedup
-    const isNew = await rpc('shop_bot_msg_new', { p_event_id: eventId, p_chat: chatId, p_dir: 'in', p_body: text }).catch(() => true);
+    let isNew: boolean;
+    try { isNew = await rpc('shop_bot_msg_new', { p_event_id: eventId, p_chat: chatId, p_dir: 'in', p_body: text }); }
+    catch (e) { console.error('dedup failed', e); return new Response('dedup error', { status: 500 }); }  // Meta retries
     if (!isNew) return new Response('ok');
     // resolve family + conversation state
     let family: string | null = null; try { family = await rpc('shop_bot_contact_resolve', { p_phone: from }); } catch {}
@@ -107,11 +127,19 @@ Deno.serve(async (req) => {
     await rpc('shop_bot_metric', { p_name: 'messages' }).catch(() => {});
     if (mode !== 'AUTO') return new Response('ok');                        // human owns the chat → bot silent
     const r = await route(text, family);
+    // re-check mode: an admin may have taken over while we were computing the reply
+    try { const rows = await rpc('shop_bot_convo_get', { p_chat: chatId }); const st = Array.isArray(rows) ? rows[0] : rows;
+      if (st?.mode && st.mode !== 'AUTO') return new Response('ok'); } catch {}
     await rpc('shop_bot_convo_save', { p_chat: chatId, p_family: family, p_mode: r.escalate ? 'PAUSED' : 'AUTO',
       p_current: 'root', p_prev: state?.current_menu ?? null, p_collected: {} }).catch(() => {});
     if (r.escalate) await rpc('shop_super_audit_add', { p_action: 'wa_escalate', p_detail: { chat: chatId } }).catch(() => {});
     await sendWA(from, r.reply);
     if (GKEY) await rpc('shop_bot_metric', { p_name: 'replies' }).catch(() => {});
     return new Response('ok');
-  } catch (e) { console.error(e); return new Response('ok'); }            // always 200 so Meta doesn't retry-storm
+  } catch (e) {
+    console.error(e);
+    // un-mark so Meta's retry is processed instead of dropped as a duplicate
+    if (eventId) await rpc('shop_bot_msg_unmark', { p_event_id: eventId }).catch((e2) => console.error('unmark failed', e2));
+    return new Response('error', { status: 500 });                         // Meta retries
+  }
 });

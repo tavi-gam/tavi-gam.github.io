@@ -23,7 +23,7 @@ Deno.serve(async (req) => {
   let body: any; try { body = await req.json(); } catch { return J({ error: 'bad json' }, 400); }
   const pass = String(body?.pass || '');
   const to = String(body?.to || '').replace(/\D/g, '');          // digits only
-  const chat = String(body?.chat || (to ? to + '@c.us' : ''));   // store under the chat id
+  const chat = String(body?.chat || to).replace(/@c\.us$/, '').replace(/\D/g, '');   // digits-only, matches webhook chat id
   const text = String(body?.body || '').slice(0, 4000);
   if (!pass || !to || !text) return J({ error: 'pass+to+body required' }, 400);
   try {
