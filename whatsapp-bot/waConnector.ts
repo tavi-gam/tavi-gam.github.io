@@ -6,6 +6,19 @@
 import wweb from "whatsapp-web.js";
 const { Client, LocalAuth } = wweb;
 import qrcode from "qrcode-terminal";
+import { existsSync } from "node:fs";
+
+// Use the Chrome already installed on this computer (or CHROME_PATH from .env).
+function findChrome(): string | undefined {
+  const c = [process.env.CHROME_PATH,
+    "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+    "C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe",
+    `${process.env.LOCALAPPDATA}\\Google\\Chrome\\Application\\chrome.exe`,
+    "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
+    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+    "/usr/bin/google-chrome"];
+  return c.find(p => !!p && existsSync(p));
+}
 
 export interface InboundMessage {
   eventId: string;   // dedup key
@@ -19,7 +32,7 @@ export interface InboundMessage {
 export interface WaDeps { onMessage: (m: InboundMessage) => Promise<string[]>; }
 
 export function startWhatsApp(deps: WaDeps) {
-  const client = new Client({ authStrategy: new LocalAuth(), puppeteer: { args: ["--no-sandbox"] } });
+  const client = new Client({ authStrategy: new LocalAuth(), puppeteer: { executablePath: findChrome(), args: ["--no-sandbox"] } });
   client.on("qr", (qr) => qrcode.generate(qr, { small: true }));   // scan from YOUR phone
   client.on("ready", () => console.log("WhatsApp ready"));
   client.on("disconnected", () => client.initialize());            // auto-reconnect
