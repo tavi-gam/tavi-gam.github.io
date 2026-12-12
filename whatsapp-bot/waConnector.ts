@@ -10,11 +10,12 @@ export interface InboundMessage {
   eventId: string;   // dedup key
   chatId: string;    // msg.from
   phone: string;     // digits only, for phone→family link
+  name: string;      // WhatsApp profile name
   text: string;
   timestamp: number;
 }
-// onMessage returns the reply text to send, or null to stay silent.
-export interface WaDeps { onMessage: (m: InboundMessage) => Promise<string | null>; }
+// onMessage returns the replies to send (empty = stay silent).
+export interface WaDeps { onMessage: (m: InboundMessage) => Promise<string[]>; }
 
 export function startWhatsApp(deps: WaDeps) {
   const client = new Client({ authStrategy: new LocalAuth(), puppeteer: { args: ["--no-sandbox"] } });
@@ -25,16 +26,19 @@ export function startWhatsApp(deps: WaDeps) {
   client.on("message", async (msg) => {
     if (msg.fromMe || msg.isStatus) return;
     if ((msg.from || "").endsWith("@g.us")) return;               // ignore group chats                        // ignore own/status
-    const phone = (msg.from || "").replace(/@c\.us$/, "").replace(/\D/g, "");
+    if (msg.type !== "chat") return;                               // text only
     try {
-      const reply = await deps.onMessage({
+      const contact = await msg.getContact().catch(() => null as any);
+      const phone = String(contact?.number || (msg.from || "").replace(/@.*$/, "")).replace(/\D/g, "");
+      const replies = await deps.onMessage({
         eventId: msg.id?._serialized || `${msg.from}:${msg.timestamp}`,
         chatId: msg.from,
         phone,
+        name: String(contact?.pushname || (msg as any)._data?.notifyName || ""),
         text: msg.body || "",
         timestamp: Date.now(),
       });
-      if (reply) await client.sendMessage(msg.from, reply);        // send only if not suppressed
+      for (const r of replies) await client.sendMessage(msg.from, r);
     } catch (e) { console.error("message handler", e); }
   });
 
