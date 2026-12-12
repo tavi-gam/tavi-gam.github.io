@@ -24,10 +24,6 @@ const rpc = async (fn: string, body: Record<string, unknown>) => {
 };
 
 // ---- compact Hebrew menu router --------------------------------------------
-const FOOT = '\n\nהקלד/י: 0 תפריט ראשי · 9 נציג אנושי';
-const MAIN =
-  'שלום! אני העוזר של *תביא גם* 🛒\nבמה אפשר לעזור?\n' +
-  '1️⃣ איך האפליקציה עובדת\n2️⃣ בדיקת מחיר של מוצר\n3️⃣ מצב המנוי שלי\n4️⃣ דיווח תקלה / הצעה\n9️⃣ דיבור עם נציג אנושי';
 
 async function cheapest(name: string): Promise<number | null> {
   try { const p = await fetch(`https://tavi-gam.github.io/prices.json?t=${Date.now()}`).then(r => r.json());
@@ -51,31 +47,78 @@ async function aiAnswer(q: string, product: string | null, price: number | null)
   } catch { return null; }
 }
 
-async function route(text: string, family: string | null): Promise<{ reply: string; escalate?: boolean }> {
+// ---- interactive menu tree ---------------------------------------------------
+type Row = { id: string; title: string; description?: string };
+type Out = { k: 't'; body: string } | { k: 'b'; body: string; buttons: Row[] }
+         | { k: 'l'; header: string; body: string; button: string; rows: Row[] };
+const T = (body: string): Out => ({ k: 't', body });
+const B = (body: string, buttons: Row[]): Out => ({ k: 'b', body, buttons });
+const ROOT_BTN = { id: 'root', title: 'תפריט ראשי' };
+const ROOT_ROWS: Row[] = [
+  { id: 'how', title: 'איך משתמשים באפליקציה' }, { id: 'sub', title: 'המנוי שלי' },
+  { id: 'price', title: 'בדיקת מחיר מוצר' }, { id: 'bug', title: 'דיווח על תקלה' },
+  { id: 'idea', title: 'הצעה לשיפור' }, { id: 'human', title: 'שיחה עם נציג' }];
+const HOW_ROWS: Row[] = [
+  { id: 'how_list', title: 'יצירת רשימה והוספה', description: 'יצירת רשימה והוספת מוצרים' },
+  { id: 'how_family', title: 'צירוף בני משפחה' }, { id: 'how_shop', title: 'מצב קנייה בסופר' },
+  { id: 'how_prices', title: 'השוואת מחירים בין רשתות' }, { id: 'back', title: 'חזרה לתפריט' }];
+const HOW: Record<string, string> = {
+  how_list: 'נכנסים ל-https://tavi-gam.github.io ומזינים שם וקוד משפחה.\nבלשונית הרשימה כותבים שם מוצר ולוחצים על הוספה.\nהרשימה נשמרת ומתעדכנת אוטומטית.',
+  how_family: 'קוד המשפחה משותף לכל בני הבית: שולחים אותו לבני המשפחה והם מזינים אותו באתר.\nאפשר גם ללחוץ על הכפתור "📲 הזמנת בן משפחה" באפליקציה.\nכולם רואים את אותה רשימה בזמן אמת.',
+  how_shop: 'במצב קנייה בסופר מסמנים מוצרים שכבר הכנסתם לעגלה.\nהמוצרים המסומנים נראים לכל המשפחה, כך שאף אחד לא קונה פעמיים.',
+  how_prices: 'האפליקציה משווה את מחירי המוצרים ברשימה בין רשתות הסופר.\nהמחיר מוצג לכל רשת, ואפשר לראות איפה הקנייה זולה יותר.' };
+const rootList = (name: string): Out => ({ k: 'l', header: 'תביא גם 🛒', body: `היי ${name ? name + ' ' : ''}👋 כיצד אוכל לעזור לך?`, button: 'בחירה', rows: ROOT_ROWS });
+const howList = (): Out => ({ k: 'l', header: 'איך משתמשים באפליקציה', body: 'על מה תרצו לשמוע?', button: 'בחירה', rows: HOW_ROWS });
+
+type Res = { out: Out[]; state: string; escalate?: boolean };
+
+async function priceAnswer(q: string): Promise<string> {
+  const p = await cheapest(q);
+  if (p != null) return `המחיר הזול ביותר שמצאתי ל"${q}": ${p}₪.`;
+  return (await aiAnswer(q, q, null)) || `לא מצאתי מחיר ל"${q}" במאגר. אפשר להוסיף אותו ברשימה באפליקציה.`;
+}
+
+async function addReport(kind: 'bug' | 'idea', text: string, family: string | null) {
+  if (family) { try { await rpc('shop_report_add', { code: family, p_kind: kind, p_category: 'whatsapp', p_message: text, p_context: { source: 'whatsapp' }, p_email: null, p_urgency: 'normal', p_screenshot: null }); } catch {} }
+  else { try { await rpc('shop_super_audit_add', { p_action: 'wa_report_nofamily', p_detail: { kind, message: text } }); } catch {} }
+}
+
+async function subStatus(family: string | null): Promise<string> {
+  if (!family) return 'כדי לראות את מצב המנוי צריך לחבר את המספר למשפחה: באפליקציה לוחצים על "📲 חיבור לוואטסאפ של התמיכה" ושולחים לכאן את הקוד שמתקבל.';
+  try { const f = await rpc('shop_super', {}); const rec = (f?.families || []).find((x: any) => x.code === family);
+    if (rec) return `מצב המנוי: ${rec.state || 'לא ידוע'}${rec.paid_until ? ` · בתוקף עד ${rec.paid_until}` : rec.trial_until ? ` · ניסיון עד ${rec.trial_until}` : ''}.`;
+  } catch {}
+  return 'לא הצלחתי לאחזר את המנוי כרגע. נסו שוב מאוחר יותר.';
+}
+
+async function route(id: string | null, text: string, family: string | null, name: string, cur: string): Promise<Res> {
   const t = (text || '').trim();
-  if (t === '0' || /תפריט/.test(t)) return { reply: MAIN };
-  if (t === '9' || /נציג|אנושי|בן אדם/.test(t)) return { reply: 'מעביר אותך לנציג אנושי 👤 — נחזור אליך בהקדם.' , escalate: true };
-  if (t === '1') return { reply: BIZ + '\nפשוט נכנסים לאתר, מזינים שם וקוד משפחה — וכל המשפחה חולקת רשימה אחת.' + FOOT };
-  if (t === '3') {
-    if (!family) return { reply: 'כדי לבדוק מנוי צריך לקשר את המספר למשפחה. בינתיים אפשר לבדוק באפליקציה תחת הגדרות.' + FOOT };
-    try { const f = await rpc('shop_super', {}); const rec = (f?.families || []).find((x: any) => x.code === family);
-      if (rec) return { reply: `מצב המנוי: ${rec.state || 'לא ידוע'}${rec.paid_until ? ` · בתוקף עד ${rec.paid_until}` : rec.trial_until ? ` · ניסיון עד ${rec.trial_until}` : ''}.` + FOOT };
-    } catch {}
-    return { reply: 'לא הצלחתי לאחזר את המנוי כרגע. נסה/י שוב מאוחר יותר.' + FOOT };
+  const root = (): Res => ({ out: [rootList(name)], state: 'root' });
+  if (!id) {
+    if (t === '0' || /^(תפריט|היי|שלום|hi|hello)$/i.test(t)) id = 'root';
+    else if (cur === 'await_price') return { out: [B(await priceAnswer(t), [{ id: 'price', title: 'מוצר נוסף' }, ROOT_BTN])], state: 'root' };
+    else if (cur === 'await_bug' || cur === 'await_idea') {
+      await addReport(cur === 'await_bug' ? 'bug' : 'idea', t, family);
+      return { out: [B('תודה! נקלט ✅', [ROOT_BTN])], state: 'root' };
+    }
+    else if (t === '9' || /נציג|אנושי|בן אדם/.test(t)) id = 'human';
+    else if (/^[1-6]$/.test(t)) id = ROOT_ROWS[+t - 1].id;
+    else {
+      const ai = await aiAnswer(t, null, null);
+      return ai ? { out: [B(ai, [ROOT_BTN])], state: 'root' } : root();
+    }
   }
-  if (t === '4' || /תקלה|בעיה|לא עובד|דיווח|הצעה/.test(t)) {
-    if (family) { try { await rpc('shop_report_add', { code: family, p_kind: 'bug', p_category: 'whatsapp', p_message: text, p_context: { source: 'whatsapp' }, p_email: null, p_urgency: 'normal', p_screenshot: null }); } catch {} }
-    else { try { await rpc('shop_super_audit_add', { p_action: 'wa_report_nofamily', p_detail: { message: text } }); } catch {} }
-    return { reply: 'תודה! הדיווח נקלט ויטופל. 🙏' + FOOT };
+  const more = [{ id: 'back_how', title: 'עוד שאלות' }, ROOT_BTN];
+  if (HOW[id]) return { out: [B(HOW[id], more)], state: 'root' };
+  switch (id) {
+    case 'how': case 'back_how': return { out: [howList()], state: 'how' };
+    case 'sub': return { out: [B(await subStatus(family), [{ id: 'human', title: 'נציג' }, ROOT_BTN])], state: 'root' };
+    case 'price': return { out: [T('איזה מוצר לבדוק? כתבו את שם המוצר')], state: 'await_price' };
+    case 'bug': return { out: [T('תארו בקצרה את התקלה: מה ניסיתם לעשות ומה קרה?')], state: 'await_bug' };
+    case 'idea': return { out: [T('תארו בקצרה את ההצעה לשיפור')], state: 'await_idea' };
+    case 'human': return { out: [T('מעביר לנציג 👤 נחזור אליך בהקדם')], state: 'root', escalate: true };
+    default: return root();
   }
-  if (/מחיר|כמה עולה/.test(t)) { const name = t.replace(/.*?(מחיר של|מחיר|כמה עולה)\s*/, '').trim() || t;
-    const p = await cheapest(name);
-    if (p != null) return { reply: `המחיר הזול ביותר שמצאתי ל"${name}": ${p}₪.` + FOOT };
-    const ai = await aiAnswer(text, name, null); return { reply: (ai || `לא מצאתי מחיר ל"${name}" במאגר. אפשר להוסיף אותו ברשימה באפליקציה.`) + FOOT };
-  }
-  // free text -> Gemini grounded, else main menu
-  const ai = await aiAnswer(text, null, null);
-  return { reply: (ai || 'לא בטוח שהבנתי. הנה מה שאפשר:\n' + MAIN) + (ai ? FOOT : '') };
 }
 
 async function verifySig(raw: string, header: string | null): Promise<boolean> {
@@ -88,12 +131,25 @@ async function verifySig(raw: string, header: string | null): Promise<boolean> {
   return bad === 0;
 }
 
-async function sendWA(to: string, body: string) {
+async function graph(to: string, type: string, content: Record<string, unknown>) {
   const r = await fetch(`${GRAPH}/${WA_PHONE}/messages`, { method: 'POST',
     headers: { Authorization: `Bearer ${WA_TOKEN}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ messaging_product: 'whatsapp', to, type: 'text', text: { body } }) });
+    body: JSON.stringify({ messaging_product: 'whatsapp', to, type, [type]: content }) });
   if (!r.ok) throw new Error(`sendWA ${r.status}: ${(await r.text()).slice(0, 300)}`);
 }
+const sendWA = (to: string, body: string) => graph(to, 'text', { body });
+const clip = (s: string, n: number) => [...s].slice(0, n).join('');
+
+async function sendList(to: string, header: string, body: string, button: string, rows: Row[]) {
+  await graph(to, 'interactive', { type: 'list', header: { type: 'text', text: clip(header, 60) }, body: { text: body }, action: { button: clip(button, 20),
+    sections: [{ title: 'אפשרויות', rows: rows.map(r => ({ id: r.id, title: clip(r.title, 24), ...(r.description ? { description: clip(r.description, 72) } : {}) })) }] } });
+}
+
+async function sendButtons(to: string, body: string, buttons: Row[]) {
+  await graph(to, 'interactive', { type: 'button', body: { text: body }, action: { buttons: buttons.slice(0, 3).map(b => ({ type: 'reply', reply: { id: b.id, title: clip(b.title, 20) } })) } });
+}
+
+const sendOut = (to: string, o: Out) => o.k === 't' ? sendWA(to, o.body) : o.k === 'b' ? sendButtons(to, o.body, o.buttons) : sendList(to, o.header, o.body, o.button, o.rows);
 
 Deno.serve(async (req) => {
   const url = new URL(req.url);
@@ -112,8 +168,13 @@ Deno.serve(async (req) => {
   let eventId = '';
   try {
     const msg = payload?.entry?.[0]?.changes?.[0]?.value?.messages?.[0];
-    if (!msg || msg.type !== 'text') return new Response('ok');           // ignore non-text/status
-    const from = String(msg.from); const chatId = from; const text = msg.text?.body || '';
+    if (!msg || (msg.type !== 'text' && msg.type !== 'interactive')) return new Response('ok');   // ignore other types/status
+    const ir = msg.type === 'interactive' ? (msg.interactive?.list_reply ?? msg.interactive?.button_reply) : null;
+    if (msg.type === 'interactive' && !ir) return new Response('ok');
+    const from = String(msg.from); const chatId = from;
+    const inId: string | null = ir ? String(ir.id) : null;
+    const text: string = ir ? String(ir.title || ir.id) : (msg.text?.body || '');
+    const name: string = String(payload?.entry?.[0]?.changes?.[0]?.value?.contacts?.[0]?.profile?.name || '').trim();
     eventId = String(msg.id || `${from}:${msg.timestamp}`);
     // dedup
     let isNew: boolean;
@@ -126,6 +187,12 @@ Deno.serve(async (req) => {
       let linked: string | null = null;
       try { linked = await rpc('shop_bot_link_by_token', { p_token: lm[1].toUpperCase(), p_phone: from }); } catch (e) { console.error('link failed', e); }
       await sendWA(from, linked ? 'החשבון חובר למשפחה ✅ מעכשיו אפשר לשאול על המנוי שלך.' : 'הקוד לא תקין או שפג תוקפו. אפשר ליצור קוד חדש באפליקציה.');
+      if (linked) {
+        let st: any = null; try { const rows = await rpc('shop_bot_convo_get', { p_chat: chatId }); st = Array.isArray(rows) ? rows[0] : rows; } catch {}
+        await sendOut(from, rootList(name));
+        await rpc('shop_bot_convo_save', { p_chat: chatId, p_family: typeof linked === 'string' ? linked : null, p_mode: st?.mode || 'AUTO',
+          p_current: 'root', p_prev: st?.current_menu ?? null, p_collected: {} }).catch(() => {});
+      }
       return new Response('ok');
     }
     // resolve family + conversation state
@@ -134,14 +201,14 @@ Deno.serve(async (req) => {
     const mode = state?.mode || 'AUTO';
     await rpc('shop_bot_metric', { p_name: 'messages' }).catch(() => {});
     if (mode !== 'AUTO') return new Response('ok');                        // human owns the chat → bot silent
-    const r = await route(text, family);
+    const r = await route(inId, text, family, name, String(state?.current_menu || 'root'));
     // re-check mode: an admin may have taken over while we were computing the reply
     try { const rows = await rpc('shop_bot_convo_get', { p_chat: chatId }); const st = Array.isArray(rows) ? rows[0] : rows;
       if (st?.mode && st.mode !== 'AUTO') return new Response('ok'); } catch {}
     await rpc('shop_bot_convo_save', { p_chat: chatId, p_family: family, p_mode: r.escalate ? 'PAUSED' : 'AUTO',
-      p_current: 'root', p_prev: state?.current_menu ?? null, p_collected: {} }).catch(() => {});
+      p_current: r.state, p_prev: state?.current_menu ?? null, p_collected: {} }).catch(() => {});
     if (r.escalate) await rpc('shop_super_audit_add', { p_action: 'wa_escalate', p_detail: { chat: chatId } }).catch(() => {});
-    await sendWA(from, r.reply);
+    for (const o of r.out) await sendOut(from, o);
     if (GKEY) await rpc('shop_bot_metric', { p_name: 'replies' }).catch(() => {});
     return new Response('ok');
   } catch (e) {
