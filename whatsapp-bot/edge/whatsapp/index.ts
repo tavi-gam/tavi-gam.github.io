@@ -120,6 +120,14 @@ Deno.serve(async (req) => {
     try { isNew = await rpc('shop_bot_msg_new', { p_event_id: eventId, p_chat: chatId, p_dir: 'in', p_body: text }); }
     catch (e) { console.error('dedup failed', e); return new Response('dedup error', { status: 500 }); }  // Meta retries
     if (!isNew) return new Response('ok');
+    // phone auto-link: "חיבור XXXXXXXX" / "LINK XXXXXXXX"
+    const lm = text.trim().match(/^(?:חיבור|LINK)[\s-]*([A-Z0-9]{8})$/i);
+    if (lm) {
+      let linked: string | null = null;
+      try { linked = await rpc('shop_bot_link_by_token', { p_token: lm[1].toUpperCase(), p_phone: from }); } catch (e) { console.error('link failed', e); }
+      await sendWA(from, linked ? 'החשבון חובר למשפחה ✅ מעכשיו אפשר לשאול על המנוי שלך.' : 'הקוד לא תקין או שפג תוקפו. אפשר ליצור קוד חדש באפליקציה.');
+      return new Response('ok');
+    }
     // resolve family + conversation state
     let family: string | null = null; try { family = await rpc('shop_bot_contact_resolve', { p_phone: from }); } catch {}
     let state: any = null; try { const rows = await rpc('shop_bot_convo_get', { p_chat: chatId }); state = Array.isArray(rows) ? rows[0] : rows; } catch {}

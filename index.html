@@ -422,6 +422,7 @@ window.__push=(t,b,g)=>sendPush(t,b,g);
 function sendPush(title,body,tag){fetch(FN,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:cfg.code,from:cfg.uid,title,body,tag}),keepalive:true}).catch(()=>{})}
 window.__ai=async(message)=>{try{const r=await fetch(SB_URL+'/functions/v1/ai-assist',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:cfg.code,message})});return await r.json()}catch(e){return{ok:false,error:'network'}}};
 window.__fam=()=>cfg.code||'';
+window.__waLinkToken=async()=>rpc('shop_wa_link_token',{code:cfg.code});
 window.__report=async(payload)=>{try{payload=payload||{};const id=await rpc('shop_report_add',{code:cfg.code,p_kind:payload.kind==='idea'?'idea':'bug',p_category:(payload.category||'').slice(0,60)||null,p_message:String(payload.message||'').slice(0,2000),p_context:payload.context||null,p_email:payload.email??null,p_urgency:payload.urgency??null,p_screenshot:payload.screenshot??null});return{ok:true,id}}catch(e){return{ok:false,error:e.code||'error'}}};
 const b64u=s=>{const p='='.repeat((4-s.length%4)%4);const r=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from([...r].map(c=>c.charCodeAt(0)))};
 const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
@@ -657,7 +658,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     </ul>
   </section>
   <p class="note">כדי לצרף בני בית: שלחו להם את כתובת האתר ואת הקוד המשפחתי. כל סימון, מחיקה או הוספה מופיעים אצל כולם מיד.<br><button type="button" class="leave" onclick="window.openGuide&&openGuide()">📖 איך משתמשים</button> <button type="button" class="leave" onclick="window.openEmo&&openEmo()">😀 הסמל שלי</button> <button type="button" class="leave" onclick="window.openRef&&openRef()">🎁 הביאו חברים</button> <button type="button" class="leave" onclick="window.__shopLeave()">יציאה מהרשימה במכשיר הזה</button></p>
-  <div class="fambox" id="fambox" hidden><span>הקוד המשפחתי שלכם:</span> <b id="famcode" dir="ltr"></b><button type="button" id="famcopy">📋 העתקה</button><button type="button" id="faminv">📲 הזמנת בן משפחה</button></div>
+  <div class="fambox" id="fambox" hidden><span>הקוד המשפחתי שלכם:</span> <b id="famcode" dir="ltr"></b><button type="button" id="famcopy">📋 העתקה</button><button type="button" id="faminv">📲 הזמנת בן משפחה</button><button type="button" id="famwa" hidden>📲 חיבור לוואטסאפ של התמיכה</button></div>
   <button type="button" class="repbtn" id="repbtn">🐞 דיווח על תקלה או הצעת שיפור</button>
 </div>
 <div class="sheet" id="psheet" hidden><form class="sheetin" id="pform" role="dialog" aria-modal="true" aria-labelledby="pn">
@@ -724,6 +725,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 <div class="cost" id="cost" aria-live="polite"></div>
 <div class="toast" id="toast" role="status"><span id="tmsg"></span><button id="undo" type="button">בטל</button></div>
 <script>
+const WA_BOT_NUMBER='';/* support WhatsApp bot number (digits, intl format); empty hides the link button */
 {
 /* store walking order: entrance → back → checkout */
 const AISLES=['פירות וירקות','מאפייה ולחם','מעדנייה וסלטים','בשר, עוף ודגים','חלב, גבינות וביצים','מזווה ובישול','דגנים, ממרחים וקפה','חטיפים ומתוקים','שתייה','קפואים','ניקיון ובית','טיפוח ופארם','תינוקות','חיות מחמד','אחר'];
@@ -1934,6 +1936,7 @@ window.openEmo=()=>{if(!window.__emos)return;const cur=window.__myEmo();let el=d
 function updateFam(){try{const c=window.__fam&&window.__fam();const bx=$('fambox'),cd=$('famcode');if(!bx||!cd)return;if(c){cd.textContent=c;bx.hidden=false}else{bx.hidden=true}}catch(e){}}
 updateFam();setTimeout(updateFam,1500);document.addEventListener('visibilitychange',updateFam);
 {const fc=$('famcopy');if(fc)fc.onclick=async()=>{const c=(window.__fam&&window.__fam())||'';if(!c)return;try{await navigator.clipboard.writeText(c);toast('הקוד הועתק')}catch(e){try{await navigator.share({text:c})}catch(_){}}};}
+{const fw=$('famwa');if(fw){if(!WA_BOT_NUMBER)fw.hidden=true;else{fw.hidden=false;fw.onclick=async()=>{try{const t=await window.__waLinkToken();if(!t)throw 0;window.open('https://wa.me/'+WA_BOT_NUMBER+'?text='+encodeURIComponent('חיבור '+t),'_blank')}catch(e){toast('לא הצלחנו ליצור קוד חיבור, נסו שוב')}}}}}
 {const fi=$('faminv');if(fi)fi.onclick=async()=>{const c=(window.__fam&&window.__fam())||'';if(!c)return;const url=location.origin+location.pathname+'#join='+encodeURIComponent(c);if(navigator.share){try{await navigator.share({title:'תביא גם',text:'הצטרפו לרשימת הקניות שלנו',url});return}catch(e){if(e&&e.name==='AbortError')return}}try{await navigator.clipboard.writeText(url);toast('קישור ההזמנה הועתק')}catch(e){prompt('העתיקו את הקישור:',url)}}}
 window.openReport=()=>{const el=$('repsheet');if(!el)return;el.hidden=false;const fm=$('repform'),dn=$('repdone');if(fm)fm.hidden=false;if(dn)dn.hidden=true;const m=el.querySelector('#repmsg'),cat=el.querySelector('#repcat'),em=el.querySelector('#repemail'),ug=el.querySelector('#repurg');if(m)m.value='';if(cat)cat.value='';if(em)em.value='';if(ug)ug.value='normal';el.querySelectorAll('.rk').forEach(b=>b.classList.toggle('on',b.dataset.k==='bug'));setTimeout(()=>{m&&m.focus()},40)};
 function waHandoff(){const code=(window.__fam&&window.__fam())||'';const txt=encodeURIComponent('שלום 👋 דיווחתי עכשיו על פנייה באפליקציית "תביא גם" ואשמח להמשך טיפול כאן.\n(קוד משפחה: '+code+')');const url='https://wa.me/'+WA_NUM+'?text='+txt;window.open(url,'_blank')}

@@ -120,7 +120,8 @@ textarea{resize:vertical}
      <div class="card" id="biz" hidden></div>
      <div class="card" id="health" hidden style="border-width:2px"></div>
      <div class="card" id="renew" hidden style="border:2px solid #c27a00"></div>
-     <div class="card" id="chartCard"><h2>📈 מגמות · 30 ימים אחרונים</h2><div id="charts"><div class="mut">טוען…</div></div></div>
+     <div class="card" id="fuCard" hidden></div>
+    <div class="card" id="chartCard"><h2>📈 מגמות · 30 ימים אחרונים</h2><div id="charts"><div class="mut">טוען…</div></div></div>
     </section>
 
     <section class="view" data-view="crm" hidden>
@@ -138,6 +139,7 @@ textarea{resize:vertical}
        <button class="ghost" id="sfTrial">⏳ בניסיון</button>
        <button class="ghost" id="sfExp">⛔ נגמר</button>
       </div>
+      <div class="toolbar" id="tagBar" hidden><select id="tagFilter" aria-label="סינון לפי תגית" style="min-height:40px;padding:6px 10px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:inherit;font:inherit"></select></div>
       <div id="subsBody"></div></div>
     </section>
 
@@ -180,6 +182,7 @@ textarea{resize:vertical}
        <button class="ghost" id="wfPaused">⏸️ הוסלם</button>
       </div>
       <div id="waBody"><div class="mut">טוען…</div></div></div>
+     <div class="card" id="cannedMgr"></div>
     </section>
 
     <section class="view" data-view="tasks" hidden>
@@ -296,6 +299,7 @@ function draw(){
   return `<div class="card fam"><div class="famh"><div>${f.code?`<span class="code">${esc(f.code)}</span>`:`<span class="mut">קוד: יופיע כשמישהו יפתח את האפליקציה</span>`}</div>
    <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">${inStore?`<span class="pill live">🛒 מישהו בסופר עכשיו</span>`:`<span class="pill idle">לא בסופר</span>`}${f.admin?'<span class="pill">🔑 יש מנהל</span>':''}<button class="ghost" data-cust="${esc(f.fid)}" style="min-height:30px;padding:2px 10px;font-size:13px">👁️ כרטיס לקוח</button>${f.code?`<a class="pill" style="background:var(--acc);color:#fff;text-decoration:none" href="nihul-40b5b0.html?code=${encodeURIComponent(f.code)}">⚙️ לניהול המשפחה</a>`:''}</div></div>
    <div class="members">${ms}</div>
+   ${tagChips(f)}
    ${bill(f)}
    <div class="nums"><span>📝 ברשימה עכשיו: <b>${f.open_items||0}</b></span><span>📦 פריטים בסה״כ: <b>${f.items||0}</b></span><span>⭐ מוצרים שנוספו: <b>${f.catalog||0}</b></span><span class="mut">מזהה: ${esc(f.id)}</span></div></div>`}).join('')||(MODE==='all'?'<div class="card mut">אין משפחות</div>':'<div class="card mut" style="text-align:center;padding:30px">😴 אף אחד לא מחובר כרגע</div>');
  if(curView==='subs')renderSubs();
@@ -474,9 +478,10 @@ function renderSubs(){const el=$('subsBody');if(!el||!DATA)return;const F=DATA.f
  const q=$('q').value.trim().toLowerCase();
  let list=F.filter(f=>!q||String(f.code||'').includes(q)||(f.members||[]).some(m=>String(m.name||'').toLowerCase().includes(q)));
  if(SUBF!=='all')list=list.filter(f=>f.state===SUBF);
+ renderTagFilter();if(TAGF)list=list.filter(f=>tagsOf(f).includes(TAGF));
  if(!list.length){el.innerHTML='<div class="mut" style="padding:20px;text-align:center">אין משפחות בקטגוריה הזו</div>';return}
  el.innerHTML=list.map(f=>{const nm=(f.members||[]).map(m=>m.name).filter(Boolean).slice(0,3).join(', ')||'ללא שמות';
-  return `<div class="fam card"><div class="famh"><div>${f.code?`<span class="code">${esc(f.code)}</span>`:`<span class="mut">${esc(f.id)}</span>`} <span class="mut">${esc(nm)}</span></div><button class="ghost" data-cust="${esc(f.fid)}" style="min-height:30px;padding:2px 10px;font-size:13px">👁️ כרטיס</button></div>${bill(f)}</div>`}).join('');
+  return `<div class="fam card"><div class="famh"><div>${f.code?`<span class="code">${esc(f.code)}</span>`:`<span class="mut">${esc(f.id)}</span>`} <span class="mut">${esc(nm)}</span></div><button class="ghost" data-cust="${esc(f.fid)}" style="min-height:30px;padding:2px 10px;font-size:13px">👁️ כרטיס</button></div>${tagChips(f)}${bill(f)}</div>`}).join('');
 }
 const subFilter=s=>{SUBF=s;const map={all:'sfAll',paid:'sfPaid',trial:'sfTrial',expired:'sfExp'};['sfAll','sfPaid','sfTrial','sfExp'].forEach(id=>$(id).setAttribute('aria-pressed',map[s]===id));renderSubs()};
 $('sfAll').onclick=()=>subFilter('all');$('sfPaid').onclick=()=>subFilter('paid');$('sfTrial').onclick=()=>subFilter('trial');$('sfExp').onclick=()=>subFilter('expired');
@@ -498,6 +503,8 @@ function openCust(fid,scroll){CUST=fid;const f=famByFid(fid);const card=$('custC
   <div class="members" style="margin:8px 0">${mem}</div>
   ${bill(f)}
   <div class="nums" style="margin-top:8px"><span>📝 ברשימה: <b>${f.open_items||0}</b></span><span>📦 פריטים: <b>${f.items||0}</b></span><span>⭐ נוספו: <b>${f.catalog||0}</b></span><span class="mut">מזהה: ${esc(f.id)}</span></div>
+  <h2 style="margin:16px 0 6px">🏷️ תגיות</h2><div id="custTags">${tagEditor(f)}</div>
+  <h2 style="margin:16px 0 6px">📅 מעקבים</h2><div id="custFu" class="mut">טוען…</div>
   <h2 style="margin:16px 0 6px">🎫 כרטיסים של המשפחה</h2><div id="custTkts" class="mut">טוען…</div>
   <h2 style="margin:16px 0 6px">💬 וואטסאפ של המשפחה</h2><div id="custWa" class="mut">טוען…</div>
   <h2 style="margin:16px 0 6px">✅ משימות של המשפחה</h2><div id="custTasks" class="mut">טוען…</div>
@@ -506,7 +513,7 @@ function openCust(fid,scroll){CUST=fid;const f=famByFid(fid);const card=$('custC
   <div id="custNotes" class="mut">טוען…</div>`;
  $('custClose').onclick=()=>{card.hidden=true;CUST=null};
  $('custNoteAdd').onclick=addNote;
- loadCustTkts(f);loadCustWa(f);loadCustTasks(f);loadCustNotes(f);
+ loadCustFu(f);loadCustTkts(f);loadCustWa(f);loadCustTasks(f);loadCustNotes(f);
 }
 $('custCard').addEventListener('click',e=>{if(e.target.closest('[data-del]'))onDel(e)});
 $('custCard').addEventListener('click',onBill);
@@ -517,7 +524,7 @@ async function loadCustTkts(f){const el=$('custTkts');if(!el)return;
   el.innerHTML=rows.length?rows.map(x=>`<div class="tkt">${x.ticket_no?`<b style="direction:ltr">#${esc(x.ticket_no)}</b> `:''}<span class="pill">${esc(RST[x.status]||x.status||'')}</span> ${urgPill(x.urgency)} <span class="mut" style="font-size:12px">${esc(ago(x.created_at))}</span><div style="white-space:pre-wrap">${esc(x.message)}</div></div>`).join(''):'<div class="mut">אין כרטיסים למשפחה זו</div>';
  }catch(e){el.innerHTML='<div class="mut">שגיאה בטעינה</div>'}}
 async function loadCustWa(f){const el=$('custWa');if(!el)return;bindCustWa();
- try{const rows=await rpc('shop_super_fam_wa',{p_family:f.code});const a=Array.isArray(rows)?rows:[];
+ try{await loadCanned();const rows=await rpc('shop_super_fam_wa',{p_family:f.code});const a=Array.isArray(rows)?rows:[];
   if(!a.length){el.innerHTML='<div class="mut">אין שיחות וואטסאפ למשפחה זו עדיין.</div>';return}
   const chats={},order=[];
   a.forEach(x=>{const cid=x.chat_id||'';if(!chats[cid]){chats[cid]=[];order.push(cid)}chats[cid].push(x)});
@@ -526,7 +533,7 @@ async function loadCustWa(f){const el=$('custWa');if(!el)return;bindCustWa();
    const msgs=chats[cid].slice().reverse();// oldest -> newest
    const mode=(msgs.find(m=>m.mode)||{}).mode;
    const digits=String(cid).replace(/@c\.us$/i,'').replace(/\D/g,'');
-   const head=`<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:10px 0 4px"><b style="direction:ltr">${esc(digits||cid)}</b>${modeBadge(mode)}${digits?`<a class="pill" style="text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/${digits}">פתח בוואטסאפ</a>`:''}</div>`;
+   const head=`<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:10px 0 4px"><b style="direction:ltr">${esc(digits||cid)}</b>${modeBadge(mode)}${digits?`<a class="pill" style="text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/${digits}">פתח בוואטסאפ</a>`:''}</div>`+sumUI(cid,(msgs.find(m=>m.summary)||{}).summary);
    const bubbles=msgs.map(m=>{const inbound=m.sender==='in';
     return `<div style="display:flex;justify-content:${inbound?'flex-start':'flex-end'};margin:3px 0"><div class="tkt" style="max-width:85%;margin:0;background:${inbound?'var(--paper)':'var(--acc)'};color:${inbound?'inherit':'#fff'}"><div style="white-space:pre-wrap">${esc(m.body||'')}</div><div class="mut" style="font-size:12px;${inbound?'':'color:rgba(255,255,255,.8)'}">${esc(ago(m.at))}</div></div></div>`}).join('');
    return head+bubbles+`<div data-chat="${esc(cid)}">${waReplyUI(cid)}</div>`;
@@ -607,6 +614,64 @@ async function dashCounts(){const el=$('dashCounts');if(!el)return;
  const pend=Array.isArray(cat)?cat.length:0;
  el.innerHTML=[['🎫','כרטיסים פתוחים',openT],['🆕','דיווחים חדשים',newR],['✅','משימות פתוחות',openK],['🧩','ממתינים בקטלוג',pend]].map(([i,t,v])=>`<div class="stat"><span class="mut">${i} ${t}</span><b>${v}</b></div>`).join('');
 }
+/* ===== CRM extras: tags, summaries, follow-ups, canned replies ===== */
+const PRESET_TAGS=['משלם','בניסיון','בסיכון לעזוב','ביקש פיצ\'ר','VIP','תקלה פתוחה'];
+let TAGS={},TAGF='',CANNED=[],_cannedLoaded=false;
+const famKey=f=>String(f.code||f.id||'');
+const tagsOf=f=>TAGS[famKey(f)]||[];
+async function loadTags(){try{const rows=await rpc('shop_super_tags_get');const m={};(Array.isArray(rows)?rows:[]).forEach(r=>{if(r&&r.family&&r.tag)(m[r.family]=m[r.family]||[]).push(r.tag)});TAGS=m}catch(_){TAGS={}}
+ if(DATA){draw();if(curView==='subs')renderSubs()}refreshCustTags()}
+function tagChips(f){const t=tagsOf(f);return t.length?`<div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0">${t.map(x=>`<span class="pill">🏷️ ${esc(x)}</span>`).join('')}</div>`:''}
+function tagEditor(f){const k=famKey(f),cur=tagsOf(f);const chip=(t,on)=>`<button class="ghost" data-tagtog="1" data-fam="${esc(k)}" data-tag="${esc(t)}" data-on="${on?0:1}" aria-pressed="${on}" style="min-height:30px;padding:2px 10px;font-size:13px">${on?'✓ ':''}${esc(t)}</button>`;
+ const extra=cur.filter(t=>!PRESET_TAGS.includes(t));
+ return `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">${PRESET_TAGS.concat(extra).map(t=>chip(t,cur.includes(t))).join('')}</div><div style="display:flex;gap:8px"><input id="tagNew" maxlength="40" placeholder="תגית חדשה…"><button id="tagAdd" data-fam="${esc(k)}" style="flex:none">הוספה</button></div>`}
+function refreshCustTags(){if(!CUST)return;const f=famByFid(CUST),el=$('custTags');if(!f||!el)return;const ni=$('tagNew');if(ni&&(ni.value||document.activeElement===ni))return;el.innerHTML=tagEditor(f)}
+async function tagSet(fam,tag,on){tag=String(tag||'').trim().slice(0,40);if(!tag)return;
+ const a=TAGS[fam]=(TAGS[fam]||[]).filter(x=>x!==tag);if(on)a.push(tag);
+ try{await rpc('shop_super_tag_set',{p_family:fam,p_tag:tag,p_on:!!on})}catch(_){toast('נכשל')}
+ await loadTags()}
+function renderTagFilter(){const sel=$('tagFilter'),bar=$('tagBar');if(!sel)return;const all=[...new Set(Object.values(TAGS).flat())].sort();bar.hidden=!all.length;
+ if(TAGF&&!all.includes(TAGF))TAGF='';
+ sel.innerHTML='<option value="">🏷️ כל התגיות</option>'+all.map(t=>`<option value="${esc(t)}"${t===TAGF?' selected':''}>${esc(t)}</option>`).join('')}
+$('tagFilter').onchange=e=>{TAGF=e.target.value;renderSubs()};
+document.addEventListener('click',e=>{const t=e.target.closest('[data-tagtog]');if(t){tagSet(t.dataset.fam,t.dataset.tag,t.dataset.on==='1');return}
+ const a=e.target.closest('#tagAdd');if(a){const i=$('tagNew');const v=(i&&i.value||'').trim();if(v){i.value='';tagSet(a.dataset.fam,v,true)}}});
+/* summaries */
+const sumUI=(chat,sum)=>`<div class="waSum" data-sumchat="${esc(chat)}" style="width:100%;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px"><span class="mut waSumTxt" style="flex:1;min-width:160px">${esc(sum||'אין סיכום עדיין')}</span><button class="ghost waSumBtn" data-chat="${esc(chat)}" style="min-height:30px;padding:2px 10px;font-size:13px">🔄 סכם</button></div>`;
+document.addEventListener('click',async e=>{const b=e.target.closest('.waSumBtn');if(!b)return;b.disabled=true;const box=b.closest('.waSum'),tx=box&&box.querySelector('.waSumTxt');
+ try{const r=await fetch(SB_URL+'/functions/v1/wa-summary',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({pass:PASS,chat:b.dataset.chat})});const j=await r.json().catch(()=>({}));
+  if(j&&j.ok&&j.summary){if(tx)tx.textContent=j.summary}else toast((j&&j.error)||'הסיכום נכשל')}catch(_){toast('אין חיבור')}b.disabled=false});
+/* follow-ups */
+const isoD=d=>{const x=new Date(d.getTime()-d.getTimezoneOffset()*60000);return x.toISOString().slice(0,10)};
+const todayS=()=>isoD(new Date());
+const addDays=n=>{const d=new Date();d.setDate(d.getDate()+n);return isoD(d)};
+const nextSunday=()=>{const d=new Date();const n=(7-d.getDay())%7||7;return addDays(n)};
+function fuRow(x,showFam){const t=todayS(),dv=String(x.due||'').slice(0,10),over=dv<t,tod=dv===t;
+ return `<div class="tkt" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;${tod?'background:var(--paper);':''}"><div style="flex:1;min-width:180px">${showFam&&x.family?`<b>${esc(x.family)}</b> · `:''}${esc(x.note||'')}</div><span class="pill" style="${over?'background:#b3261e;color:#fff':tod?'border:1.5px solid var(--acc)':''}">${over?'⏰ ':'📅 '}${esc(dd(dv))}${tod?' · היום':''}</span><button class="ghost" data-fudone="${esc(x.id)}" style="min-height:30px;padding:2px 10px;font-size:13px">✓ בוצע</button></div>`}
+async function loadFollowups(){const el=$('fuCard');if(!el)return;
+ try{const rows=await rpc('shop_super_followups',{p_done:false});const a=Array.isArray(rows)?rows.filter(x=>x&&!x.done):[];
+  if(!a.length){el.hidden=true;return}
+  const t=todayS(),od=a.filter(x=>String(x.due).slice(0,10)<t).length;el.hidden=false;
+  el.innerHTML=`<h2>📅 מעקבים${od?` <span class="pill" style="background:#b3261e;color:#fff">${od} באיחור</span>`:''}</h2>`+a.map(x=>fuRow(x,true)).join('')}catch(_){el.hidden=true}}
+async function loadCustFu(f){const el=$('custFu');if(!el)return;
+ const form=`<form id="fuForm" style="display:grid;gap:8px;margin-top:8px"><input id="fuNote" maxlength="200" placeholder="מה לעקוב?" required><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><input id="fuDue" type="date" required style="flex:1;min-width:140px"><button type="button" class="ghost" data-fud="1">מחר</button><button type="button" class="ghost" data-fud="sun">ביום ראשון הקרוב</button><button type="button" class="ghost" data-fud="7">בעוד שבוע</button></div><button type="submit">➕ הוספת מעקב</button></form>`;
+ let list='';try{const rows=await rpc('shop_super_followups',{p_done:false});const k=famKey(f);list=(Array.isArray(rows)?rows:[]).filter(x=>x&&!x.done&&String(x.family)===k).map(x=>fuRow(x,false)).join('')}catch(_){}
+ if(CUST&&famKey(famByFid(CUST)||{})===famKey(f)){const cur=$('custFu');if(cur){cur.className='';cur.innerHTML=(list||'<div class="mut">אין מעקבים פתוחים</div>')+form}}}
+document.addEventListener('click',e=>{const q=e.target.closest('[data-fud]');if(q){const v=q.dataset.fud;$('fuDue').value=v==='sun'?nextSunday():addDays(+v);return}
+ const d=e.target.closest('[data-fudone]');if(d){d.disabled=true;rpc('shop_super_followup_done',{p_id:+d.dataset.fudone}).then(()=>{toast('סומן כבוצע');loadFollowups();if(CUST){const f=famByFid(CUST);if(f)loadCustFu(f)}}).catch(()=>{toast('נכשל');d.disabled=false})}});
+document.addEventListener('submit',async e=>{if(e.target.id!=='fuForm')return;e.preventDefault();const f=famByFid(CUST);if(!f)return;const note=$('fuNote').value.trim(),due=$('fuDue').value;if(!note||!due)return;
+ try{await rpc('shop_super_followup_add',{p_family:famKey(f),p_chat:null,p_note:note,p_due:due});toast('נוסף מעקב');loadCustFu(f);loadFollowups()}catch(_){toast('נכשל')}});
+/* canned replies */
+async function loadCanned(force){if(_cannedLoaded&&!force)return;try{const r=await rpc('shop_super_canned');CANNED=Array.isArray(r)?r:[];_cannedLoaded=true}catch(_){CANNED=[]}}
+document.addEventListener('change',e=>{const s=e.target.closest&&e.target.closest('.waCanned');if(!s||!s.value)return;const c=CANNED.find(x=>String(x.id)===s.value);const ta=s.parentElement.querySelector('.waReply');
+ if(c&&ta){ta.value=(ta.value?ta.value+'\n':'')+c.body;ta.focus()}s.value=''});
+function renderCannedMgr(){const el=$('cannedMgr');if(!el)return;
+ el.innerHTML=`<h2>💬 תשובות מוכנות</h2><div id="cannedList">${CANNED.length?CANNED.map(c=>`<div class="tkt" style="display:flex;gap:8px;align-items:flex-start"><div style="flex:1"><b>${esc(c.title)}</b><div class="mut" style="white-space:pre-wrap">${esc(c.body)}</div></div><button class="ghost" data-cdel="${esc(c.id)}" style="min-height:30px;padding:2px 10px;font-size:13px">🗑️</button></div>`).join(''):'<div class="mut">אין תשובות מוכנות עדיין</div>'}</div>
+ <form id="cannedForm" style="display:grid;gap:8px;margin-top:10px"><input id="cnTitle" maxlength="60" placeholder="כותרת" required><textarea id="cnBody" maxlength="1000" placeholder="נוסח התשובה" required style="min-height:70px;border:2px solid var(--line);border-radius:12px;padding:8px;font:inherit;direction:rtl"></textarea><button type="submit">➕ הוספת תשובה</button></form>`}
+document.addEventListener('submit',async e=>{if(e.target.id!=='cannedForm')return;e.preventDefault();const t=$('cnTitle').value.trim(),b=$('cnBody').value.trim();if(!t||!b)return;
+ try{await rpc('shop_super_canned_add',{p_title:t,p_body:b});await loadCanned(true);renderCannedMgr();toast('נוספה')}catch(_){toast('נכשל')}});
+document.addEventListener('click',async e=>{const d=e.target.closest('[data-cdel]');if(!d)return;if(!confirm('למחוק את התשובה?'))return;
+ try{await rpc('shop_super_canned_del',{p_id:+d.dataset.cdel});await loadCanned(true);renderCannedMgr()}catch(_){toast('נכשל')}});
 /* ===== WhatsApp / bot ===== */
 let WAF=null, waTimer=null;
 const WA_MODE={AUTO:['🤖','בוט פעיל','#0a7d33'],MANUAL:['👤','נציג אנושי','#c27a00'],PAUSED:['⏸️','הוסלם — בוט מושהה','#b3261e']};
@@ -615,9 +680,10 @@ async function waSend(chat, body){
   const r=await fetch(SB_URL+'/functions/v1/wa-send',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({pass:PASS,to,chat,body})});
   return r.json().catch(()=>({error:'network'}));
 }
-const waReplyUI=chat=>`<div style="width:100%;display:flex;gap:6px;align-items:flex-end;margin-top:6px"><textarea class="waReply" data-chat="${esc(chat)}" rows="2" placeholder="כתבו תשובה ללקוח…" style="flex:1;min-height:44px;padding:8px;border:1px solid var(--line);border-radius:8px;font:inherit;direction:rtl;resize:vertical"></textarea><button class="ghost waSendBtn" data-chat="${esc(chat)}" style="min-height:44px;min-width:44px">📤 שלח</button></div>`;
-async function loadWa(){const el=$('waBody');if(!el)return;el.innerHTML='<div class="mut">טוען…</div>';
- try{const rows=await rpc('shop_super_wa_convos',{p_mode:WAF});const a=Array.isArray(rows)?rows:[];
+const cannedSel=()=>CANNED.length?`<select class="waCanned" aria-label="תשובות מוכנות" style="min-height:44px;max-width:150px;padding:4px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:inherit;font:inherit"><option value="">💬 תשובות מוכנות</option>${CANNED.map(c=>`<option value="${esc(c.id)}">${esc(c.title)}</option>`).join('')}</select>`:'';
+const waReplyUI=chat=>`<div style="width:100%;display:flex;gap:6px;align-items:flex-end;margin-top:6px">${cannedSel()}<textarea class="waReply" data-chat="${esc(chat)}" rows="2" placeholder="כתבו תשובה ללקוח…" style="flex:1;min-height:44px;padding:8px;border:1px solid var(--line);border-radius:8px;font:inherit;direction:rtl;resize:vertical"></textarea><button class="ghost waSendBtn" data-chat="${esc(chat)}" style="min-height:44px;min-width:44px">📤 שלח</button></div>`;
+async function loadWa(){const el=$('waBody');if(!el)return;el.innerHTML='<div class="mut">טוען…</div>';renderCannedMgr();
+ try{await loadCanned();const rows=await rpc('shop_super_wa_convos',{p_mode:WAF});const a=Array.isArray(rows)?rows:[];
   if(!a.length){el.innerHTML='<div class="notecard">אין שיחות'+(WAF?' במצב הזה':' עדיין')+'. השיחות יופיעו כאן כשהבוט יתחיל לקבל הודעות.</div>';return}
   el.innerHTML=a.map(c=>{const m=WA_MODE[c.mode]||WA_MODE.AUTO;const who=c.family?('משפחה '+esc(c.family)):esc(String(c.chat_id||'').replace(/@c\.us$/,''));
    const take=c.mode!=='MANUAL'?`<button class="ghost" data-wa="MANUAL" data-chat="${esc(c.chat_id)}">👤 השתלט</button>`:'';
@@ -627,6 +693,7 @@ async function loadWa(){const el=$('waBody');if(!el)return;el.innerHTML='<div cl
      <span style="color:${m[2]};font-weight:700;font-size:13px;border:1.5px solid ${m[2]};border-radius:999px;padding:2px 10px">${m[0]} ${m[1]}</span>
      <span class="mut" style="font-size:12.5px">תפריט: ${esc(c.current_menu||'root')} · עודכן ${ago?ago(c.updated_at):''}</span>
      <span style="margin-inline-start:auto;display:flex;gap:6px">${take}${back}</span>
+     ${sumUI(c.chat_id,c.summary)}
      ${waReplyUI(c.chat_id)}</div>`;}).join('');
  }catch(e){el.innerHTML='<div class="notecard">לא הצלחתי לטעון שיחות. ודא שהרצת את bot_schema.sql ב-Supabase.</div>'}}
 $('waBody').addEventListener('click',async e=>{
@@ -658,7 +725,7 @@ function showView(v){if(!VT[v])return;curView=v;
  $('sidebar').classList.remove('open');
  if(NB[v]){NB[v]=0;renderBadges()}
  if(waTimer){clearInterval(waTimer);waTimer=null}
- if(v==='dashboard'){loadChart();dashCounts()}
+ if(v==='dashboard'){loadChart();dashCounts();loadFollowups()}
  else if(v==='subs')renderSubs();
  else if(v==='support')loadReports();
  else if(v==='whatsapp'){loadWa();waTimer=setInterval(()=>{if(curView==='whatsapp'){const wb=$('waBody');if(wb&&(wb.contains(document.activeElement)||[...wb.querySelectorAll('.waReply')].some(t=>t.value)))return;loadWa()}},15000)}
@@ -705,7 +772,7 @@ $('ntf').onclick=async()=>{NTF_ON=!NTF_ON;LSs('tg-ntf',NTF_ON?'1':'0');ntfUI();
  if(NTF_ON){try{if('Notification' in window&&Notification.permission==='default')await Notification.requestPermission()}catch(_){}beep();toast('התראות פעילות')}else toast('התראות מושתקות')};
 ntfUI();
 /* ===== Session / entry ===== */
-function enter(){$('login').hidden=true;$('loginWrap').hidden=true;$('app').hidden=false;loadHealth();showView('dashboard');if(!timer)timer=setInterval(()=>load().catch(()=>{}),30000);ntfPoll().catch(()=>{});ntfSchedule()}
+function enter(){$('login').hidden=true;$('loginWrap').hidden=true;$('app').hidden=false;loadHealth();showView('dashboard');if(!timer)timer=setInterval(()=>load().catch(()=>{}),30000);ntfPoll().catch(()=>{});ntfSchedule();loadTags()}
 $('lf').addEventListener('submit',async e=>{e.preventDefault();$('err').textContent='';PASS=$('pw').value;
  try{if(await load()){try{sessionStorage.setItem('tg-sup',PASS)}catch(e){}enter()}else $('err').textContent='סיסמה שגויה (אחרי 5 ניסיונות נועל ל־15 דקות)'}catch(err){$('err').textContent='אין חיבור, נסו שוב'}});
 $('ref').onclick=()=>{loadHealth();load().then(()=>{toast('עודכן');if(curView==='dashboard'){loadChart();dashCounts()}}).catch(()=>toast('אין חיבור'))};
