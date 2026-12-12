@@ -1,5 +1,5 @@
 /* Family shopping list: background worker for push notifications */
-const CACHE = 'shop-app-v94';
+const CACHE = 'shop-app-v95';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).catch(() => {}));
@@ -23,9 +23,10 @@ self.addEventListener('fetch', e => {
   e.respondWith((async () => {
     const cached = () => caches.match(r, { ignoreSearch: true }).then(h => h || (r.mode === 'navigate' ? caches.match('index.html') : undefined));
     const net = fetch(r).then(async res => {
-      if (res && res.status === 200 || (res && res.type === 'opaque')) { try { const c = await caches.open(CACHE); await c.put(r, res.clone()); } catch (_) {} }
+      if (res && res.status === 200 || (res && res.type === 'opaque')) { try { const c = await caches.open(CACHE); await c.put(r.mode === 'navigate' ? 'index.html' : r, res.clone()); } catch (_) {} }
       return res;
     });
+    net.catch(() => {});
     // CDN files never change: serve from cache straight away when we have them
     if (cdn) { const h = await caches.match(r); if (h) return h; }
     const timer = new Promise(res => setTimeout(res, WAIT, 'slow'));
