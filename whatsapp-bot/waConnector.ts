@@ -3,7 +3,8 @@
 // (Unofficial WhatsApp Web — ToS/ban risk acknowledged by the owner.)
 // All DB wiring (dedup, family resolve, convo state) lives in server.ts via onMessage.
 // ============================================================================
-import { Client, LocalAuth } from "whatsapp-web.js";
+import wweb from "whatsapp-web.js";
+const { Client, LocalAuth } = wweb;
 import qrcode from "qrcode-terminal";
 
 export interface InboundMessage {
