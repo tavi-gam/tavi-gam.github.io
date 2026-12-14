@@ -46,3 +46,29 @@ end $$;
 
 revoke all on function public.shop_super_wa_queue(text,text,text), public.shop_super_wa_end(text,text), public.shop_bot_outbox_take(text) from public;
 grant execute on function public.shop_super_wa_queue(text,text,text), public.shop_super_wa_end(text,text), public.shop_bot_outbox_take(text) to anon, authenticated;
+
+-- Who is in each conversation (name, readable family code, last message) for the admin page.
+create or replace function public.shop_super_wa_people(pass text)
+ returns table(chat_id text, name text, family_code text, last_in text, last_at timestamptz)
+ language plpgsql security definer set search_path to '' as $$
+begin
+  if not shopping.super_ok(pass) then return; end if;
+  return query
+  select c.chat_id, ct.name, f.code,
+         (select m.body from shopping.whatsapp_messages m where m.chat_id = c.chat_id and m.direction = 'in' order by m.at desc limit 1),
+         (select max(m.at) from shopping.whatsapp_messages m where m.chat_id = c.chat_id)
+    from shopping.whatsapp_conversations c
+    left join shopping.whatsapp_contacts ct on ct.phone = c.chat_id
+    left join shopping.families f on f.family = coalesce(c.family, ct.family);
+end $$;
+
+create or replace function public.shop_bot_contact_name(pass text, p_phone text, p_name text)
+ returns void language plpgsql security definer set search_path to '' as $$
+begin
+  if not shopping.super_ok(pass) then return; end if;
+  if coalesce(btrim(p_name),'') = '' then return; end if;
+  insert into shopping.whatsapp_contacts(phone, name) values (p_phone, left(p_name, 80))
+  on conflict (phone) do update set name = excluded.name;
+end $$;
+revoke all on function public.shop_super_wa_people(text), public.shop_bot_contact_name(text,text,text) from public;
+grant execute on function public.shop_super_wa_people(text), public.shop_bot_contact_name(text,text,text) to anon, authenticated;

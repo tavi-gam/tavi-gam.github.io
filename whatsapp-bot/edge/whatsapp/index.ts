@@ -26,11 +26,32 @@ const rpc = async (fn: string, body: Record<string, unknown>) => {
 
 // ---- compact Hebrew menu router --------------------------------------------
 
-async function cheapest(name: string): Promise<number | null> {
-  try { const p = await fetch(`https://tavi-gam.github.io/prices.json?t=${Date.now()}`).then(r => r.json());
-    const ch = p?.chains || {}; let best: number | null = null;
-    for (const k of Object.keys(ch)) { const it = ch[k]?.items?.[name]; if (it && it.p > 0) best = best == null ? it.p : Math.min(best, it.p); }
-    return best; } catch { return null; }
+let PRICES: any = null, PRICES_AT = 0;
+async function prices(): Promise<any> {
+  if (PRICES && Date.now() - PRICES_AT < 10 * 60e3) return PRICES;
+  try { PRICES = await fetch(`https://tavi-gam.github.io/prices.json?t=${Date.now()}`).then(r => r.json()); PRICES_AT = Date.now(); } catch {}
+  return PRICES;
+}
+const norm = (x: string) => x.replace(/["'׳״`]/g, '').replace(/\s+/g, ' ').trim();
+async function findProducts(q: string): Promise<string[]> {
+  const ch = (await prices())?.chains || {}; const names = new Set<string>();
+  for (const k of Object.keys(ch)) for (const n of Object.keys(ch[k]?.items || {})) names.add(n);
+  const nq = norm(q); if (!nq) return [];
+  const all = [...names];
+  const exact = all.find(n => norm(n) === nq); if (exact) return [exact];
+  const words = nq.split(' ');
+  return all.filter(n => { const nn = norm(n); return nn.includes(nq) || words.every(w => nn.includes(w)); })
+            .sort((a, b) => a.length - b.length).slice(0, 6);
+}
+async function priceCompare(name: string): Promise<string> {
+  const ch = (await prices())?.chains || {}; const rows: { chain: string; p: number; n?: string }[] = [];
+  for (const k of Object.keys(ch)) { const it = ch[k]?.items?.[name]; if (it && it.p > 0) rows.push({ chain: k, p: it.p, n: it.n }); }
+  if (!rows.length) return `לא מצאתי כרגע מחיר ל"${name}".`;
+  rows.sort((a, b) => a.p - b.p);
+  const medal = ['🥇', '🥈', '🥉'];
+  const top = rows.slice(0, 3).map((r, i) => `${medal[i]} ${r.chain} – ${r.p.toFixed(2)}₪`).join('\n');
+  const save = rows.length > 1 ? `\n\n💡 חיסכון של ${(rows[rows.length - 1].p - rows[0].p).toFixed(2)}₪ לעומת היקר ביותר (${rows[rows.length - 1].chain}).` : '';
+  return `🛒 *${name}*\n${top}${save}`;
 }
 
 async function aiAnswer(q: string, product: string | null, price: number | null): Promise<string | null> {
@@ -78,10 +99,14 @@ const howList = (): Out => ({ k: 'l', header: 'איך משתמשים באפלי�
 
 type Res = { out: Out[]; state: string; escalate?: boolean; collected?: Record<string, unknown> };
 
-async function priceAnswer(q: string): Promise<string> {
-  const p = await cheapest(q);
-  if (p != null) return `המחיר הזול ביותר שמצאתי ל"${q}": ${p}₪.`;
-  return (await aiAnswer(q, q, null)) || `לא מצאתי מחיר ל"${q}" במאגר. אפשר להוסיף אותו ברשימה באפליקציה.`;
+async function priceAnswer(q: string): Promise<Res> {
+  const more = [{ id: 'price', title: 'מוצר נוסף' }, ROOT_BTN];
+  const found = await findProducts(q);
+  if (found.length === 1) return { out: [B(await priceCompare(found[0]), more)], state: 'root' };
+  if (found.length > 1) return { out: [{ k: 'l', header: 'מצאתי כמה מוצרים 🔎', body: `לאיזה מהם התכוונתם ב"${q}"?`, button: 'בחירה',
+    rows: found.map((n, i) => ({ id: `pp${i}`, title: n })) }], state: 'await_price_pick', collected: { opts: found } };
+  const ai = await aiAnswer(q, q, null);
+  return { out: [B(ai || `לא מצאתי את "${q}" במאגר המחירים 🤷 נסו שם קצר יותר, למשל "חלב" או "במבה".`, more)], state: 'await_price' };
 }
 
 async function addReport(kind: 'bug' | 'idea', text: string, family: string | null) {
@@ -110,9 +135,16 @@ async function route(id: string | null, text: string, family: string | null, nam
     return { out: [T('תודה! העברתי לנציג 👤 נחזור אליכם בהקדם.\n(אפשר להמשיך לכתוב כאן כל פרט נוסף)')], state: 'human', escalate: true, collected: c };
   }
   const root = (): Res => ({ out: [rootList(name)], state: 'root' });
+  if (id && /^pp\d$/.test(id) && Array.isArray(col.opts) && col.opts[+id.slice(2)]) return { out: [B(await priceCompare(col.opts[+id.slice(2)]), [{ id: 'price', title: 'מוצר נוסף' }, ROOT_BTN])], state: 'root' };
   if (!id) {
     if (t === '0' || /^(תפריט|היי|שלום|hi|hello)$/i.test(t)) id = 'root';
-    else if (cur === 'await_price') return { out: [B(await priceAnswer(t), [{ id: 'price', title: 'מוצר נוסף' }, ROOT_BTN])], state: 'root' };
+    else if (cur === 'await_price') return await priceAnswer(t);
+    else if (cur === 'await_price_pick') {
+      const opts: string[] = Array.isArray(col.opts) ? col.opts : [];
+      const n = /^\d+$/.test(t) ? opts[+t - 1] : opts.find(o => o === t);
+      if (n) return { out: [B(await priceCompare(n), [{ id: 'price', title: 'מוצר נוסף' }, ROOT_BTN])], state: 'root' };
+      return await priceAnswer(t);
+    }
     else if (cur === 'await_bug' || cur === 'await_idea') {
       await addReport(cur === 'await_bug' ? 'bug' : 'idea', t, family);
       return { out: [B('תודה! נקלט ✅', [ROOT_BTN])], state: 'root' };
@@ -131,7 +163,7 @@ async function route(id: string | null, text: string, family: string | null, nam
   switch (id) {
     case 'how': case 'back_how': return { out: [howList()], state: 'how' };
     case 'sub': return { out: [B(await subStatus(family), [{ id: 'human', title: 'נציג' }, ROOT_BTN])], state: 'root' };
-    case 'price': return { out: [T('איזה מוצר לבדוק? כתבו את שם המוצר')], state: 'await_price' };
+    case 'price': return { out: [T('איזה מוצר לבדוק? 🔎 כתבו את שם המוצר (למשל: חלב, במבה, קוטג׳)\nאשווה לכם בין הרשתות ואגיד איפה הכי זול.')], state: 'await_price' };
     case 'bug': return { out: [T('תארו בקצרה את התקלה: מה ניסיתם לעשות ומה קרה?')], state: 'await_bug' };
     case 'idea': return { out: [T('תארו בקצרה את ההצעה לשיפור')], state: 'await_idea' };
     case 'human': return { out: [topicList()], state: 'await_topic' };
@@ -255,6 +287,7 @@ async function handle(payload: any): Promise<Response> {
       return new Response('ok');
     }
     // resolve family + conversation state
+    if (name) rpc('shop_bot_contact_name', { p_phone: from, p_name: name }).catch(() => {});
     let family: string | null = null; try { family = await rpc('shop_bot_contact_resolve', { p_phone: from }); } catch {}
     let state: any = null; try { const rows = await rpc('shop_bot_convo_get', { p_chat: chatId }); state = Array.isArray(rows) ? rows[0] : rows; } catch {}
     const mode = state?.mode || 'AUTO';
