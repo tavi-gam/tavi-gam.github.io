@@ -175,3 +175,28 @@ grant execute on function
   public.shop_wa_link_token(text),
   public.shop_bot_link_by_token(text,text,text)
   to anon, authenticated;
+
+-- Link a WhatsApp phone by the family code itself ("חיבור <code>"), with brute-force limit.
+create table if not exists shopping.wa_link_fail(phone text not null, at timestamptz not null default now());
+alter table shopping.wa_link_fail enable row level security;
+create index if not exists wa_link_fail_phone_at on shopping.wa_link_fail(phone, at);
+
+create or replace function public.shop_bot_link_by_code(pass text, p_code text, p_phone text)
+ returns text language plpgsql security definer set search_path to '' as $$
+declare f text;
+begin
+  if not shopping.super_ok(pass) then return null; end if;
+  if (select count(*) from shopping.wa_link_fail where phone = p_phone and at > now() - interval '1 hour') >= 5 then return null; end if;
+  f := public.shop_fam(btrim(coalesce(p_code,'')));
+  if f is null or not exists (select 1 from shopping.families where family = f) then
+    insert into shopping.wa_link_fail(phone) values (p_phone);
+    delete from shopping.wa_link_fail where at < now() - interval '1 day';
+    return null;
+  end if;
+  insert into shopping.whatsapp_contacts(phone, family) values (p_phone, f)
+  on conflict (phone) do update set family = excluded.family;
+  update shopping.whatsapp_conversations set family = f, updated_at = now() where chat_id = p_phone;
+  return f;
+end $$;
+revoke all on function public.shop_bot_link_by_code(text,text,text) from public;
+grant execute on function public.shop_bot_link_by_code(text,text,text) to anon, authenticated;

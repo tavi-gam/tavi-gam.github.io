@@ -209,11 +209,15 @@ async function handle(payload: any): Promise<Response> {
     catch (e) { console.error('dedup failed', e); return new Response('dedup error', { status: 500 }); }  // Meta retries
     if (!isNew) return new Response('ok');
     // phone auto-link: "חיבור XXXXXXXX" / "LINK XXXXXXXX"
-    const lm = text.trim().match(/^(?:חיבור|LINK)[\s-]*([A-Z0-9]{8})$/i);
+    const lm = text.trim().match(/^(?:חיבור|LINK)[\s:-]+(\S.{0,60})$/i);
     if (lm) {
+      const code = lm[1].trim();
       let linked: string | null = null;
-      try { linked = await rpc('shop_bot_link_by_token', { p_token: lm[1].toUpperCase(), p_phone: from }); } catch (e) { console.error('link failed', e); }
-      try { await sendWA(from, linked ? 'החשבון חובר למשפחה ✅ מעכשיו אפשר לשאול על המנוי שלך.' : 'הקוד לא תקין או שפג תוקפו. אפשר ליצור קוד חדש באפליקציה.');
+      try { linked = await rpc('shop_bot_link_by_code', { p_code: code, p_phone: from }); } catch (e) { console.error('link failed', e); }
+      if (!linked && /^[A-Z0-9]{8}$/i.test(code)) {
+        try { linked = await rpc('shop_bot_link_by_token', { p_token: code.toUpperCase(), p_phone: from }); } catch {}
+      }
+      try { await sendWA(from, linked ? 'החשבון חובר למשפחה ✅ מעכשיו אפשר לשאול על המנוי שלך.' : 'קוד המשפחה לא נמצא. בדקו את הקוד באפליקציה ונסו שוב.');
       if (linked) {
         let st: any = null; try { const rows = await rpc('shop_bot_convo_get', { p_chat: chatId }); st = Array.isArray(rows) ? rows[0] : rows; } catch {}
         await sendOut(from, rootList(name));
