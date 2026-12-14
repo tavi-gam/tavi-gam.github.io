@@ -33,14 +33,34 @@ export interface WaDeps { onMessage: (m: InboundMessage) => Promise<string[]>; }
 
 export function startWhatsApp(deps: WaDeps) {
   const client = new Client({ authStrategy: new LocalAuth(), puppeteer: { executablePath: findChrome(), args: ["--no-sandbox"] } });
+  const startedAt = Math.floor(Date.now() / 1000);
+  const queues = new Map<string, Promise<void>>();                 // one message at a time per chat
+  let retry = 0;
+  const init = () => client.initialize().then(() => { retry = 0; }).catch((e) => {
+    console.error("WhatsApp init failed", e?.message || e);
+    retry++; setTimeout(init, Math.min(60000, 5000 * retry));
+  });
   client.on("qr", (qr) => qrcode.generate(qr, { small: true }));   // scan from YOUR phone
   client.on("ready", () => console.log("WhatsApp ready"));
-  client.on("disconnected", () => client.initialize());            // auto-reconnect
+  client.on("disconnected", async (r) => {                          // auto-reconnect
+    console.warn("disconnected:", r);
+    await client.destroy().catch(() => {});
+    setTimeout(init, 5000);
+  });
 
-  client.on("message", async (msg) => {
+  client.on("message", (msg) => {
     if (msg.fromMe || msg.isStatus) return;
-    if ((msg.from || "").endsWith("@g.us")) return;               // ignore group chats                        // ignore own/status
-    if (msg.type !== "chat") return;                               // text only
+    const from = msg.from || "";
+    if (/@(g\.us|broadcast|newsletter)$/.test(from)) return;       // groups / status / channels
+    if (msg.type !== "chat") return;                                // text only
+    if ((msg.timestamp || 0) < startedAt - 120) return;             // skip old backlog after reconnect
+    const prev = queues.get(from) || Promise.resolve();
+    const job = prev.then(() => handle(msg)).catch(() => {});
+    queues.set(from, job);
+    job.then(() => { if (queues.get(from) === job) queues.delete(from); });
+  });
+
+  async function handle(msg: any) {
     try {
       const contact = await msg.getContact().catch(() => null as any);
       const phone = String(contact?.number || (msg.from || "").replace(/@.*$/, "")).replace(/\D/g, "");
@@ -48,14 +68,14 @@ export function startWhatsApp(deps: WaDeps) {
         eventId: msg.id?._serialized || `${msg.from}:${msg.timestamp}`,
         chatId: msg.from,
         phone,
-        name: String(contact?.pushname || (msg as any)._data?.notifyName || ""),
+        name: String(contact?.pushname || msg._data?.notifyName || ""),
         text: msg.body || "",
         timestamp: Date.now(),
       });
       for (const r of replies) await client.sendMessage(msg.from, r);
     } catch (e) { console.error("message handler", e); }
-  });
+  }
 
-  client.initialize();
-  return client; // CRM "send as human": client.sendMessage(chatId, text)
+  init();
+  return client;
 }

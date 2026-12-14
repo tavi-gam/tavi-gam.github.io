@@ -104,6 +104,7 @@ async function route(id: string | null, text: string, family: string | null, nam
     }
     else if (t === '9' || /נציג|אנושי|בן אדם/.test(t)) id = 'human';
     else if (cur === 'how' && /^[1-5]$/.test(t)) id = HOW_ROWS[+t - 1].id;
+    else if (cur === 'how' && /^\d+$/.test(t)) return { out: [howList()], state: 'how' };
     else if (/^[1-6]$/.test(t)) id = ROOT_ROWS[+t - 1].id;
     else {
       const ai = await aiAnswer(t, null, null);
@@ -111,7 +112,7 @@ async function route(id: string | null, text: string, family: string | null, nam
     }
   }
   const more = [{ id: 'back_how', title: 'עוד שאלות' }, ROOT_BTN];
-  if (HOW[id]) return { out: [B(HOW[id], more)], state: 'root' };
+  if (HOW[id]) return { out: [B(HOW[id], more)], state: 'how' };
   switch (id) {
     case 'how': case 'back_how': return { out: [howList()], state: 'how' };
     case 'sub': return { out: [B(await subStatus(family), [{ id: 'human', title: 'נציג' }, ROOT_BTN])], state: 'root' };
@@ -151,7 +152,7 @@ async function sendButtons(to: string, body: string, buttons: Row[]) {
   await graph(to, 'interactive', { type: 'button', body: { text: body }, action: { buttons: buttons.slice(0, 3).map(b => ({ type: 'reply', reply: { id: b.id, title: clip(b.title, 20) } })) } });
 }
 
-const NUM: Record<string, string> = { root: '0', price: '3', human: '9', back_how: '1' };
+const NUM: Record<string, string> = { root: '0', price: '3', human: '9', back_how: '1-4' };
 function asText(o: Out): string {
   if (o.k === 't') return o.body;
   if (o.k === 'b') return o.body + '\n\n' + o.buttons.map(b => `${NUM[b.id] ?? '0'} – ${b.title}`).join('\n');
@@ -212,13 +213,14 @@ async function handle(payload: any): Promise<Response> {
     if (lm) {
       let linked: string | null = null;
       try { linked = await rpc('shop_bot_link_by_token', { p_token: lm[1].toUpperCase(), p_phone: from }); } catch (e) { console.error('link failed', e); }
-      await sendWA(from, linked ? 'החשבון חובר למשפחה ✅ מעכשיו אפשר לשאול על המנוי שלך.' : 'הקוד לא תקין או שפג תוקפו. אפשר ליצור קוד חדש באפליקציה.');
+      try { await sendWA(from, linked ? 'החשבון חובר למשפחה ✅ מעכשיו אפשר לשאול על המנוי שלך.' : 'הקוד לא תקין או שפג תוקפו. אפשר ליצור קוד חדש באפליקציה.');
       if (linked) {
         let st: any = null; try { const rows = await rpc('shop_bot_convo_get', { p_chat: chatId }); st = Array.isArray(rows) ? rows[0] : rows; } catch {}
         await sendOut(from, rootList(name));
         await rpc('shop_bot_convo_save', { p_chat: chatId, p_family: typeof linked === 'string' ? linked : null, p_mode: st?.mode || 'AUTO',
           p_current: 'root', p_prev: st?.current_menu ?? null, p_collected: {} }).catch(() => {});
       }
+      } catch (e) { console.error('link reply failed', e); }   // token already consumed: never retry
       return new Response('ok');
     }
     // resolve family + conversation state
