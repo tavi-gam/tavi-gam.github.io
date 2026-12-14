@@ -68,10 +68,15 @@ const HOW: Record<string, string> = {
   how_family: 'קוד המשפחה משותף לכל בני הבית: שולחים אותו לבני המשפחה והם מזינים אותו באתר.\nאפשר גם ללחוץ על הכפתור "📲 הזמנת בן משפחה" באפליקציה.\nכולם רואים את אותה רשימה בזמן אמת.',
   how_shop: 'במצב קנייה בסופר מסמנים מוצרים שכבר הכנסתם לעגלה.\nהמוצרים המסומנים נראים לכל המשפחה, כך שאף אחד לא קונה פעמיים.',
   how_prices: 'האפליקציה משווה את מחירי המוצרים ברשימה בין רשתות הסופר.\nהמחיר מוצג לכל רשת, ואפשר לראות איפה הקנייה זולה יותר.' };
+const TOPIC_ROWS: Row[] = [
+  { id: 't_sub', title: 'מנוי ותשלום' }, { id: 't_bug', title: 'תקלה באפליקציה' },
+  { id: 't_q', title: 'שאלה על המוצר או מחירים' }, { id: 't_other', title: 'משהו אחר' }];
+const topicList = (): Out => ({ k: 'l', header: 'שיחה עם נציג 👤', body: 'בשמחה! על מה תרצו לדבר?', button: 'בחירה', rows: TOPIC_ROWS });
+const END_TEXT = 'השיחה עם הנציג הסתיימה 🙏 תודה שפניתם!';
 const rootList = (name: string): Out => ({ k: 'l', header: 'תביא גם 🛒', body: `היי ${name ? name + ' ' : ''}👋 כיצד אוכל לעזור לך?`, button: 'בחירה', rows: ROOT_ROWS });
 const howList = (): Out => ({ k: 'l', header: 'איך משתמשים באפליקציה', body: 'על מה תרצו לשמוע?', button: 'בחירה', rows: HOW_ROWS });
 
-type Res = { out: Out[]; state: string; escalate?: boolean };
+type Res = { out: Out[]; state: string; escalate?: boolean; collected?: Record<string, unknown> };
 
 async function priceAnswer(q: string): Promise<string> {
   const p = await cheapest(q);
@@ -92,8 +97,18 @@ async function subStatus(family: string | null): Promise<string> {
   return 'לא הצלחתי לאחזר את המנוי כרגע. נסו שוב מאוחר יותר.';
 }
 
-async function route(id: string | null, text: string, family: string | null, name: string, cur: string): Promise<Res> {
+async function route(id: string | null, text: string, family: string | null, name: string, cur: string, col: Record<string, any> = {}): Promise<Res> {
   const t = (text || '').trim();
+  if (cur === 'await_topic' && !(t === '0' || /^(תפריט)$/.test(t))) {
+    let tid = id && TOPIC_ROWS.some(r => r.id === id) ? id : (/^[1-4]$/.test(t) ? TOPIC_ROWS[+t - 1].id : null);
+    const topic = tid ? TOPIC_ROWS.find(r => r.id === tid)!.title : t.slice(0, 80);
+    if (!topic) return { out: [topicList()], state: 'await_topic' };
+    return { out: [T(`נושא: ${topic}\nתארו בקצרה במה מדובר, ונציג יחזור אליכם 🙂`)], state: 'await_desc', collected: { topic } };
+  }
+  if (cur === 'await_desc' && !id && t && t !== '0') {
+    const c = { topic: col.topic || 'כללי', desc: t.slice(0, 500), at: new Date().toISOString() };
+    return { out: [T('תודה! העברתי לנציג 👤 נחזור אליכם בהקדם.\n(אפשר להמשיך לכתוב כאן כל פרט נוסף)')], state: 'human', escalate: true, collected: c };
+  }
   const root = (): Res => ({ out: [rootList(name)], state: 'root' });
   if (!id) {
     if (t === '0' || /^(תפריט|היי|שלום|hi|hello)$/i.test(t)) id = 'root';
@@ -119,7 +134,7 @@ async function route(id: string | null, text: string, family: string | null, nam
     case 'price': return { out: [T('איזה מוצר לבדוק? כתבו את שם המוצר')], state: 'await_price' };
     case 'bug': return { out: [T('תארו בקצרה את התקלה: מה ניסיתם לעשות ומה קרה?')], state: 'await_bug' };
     case 'idea': return { out: [T('תארו בקצרה את ההצעה לשיפור')], state: 'await_idea' };
-    case 'human': return { out: [T('מעביר לנציג 👤 נחזור אליך בהקדם')], state: 'root', escalate: true };
+    case 'human': return { out: [topicList()], state: 'await_topic' };
     default: return root();
   }
 }
@@ -176,6 +191,18 @@ Deno.serve(async (req) => {
     // WhatsApp-Web relay (local whatsapp-web.js process): same brain, replies returned as text
     if (!PASS || relayKey !== PASS) return new Response('forbidden', { status: 403 });
     let b: any; try { b = JSON.parse(raw); } catch { return new Response('bad', { status: 400 }); }
+    if (b.op === 'end' || b.op === 'outbox') {
+      try {
+        if (b.op === 'end') { const ch = String(b.from || '').replace(/\D/g, ''); if (ch) await rpc('shop_super_wa_end', { p_chat: ch }); }
+        const rows = await rpc('shop_bot_outbox_take', {});
+        const sends: { to: string; text: string }[] = [];
+        for (const o of (Array.isArray(rows) ? rows : [])) {
+          if (o.body === '__END__') { sends.push({ to: o.chat, text: END_TEXT }); sends.push({ to: o.chat, text: asText({ ...rootList(''), body: 'איך תרצו להמשיך?' } as Out) }); }
+          else sends.push({ to: o.chat, text: o.body });
+        }
+        return Response.json({ sends });
+      } catch (e) { console.error('relay op', e); return Response.json({ sends: [] }, { status: 500 }); }
+    }
     const from = String(b.from || '').replace(/\D/g, '');
     if (!from || typeof b.text !== 'string') return new Response('bad', { status: 400 });
     const sink: string[] = [];
@@ -233,13 +260,13 @@ async function handle(payload: any): Promise<Response> {
     const mode = state?.mode || 'AUTO';
     await rpc('shop_bot_metric', { p_name: 'messages' }).catch(() => {});
     if (mode !== 'AUTO') return new Response('ok');                        // human owns the chat → bot silent
-    const r = await route(inId, text, family, name, String(state?.current_menu || 'root'));
+    const r = await route(inId, text, family, name, String(state?.current_menu || 'root'), (state?.collected && typeof state.collected === 'object') ? state.collected : {});
     // re-check mode: an admin may have taken over while we were computing the reply
     try { const rows = await rpc('shop_bot_convo_get', { p_chat: chatId }); const st = Array.isArray(rows) ? rows[0] : rows;
       if (st?.mode && st.mode !== 'AUTO') return new Response('ok'); } catch {}
     await rpc('shop_bot_convo_save', { p_chat: chatId, p_family: family, p_mode: r.escalate ? 'PAUSED' : 'AUTO',
-      p_current: r.state, p_prev: state?.current_menu ?? null, p_collected: {} }).catch(() => {});
-    if (r.escalate) await rpc('shop_super_audit_add', { p_action: 'wa_escalate', p_detail: { chat: chatId } }).catch(() => {});
+      p_current: r.state, p_prev: state?.current_menu ?? null, p_collected: r.collected ?? {} }).catch(() => {});
+    if (r.escalate) await rpc('shop_super_audit_add', { p_action: 'wa_escalate', p_detail: { chat: chatId, ...(r.collected || {}) } }).catch(() => {});
     for (const o of r.out) await sendOut(from, o);
     if (GKEY) await rpc('shop_bot_metric', { p_name: 'replies' }).catch(() => {});
     return new Response('ok');

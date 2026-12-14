@@ -12,7 +12,21 @@ process.on('unhandledRejection', (e) => console.error('unhandledRejection', e));
 process.on('uncaughtException', (e) => console.error('uncaughtException', e));
 const SORRY = 'מצטערים, יש תקלה זמנית 🙏 נסו שוב בעוד כמה דקות.';
 
-startWhatsApp({
+const HDR = { 'Content-Type': 'application/json', 'x-relay-key': ADMIN_PASS };
+async function post(body: unknown, ms: number) {
+  return fetch(`${SB_URL}/functions/v1/whatsapp`, { method: 'POST', signal: AbortSignal.timeout(ms), headers: HDR, body: JSON.stringify(body) });
+}
+type Send = { to: string; text: string };
+const asSends = (j: any): Send[] => (Array.isArray(j?.sends) ? j.sends.filter((s: any) => s && s.to && typeof s.text === 'string') : []);
+
+const wa = startWhatsApp({
+  onAdminEnd: async (phone) => {
+    try {
+      const r = await post({ op: 'end', from: phone }, 20000);
+      if (!r.ok) { console.error('end error', r.status); return []; }
+      return asSends(await r.json());
+    } catch (e) { console.error('end failed', (e as Error)?.message); return []; }
+  },
   onMessage: async ({ eventId, phone, name, text }) => {
     let r: Response;
     try { r = await fetch(`${SB_URL}/functions/v1/whatsapp`, {
@@ -26,3 +40,18 @@ startWhatsApp({
     return Array.isArray(j.replies) ? j.replies : [];
   },
 });
+
+// Outbox: messages written from the admin page, delivered every 8s while the bot runs.
+let polling = false;
+setInterval(async () => {
+  if (polling) return;
+  polling = true;
+  try {
+    const r = await post({ op: 'outbox' }, 20000);
+    if (!r.ok) { console.error('outbox error', r.status); return; }
+    for (const s of asSends(await r.json())) {
+      await wa.sendTo(s.to, s.text).catch((e) => console.error('outbox send', (e as Error)?.message));
+    }
+  } catch (e) { console.error('outbox poll', (e as Error)?.message); }
+  finally { polling = false; }
+}, 8000);
