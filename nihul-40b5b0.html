@@ -132,7 +132,7 @@ const CHAINS=[['רמי לוי',1667.53],['אושר עד',1667.53*3151.83/3127.49
 const OTHER=['שופרסל שלי','יש חסד','חצי חינם','קרפור מרקט','קינג סטור','סופר שכונתי','רשת אחרת'];
 const SB_URL='https://iqspnyespxskqrznpvcz.supabase.co',SB_KEY='sb_publishable_XZF0tC5GMduD2LHvZ70D5g_9eUZs9vi';
 const $=id=>document.getElementById(id);
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=v=>'₪'+(+v).toFixed(2);
 const toast=t=>{const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2600)};
 let CODE='',chan=null;

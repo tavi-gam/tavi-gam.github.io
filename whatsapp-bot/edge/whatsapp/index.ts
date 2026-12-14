@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
 // Supabase Edge Function: WhatsApp Cloud API webhook for תביא גם.
 // Serverless, free, no QR, no ban risk. Reuses the super_ok-gated RPCs already in the DB.
 // Secrets (set in Supabase > Edge Functions > Secrets):
@@ -102,6 +103,8 @@ async function route(id: string | null, text: string, family: string | null, nam
       return { out: [B('תודה! נקלט ✅', [ROOT_BTN])], state: 'root' };
     }
     else if (t === '9' || /נציג|אנושי|בן אדם/.test(t)) id = 'human';
+    else if (cur === 'how' && /^[1-5]$/.test(t)) id = HOW_ROWS[+t - 1].id;
+    else if (cur === 'how' && /^\d+$/.test(t)) return { out: [howList()], state: 'how' };
     else if (/^[1-6]$/.test(t)) id = ROOT_ROWS[+t - 1].id;
     else {
       const ai = await aiAnswer(t, null, null);
@@ -109,7 +112,7 @@ async function route(id: string | null, text: string, family: string | null, nam
     }
   }
   const more = [{ id: 'back_how', title: 'עוד שאלות' }, ROOT_BTN];
-  if (HOW[id]) return { out: [B(HOW[id], more)], state: 'root' };
+  if (HOW[id]) return { out: [B(HOW[id], more)], state: 'how' };
   switch (id) {
     case 'how': case 'back_how': return { out: [howList()], state: 'how' };
     case 'sub': return { out: [B(await subStatus(family), [{ id: 'human', title: 'נציג' }, ROOT_BTN])], state: 'root' };
@@ -137,7 +140,7 @@ async function graph(to: string, type: string, content: Record<string, unknown>)
     body: JSON.stringify({ messaging_product: 'whatsapp', to, type, [type]: content }) });
   if (!r.ok) throw new Error(`sendWA ${r.status}: ${(await r.text()).slice(0, 300)}`);
 }
-const sendWA = (to: string, body: string) => graph(to, 'text', { body });
+const sendWA = (to: string, body: string) => ALS.getStore() ? (ALS.getStore()!.push(body), Promise.resolve()) : graph(to, 'text', { body });
 const clip = (s: string, n: number) => [...s].slice(0, n).join('');
 
 async function sendList(to: string, header: string, body: string, button: string, rows: Row[]) {
@@ -149,7 +152,14 @@ async function sendButtons(to: string, body: string, buttons: Row[]) {
   await graph(to, 'interactive', { type: 'button', body: { text: body }, action: { buttons: buttons.slice(0, 3).map(b => ({ type: 'reply', reply: { id: b.id, title: clip(b.title, 20) } })) } });
 }
 
-const sendOut = (to: string, o: Out) => o.k === 't' ? sendWA(to, o.body) : o.k === 'b' ? sendButtons(to, o.body, o.buttons) : sendList(to, o.header, o.body, o.button, o.rows);
+const NUM: Record<string, string> = { root: '0', price: '3', human: '9', back_how: '1-4' };
+function asText(o: Out): string {
+  if (o.k === 't') return o.body;
+  if (o.k === 'b') return o.body + '\n\n' + o.buttons.map(b => `${NUM[b.id] ?? '0'} – ${b.title}`).join('\n');
+  return `*${o.header}*\n${o.body}\n\n` + o.rows.map((r, i) => `${i + 1}️⃣ ${r.title}`).join('\n') + '\n\n(שלחו את מספר האפשרות)';
+}
+const ALS = new AsyncLocalStorage<string[]>();   // relay mode: per-request reply sink
+const sendOut = (to: string, o: Out) => ALS.getStore() ? (ALS.getStore()!.push(asText(o)), Promise.resolve()) : o.k === 't' ? sendWA(to, o.body) : o.k === 'b' ? sendButtons(to, o.body, o.buttons) : sendList(to, o.header, o.body, o.button, o.rows);
 
 Deno.serve(async (req) => {
   const url = new URL(req.url);
@@ -161,10 +171,27 @@ Deno.serve(async (req) => {
   }
   if (req.method !== 'POST') return new Response('ok');
   const raw = await req.text();
+  const relayKey = req.headers.get('x-relay-key');
+  if (relayKey !== null) {
+    // WhatsApp-Web relay (local whatsapp-web.js process): same brain, replies returned as text
+    if (!PASS || relayKey !== PASS) return new Response('forbidden', { status: 403 });
+    let b: any; try { b = JSON.parse(raw); } catch { return new Response('bad', { status: 400 }); }
+    const from = String(b.from || '').replace(/\D/g, '');
+    if (!from || typeof b.text !== 'string') return new Response('bad', { status: 400 });
+    const sink: string[] = [];
+    const fake = { entry: [{ changes: [{ value: { contacts: [{ profile: { name: String(b.name || '') } }],
+      messages: [{ id: String(b.id || ''), from, timestamp: String(Date.now()), type: 'text', text: { body: b.text } }] } }] }] };
+    const res = await ALS.run(sink, () => handle(fake));
+    return Response.json({ ok: res.status < 500, replies: sink }, { status: res.status < 500 ? 200 : 500 });
+  }
   if (APP_SECRET) {
     if (!(await verifySig(raw, req.headers.get('x-hub-signature-256')))) return new Response('bad signature', { status: 401 });
   } else console.warn('WA_APP_SECRET not set: webhook signature NOT verified');
   let payload: any; try { payload = JSON.parse(raw); } catch { return new Response('bad', { status: 400 }); }
+  return handle(payload);
+});
+
+async function handle(payload: any): Promise<Response> {
   let eventId = '';
   try {
     const msg = payload?.entry?.[0]?.changes?.[0]?.value?.messages?.[0];
@@ -186,13 +213,14 @@ Deno.serve(async (req) => {
     if (lm) {
       let linked: string | null = null;
       try { linked = await rpc('shop_bot_link_by_token', { p_token: lm[1].toUpperCase(), p_phone: from }); } catch (e) { console.error('link failed', e); }
-      await sendWA(from, linked ? 'החשבון חובר למשפחה ✅ מעכשיו אפשר לשאול על המנוי שלך.' : 'הקוד לא תקין או שפג תוקפו. אפשר ליצור קוד חדש באפליקציה.');
+      try { await sendWA(from, linked ? 'החשבון חובר למשפחה ✅ מעכשיו אפשר לשאול על המנוי שלך.' : 'הקוד לא תקין או שפג תוקפו. אפשר ליצור קוד חדש באפליקציה.');
       if (linked) {
         let st: any = null; try { const rows = await rpc('shop_bot_convo_get', { p_chat: chatId }); st = Array.isArray(rows) ? rows[0] : rows; } catch {}
         await sendOut(from, rootList(name));
         await rpc('shop_bot_convo_save', { p_chat: chatId, p_family: typeof linked === 'string' ? linked : null, p_mode: st?.mode || 'AUTO',
           p_current: 'root', p_prev: st?.current_menu ?? null, p_collected: {} }).catch(() => {});
       }
+      } catch (e) { console.error('link reply failed', e); }   // token already consumed: never retry
       return new Response('ok');
     }
     // resolve family + conversation state
@@ -217,4 +245,4 @@ Deno.serve(async (req) => {
     if (eventId) await rpc('shop_bot_msg_unmark', { p_event_id: eventId }).catch((e2) => console.error('unmark failed', e2));
     return new Response('error', { status: 500 });                         // Meta retries
   }
-});
+}

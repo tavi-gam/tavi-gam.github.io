@@ -314,8 +314,9 @@ body{padding-bottom:84px}
 <script>
 /* Error reporting */
 (()=>{let n=0;const SU='https://iqspnyespxskqrznpvcz.supabase.co',SK='sb_publishable_XZF0tC5GMduD2LHvZ70D5g_9eUZs9vi';
+const red=x=>{x=String(x);try{const c=(JSON.parse(localStorage.getItem('shop-standalone-v1'))||{}).code;if(c&&typeof c==='string')x=x.split(c).join('[x]')}catch(e){}return x};
 const rep=(m,s,l)=>{try{if(n>=10||navigator.onLine===false)return;n++;
-fetch(SU+'/rest/v1/rpc/log_app_error',{method:'POST',keepalive:true,headers:{'apikey':SK,'Authorization':'Bearer '+SK,'Content-Type':'application/json'},body:JSON.stringify({p_family:null,p_msg:String(m),p_src:s?String(s):null,p_line:l|0,p_ua:navigator.userAgent,p_url:location.origin+location.pathname})}).catch(()=>{})}catch(e){}};
+fetch(SU+'/rest/v1/rpc/log_app_error',{method:'POST',keepalive:true,headers:{'apikey':SK,'Authorization':'Bearer '+SK,'Content-Type':'application/json'},body:JSON.stringify({p_family:null,p_msg:red(m),p_src:s?red(s):null,p_line:l|0,p_ua:navigator.userAgent,p_url:location.origin+location.pathname})}).catch(()=>{})}catch(e){}};
 window.addEventListener('error',e=>rep(e.message||'error',e.filename,e.lineno));
 window.addEventListener('unhandledrejection',e=>{const r=e.reason;rep('unhandledrejection: '+((r&&r.message)||r),r&&r.stack?String(r.stack).split('\n')[1]:null,0)})})();
 </script>
@@ -339,7 +340,8 @@ let outbox=[];            /* writes not yet sent: [{p,d}] */
 try{const c=JSON.parse(localStorage.getItem(CK));if(c&&c.code===cfg.code&&c.data)cache=c.data}catch(e){}
 try{const o=JSON.parse(localStorage.getItem(OK));if(o&&!Array.isArray(o)&&o.code===cfg.code&&Array.isArray(o.q))outbox=o.q}catch(e){}
 const lastW={};           /* path -> time of last local write */
-let persT;const persist=()=>{clearTimeout(persT);persT=setTimeout(()=>{try{localStorage.setItem(CK,JSON.stringify({code:cfg.code,data:cache}));localStorage.setItem(OK,JSON.stringify({code:cfg.code,q:outbox}))}catch(e){}},300)};
+let persT;const persistNow=()=>{clearTimeout(persT);try{localStorage.setItem(CK,JSON.stringify({code:cfg.code,data:cache}));localStorage.setItem(OK,JSON.stringify({code:cfg.code,q:outbox}))}catch(e){}};const persist=()=>{clearTimeout(persT);persT=setTimeout(persistNow,300)};
+window.addEventListener('pagehide',persistNow);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')persistNow()});
 let online=true;
 window.__shopOffline=()=>!online?(outbox.length?`אין קליטה · ${outbox.length} שינויים יישלחו כשהקליטה תחזור`:'אין קליטה · הרשימה שמורה בטלפון, אפשר להמשיך לעבוד'):null;
 const colSubs=[],docSubs=[];
@@ -374,7 +376,7 @@ let flushing=null;
 function flushOut(){if(flushing)return flushing;const pr=(async()=>{await 0;{
   while(outbox.length){const o=outbox[0];
    try{if(o.d===null)await rpc('shop_del',{code:cfg.code,p:o.p});else await rpc('shop_put',{code:cfg.code,p:o.p,d:o.d})}
-   catch(e){if(e&&e.status>=400&&e.status<500&&e.status!==408&&e.status!==429){console.warn('dropping unsendable write',o.p,e.status);outbox=outbox.filter(x=>x!==o);persist();continue}throw e}
+   catch(e){if(e&&(e.status===400||e.status===413||e.status===422)){console.warn('dropping unsendable write',o.p,e.status);outbox=outbox.filter(x=>x!==o);persist();continue}throw e}
    outbox=outbox.filter(x=>x!==o);persist()}
   notify();
  }})();flushing=pr;const clr=()=>{if(flushing===pr)flushing=null};pr.then(clr,clr);return pr}
@@ -853,7 +855,7 @@ function push(id){
   .catch(e=>{if(e&&e.code==='invalid_argument'){READONLY=true;status()}else if(e&&e.code==='quota_exceeded'){toast('הרשימה מלאה. נקו פריטים שנקנו')}else{PENDING.add(id);savePending();OFFLINE=true;offlineBar()}});
 }
 let memoQ=Promise.resolve();
-let CPDEL=[];function pushMemo(){saveLocal();if(DB&&!READONLY){const lm={...MEMO},lc=JSON.parse(JSON.stringify(CP)),dl=CPDEL.splice(0);memoQ=memoQ.then(async()=>{let r=null;try{const sn=await DB.doc('settings/prices').get();r=sn&&sn.exists?sn.data():null}catch(e){}const rc=r&&r.c&&typeof r.c==='object'?r.c:{},c={...rc};for(const[ch,o]of Object.entries(lc))c[ch]={...(rc[ch]||{}),...o};for(const[ch,n]of dl)if(c[ch])delete c[ch][n];const d={m:{...(r&&r.m&&typeof r.m==='object'?r.m:{}),...lm},c};return DB.doc('settings/prices').set(d)}).catch(()=>{})}}
+let CPDEL=[];function pushMemo(){saveLocal();if(DB&&!READONLY){const lm={...MEMO},lc=JSON.parse(JSON.stringify(CP)),dl=CPDEL.splice(0);memoQ=memoQ.then(async()=>{let r=null;try{const sn=await DB.doc('settings/prices').get();r=sn&&sn.exists?sn.data():null}catch(e){}const rc=r&&r.c&&typeof r.c==='object'?r.c:{},c={...rc};for(const[ch,n]of dl)if(c[ch]){c[ch]={...c[ch]};delete c[ch][n]}for(const[ch,o]of Object.entries(lc))c[ch]={...(c[ch]||{}),...o};const d={m:{...(r&&r.m&&typeof r.m==='object'?r.m:{}),...lm},c};return DB.doc('settings/prices').set(d)}).catch(()=>{CPDEL=[...dl.filter(([ch,n])=>!(CP[ch]&&CP[ch][n])),...CPDEL]})}}
 let setQ=Promise.resolve();
 function pushChain(){saveLocal();if(DB&&!READONLY){const d={chain:CHAIN,budget:BUDGET||0,staples:STAPLES.slice(0,80)};setQ=setQ.then(()=>DB.doc('settings/main').set(d)).catch(()=>{})}}
 /* ---------- helpers ---------- */
@@ -1315,7 +1317,7 @@ function annShow(v){let el=document.getElementById('ann');if(el)el.remove();if(!
  el.innerHTML=`<div style="flex:1"><b style="display:block;font-size:17px;margin-bottom:4px">📢 ${esc(String(v.title||'הודעה').slice(0,60))}</b><span style="white-space:pre-wrap">${esc(v.body.slice(0,400))}</span></div><button type="button" aria-label="סגירה" style="background:rgba(255,255,255,.2);color:#fff;border:0;border-radius:50%;width:34px;height:34px;min-height:0;padding:0;font-size:18px">✕</button>`;
  el.querySelector('button').onclick=()=>{try{localStorage.setItem('shop-ann-seen',String(v.t))}catch(e){}el.remove()};
  document.body.appendChild(el)}
-function pushCat(drop){saveLocal();if(DB&&!READONLY)(async()=>{let r=null;try{const sn=await DB.doc('settings/catalog').get();r=sn&&sn.exists?sn.data():null}catch(e){}const ri=r&&Array.isArray(r.items)?r.items:[],seen=new Set(MYCAT.map(x=>x.n));return DB.doc('settings/catalog').set({items:[...MYCAT,...ri.filter(x=>x&&!seen.has(x.n)&&x.n!==drop)]})})().catch(()=>toast('השמירה נכשלה. נסו שוב'))}
+let catQ=Promise.resolve();const CATDROP=new Set();function pushCat(drop){saveLocal();if(drop!=null)CATDROP.add(drop);if(DB&&!READONLY)catQ=catQ.then(async()=>{const dr=new Set(CATDROP);let r=null;try{const sn=await DB.doc('settings/catalog').get();r=sn&&sn.exists?sn.data():null}catch(e){}const ri=r&&Array.isArray(r.items)?r.items:[],seen=new Set(MYCAT.map(x=>x.n));await DB.doc('settings/catalog').set({items:[...MYCAT,...ri.filter(x=>x&&!seen.has(x.n)&&!dr.has(x.n))]});for(const d of dr)CATDROP.delete(d)}).catch(()=>toast('השמירה נכשלה. נסו שוב'))}
 function openNew(name){$('nc').innerHTML=AISLES.map((a,i)=>`<option value="${i}">${esc(a)}</option>`).join('');
  $('nn').value=name||'';$('nc').value=String(CUR>=0?CUR:name?guess(name):AISLES.length-1);$('np').value='';$('nadd').checked=true;
  ncTouched=false;$('nsheet').hidden=false;setTimeout(()=>$('nn').focus(),30)}
@@ -1936,7 +1938,7 @@ window.openEmo=()=>{if(!window.__emos)return;const cur=window.__myEmo();let el=d
 function updateFam(){try{const c=window.__fam&&window.__fam();const bx=$('fambox'),cd=$('famcode');if(!bx||!cd)return;if(c){cd.textContent=c;bx.hidden=false}else{bx.hidden=true}}catch(e){}}
 updateFam();setTimeout(updateFam,1500);document.addEventListener('visibilitychange',updateFam);
 {const fc=$('famcopy');if(fc)fc.onclick=async()=>{const c=(window.__fam&&window.__fam())||'';if(!c)return;try{await navigator.clipboard.writeText(c);toast('הקוד הועתק')}catch(e){try{await navigator.share({text:c})}catch(_){}}};}
-{const fw=$('famwa');if(fw){if(!WA_BOT_NUMBER)fw.hidden=true;else{fw.hidden=false;fw.onclick=async()=>{try{const t=await window.__waLinkToken();if(!t)throw 0;window.open('https://wa.me/'+WA_BOT_NUMBER+'?text='+encodeURIComponent('חיבור '+t),'_blank')}catch(e){toast('לא הצלחנו ליצור קוד חיבור, נסו שוב')}}}}}
+{const fw=$('famwa');if(fw){if(!WA_BOT_NUMBER)fw.hidden=true;else{fw.hidden=false;fw.onclick=async()=>{const w=window.open('about:blank','_blank');try{const t=await window.__waLinkToken();if(!t)throw 0;const u='https://wa.me/'+WA_BOT_NUMBER+'?text='+encodeURIComponent('חיבור '+t);if(w)w.location.href=u;else location.href=u}catch(e){try{if(w)w.close()}catch(_){}toast('לא הצלחנו ליצור קוד חיבור, נסו שוב')}}}}}
 {const fi=$('faminv');if(fi)fi.onclick=async()=>{const c=(window.__fam&&window.__fam())||'';if(!c)return;const url=location.origin+location.pathname+'#join='+encodeURIComponent(c);if(navigator.share){try{await navigator.share({title:'תביא גם',text:'הצטרפו לרשימת הקניות שלנו',url});return}catch(e){if(e&&e.name==='AbortError')return}}try{await navigator.clipboard.writeText(url);toast('קישור ההזמנה הועתק')}catch(e){prompt('העתיקו את הקישור:',url)}}}
 window.openReport=()=>{const el=$('repsheet');if(!el)return;el.hidden=false;const fm=$('repform'),dn=$('repdone');if(fm)fm.hidden=false;if(dn)dn.hidden=true;const m=el.querySelector('#repmsg'),cat=el.querySelector('#repcat'),em=el.querySelector('#repemail'),ug=el.querySelector('#repurg');if(m)m.value='';if(cat)cat.value='';if(em)em.value='';if(ug)ug.value='normal';el.querySelectorAll('.rk').forEach(b=>b.classList.toggle('on',b.dataset.k==='bug'));setTimeout(()=>{m&&m.focus()},40)};
 function waHandoff(){const code=(window.__fam&&window.__fam())||'';const txt=encodeURIComponent('שלום 👋 דיווחתי עכשיו על פנייה באפליקציית "תביא גם" ואשמח להמשך טיפול כאן.\n(קוד משפחה: '+code+')');const url='https://wa.me/'+WA_NUM+'?text='+txt;window.open(url,'_blank')}
@@ -2058,7 +2060,7 @@ $('list').addEventListener('change',e=>{if(!e.target.classList||!e.target.classL
  const id=e.target.closest('li').dataset.id,x=ITEMS[id];if(!x)return;
  const v=parseFloat(e.target.value.replace(',','.'));const pr=v>0?Math.round(v*100)/100:0;
  CP[CHAIN]=CP[CHAIN]||{};const cur=CP[CHAIN][x.n]||{};
- if(pr){if(cur.s&&cur.u>=Date.now())CP[CHAIN][x.n]={...cur,s:pr};else CP[CHAIN][x.n]={p:pr}}else{delete CP[CHAIN][x.n];CPDEL.push([CHAIN,x.n])}
+ if(pr){if(cur.s&&cur.u>=Date.now())CP[CHAIN][x.n]={...cur,s:pr};else CP[CHAIN][x.n]={p:pr};CPDEL=CPDEL.filter(d=>!(d[0]===CHAIN&&d[1]===x.n))}else{delete CP[CHAIN][x.n];CPDEL.push([CHAIN,x.n])}
  pushMemo();e.target.blur();render()});
 $('clearDone').addEventListener('click',()=>{const d=list().filter(x=>x.d);if(!d.length){toast('עוד לא סימנתם כלום');return}
  d.forEach(x=>{delete ITEMS[x.id];push(x.id)});render();toast(`${d.length} פריטים הוסרו`,()=>restore(d))});

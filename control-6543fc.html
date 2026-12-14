@@ -543,7 +543,7 @@ let _custWaBound=false;
 function bindCustWa(){if(_custWaBound)return;_custWaBound=true;
  const el=$('custWa');if(!el)return;
  el.addEventListener('click',async e=>{const s=e.target.closest('.waSendBtn');if(!s)return;
-  const ta=s.closest('[data-chat]').querySelector('.waReply');const text=(ta&&ta.value||'').trim();if(!text)return;s.disabled=true;
+  const ta=s.parentElement.querySelector('.waReply');const text=(ta&&ta.value||'').trim();if(!text)return;s.disabled=true;
   try{const res=await waSend(s.dataset.chat,text);if(res&&res.ok){toast('נשלח');if(ta)ta.value='';if(CUST){const f=famByFid(CUST);if(f)loadCustWa(f)}}else{toast((res&&res.error)||'נכשל');s.disabled=false}}catch(_){toast('אין חיבור');s.disabled=false}});
 }
 async function loadCustTasks(f){const el=$('custTasks');if(!el)return;
@@ -619,7 +619,7 @@ const PRESET_TAGS=['משלם','בניסיון','בסיכון לעזוב','ביק
 let TAGS={},TAGF='',CANNED=[],_cannedLoaded=false;
 const famKey=f=>String(f.code||f.id||'');
 const tagsOf=f=>TAGS[famKey(f)]||[];
-async function loadTags(){try{const rows=await rpc('shop_super_tags_get');const m={};(Array.isArray(rows)?rows:[]).forEach(r=>{if(r&&r.family&&r.tag)(m[r.family]=m[r.family]||[]).push(r.tag)});TAGS=m}catch(_){TAGS={}}
+async function loadTags(){try{const rows=await rpc('shop_super_tags_get');const m={};(Array.isArray(rows)?rows:[]).forEach(r=>{if(r&&r.family&&r.tag)(m[r.family]=m[r.family]||[]).push(r.tag)});TAGS=m}catch(_){toast('טעינת תגיות נכשלה')}
  if(DATA){draw();if(curView==='subs')renderSubs()}refreshCustTags()}
 function tagChips(f){const t=tagsOf(f);return t.length?`<div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0">${t.map(x=>`<span class="pill">🏷️ ${esc(x)}</span>`).join('')}</div>`:''}
 function tagEditor(f){const k=famKey(f),cur=tagsOf(f);const chip=(t,on)=>`<button class="ghost" data-tagtog="1" data-fam="${esc(k)}" data-tag="${esc(t)}" data-on="${on?0:1}" aria-pressed="${on}" style="min-height:30px;padding:2px 10px;font-size:13px">${on?'✓ ':''}${esc(t)}</button>`;
@@ -682,8 +682,8 @@ async function waSend(chat, body){
 }
 const cannedSel=()=>CANNED.length?`<select class="waCanned" aria-label="תשובות מוכנות" style="min-height:44px;max-width:150px;padding:4px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:inherit;font:inherit"><option value="">💬 תשובות מוכנות</option>${CANNED.map(c=>`<option value="${esc(c.id)}">${esc(c.title)}</option>`).join('')}</select>`:'';
 const waReplyUI=chat=>`<div style="width:100%;display:flex;gap:6px;align-items:flex-end;margin-top:6px">${cannedSel()}<textarea class="waReply" data-chat="${esc(chat)}" rows="2" placeholder="כתבו תשובה ללקוח…" style="flex:1;min-height:44px;padding:8px;border:1px solid var(--line);border-radius:8px;font:inherit;direction:rtl;resize:vertical"></textarea><button class="ghost waSendBtn" data-chat="${esc(chat)}" style="min-height:44px;min-width:44px">📤 שלח</button></div>`;
-async function loadWa(){const el=$('waBody');if(!el)return;el.innerHTML='<div class="mut">טוען…</div>';renderCannedMgr();
- try{await loadCanned();const rows=await rpc('shop_super_wa_convos',{p_mode:WAF});const a=Array.isArray(rows)?rows:[];
+async function loadWa(){const el=$('waBody');if(!el)return;if(!el.children.length)el.innerHTML='<div class="mut">טוען…</div>';
+ try{await loadCanned();{const cm=$('cannedMgr');if(!cm||!(cm.contains(document.activeElement)||[...cm.querySelectorAll('input,textarea')].some(t=>t.value)))renderCannedMgr()}const rows=await rpc('shop_super_wa_convos',{p_mode:WAF});const a=Array.isArray(rows)?rows:[];
   if(!a.length){el.innerHTML='<div class="notecard">אין שיחות'+(WAF?' במצב הזה':' עדיין')+'. השיחות יופיעו כאן כשהבוט יתחיל לקבל הודעות.</div>';return}
   el.innerHTML=a.map(c=>{const m=WA_MODE[c.mode]||WA_MODE.AUTO;const who=c.family?('משפחה '+esc(c.family)):esc(String(c.chat_id||'').replace(/@c\.us$/,''));
    const take=c.mode!=='MANUAL'?`<button class="ghost" data-wa="MANUAL" data-chat="${esc(c.chat_id)}">👤 השתלט</button>`:'';
@@ -728,7 +728,7 @@ function showView(v){if(!VT[v])return;curView=v;
  if(v==='dashboard'){loadChart();dashCounts();loadFollowups()}
  else if(v==='subs')renderSubs();
  else if(v==='support')loadReports();
- else if(v==='whatsapp'){loadWa();waTimer=setInterval(()=>{if(curView==='whatsapp'){const wb=$('waBody');if(wb&&(wb.contains(document.activeElement)||[...wb.querySelectorAll('.waReply')].some(t=>t.value)))return;loadWa()}},15000)}
+ else if(v==='whatsapp'){loadWa();waTimer=setInterval(()=>{if(curView==='whatsapp'){const wb=$('waBody');if(wb&&(wb.contains(document.activeElement)||[...wb.querySelectorAll('.waReply')].some(t=>t.value)||wb.querySelector('.waSumBtn:disabled')))return;loadWa()}},15000)}
  else if(v==='errors')loadErrors();
  else if(v==='tasks')loadTasks();
  else if(v==='prices')loadPr();
@@ -753,7 +753,7 @@ async function ntfPoll(){if(ntfBusy||$('app').hidden)return;ntfBusy=true;
  try{
   let reps=null,cons=null;
   try{reps=await rpc('shop_super_reports',{})}catch(_){}
-  try{cons=await rpc('shop_super_wa_convos',{p_mode:''})}catch(_){}
+  try{cons=await rpc('shop_super_wa_convos',{p_mode:null})}catch(_){}
   const chk=(key,view,rows,tsf,label)=>{if(!Array.isArray(rows))return;
    const ts=x=>{const t=Date.parse(x[tsf]);return isNaN(t)?0:t};
    const mx=rows.reduce((m,x)=>Math.max(m,ts(x)),0),prev=LSg(key,null);
