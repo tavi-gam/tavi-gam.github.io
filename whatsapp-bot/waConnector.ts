@@ -29,11 +29,17 @@ export interface InboundMessage {
   timestamp: number;
 }
 // onMessage returns the replies to send (empty = stay silent).
-export interface WaDeps { onMessage: (m: InboundMessage) => Promise<string[]>; }
+// onAdminEnd: the admin typed #סיום / #end in a customer chat on the phone; returns texts to send as {to, text}.
+export interface OutSend { to: string; text: string; }
+export interface WaDeps {
+  onMessage: (m: InboundMessage) => Promise<string[]>;
+  onAdminEnd?: (phone: string) => Promise<OutSend[]>;
+}
 
 export function startWhatsApp(deps: WaDeps) {
   const client = new Client({ authStrategy: new LocalAuth(), puppeteer: { executablePath: findChrome(), args: ["--no-sandbox"] } });
   const startedAt = Math.floor(Date.now() / 1000);
+  const chatIds = new Map<string, string>();                       // phone digits -> real chat id (@c.us / @lid)
   const queues = new Map<string, Promise<void>>();                 // one message at a time per chat
   let retry = 0;
   const init = () => client.initialize().then(() => { retry = 0; }).catch((e) => {
@@ -60,10 +66,41 @@ export function startWhatsApp(deps: WaDeps) {
     job.then(() => { if (queues.get(from) === job) queues.delete(from); });
   });
 
+  // Send to a phone (digits) or a full chat id. Uses the learned chat id, else <digits>@c.us.
+  async function sendTo(phoneOrChatId: string, text: string) {
+    const t = String(phoneOrChatId || "");
+    const id = t.includes("@") ? t : (chatIds.get(t.replace(/\D/g, "")) || `${t.replace(/\D/g, "")}@c.us`);
+    await client.sendMessage(id, text);
+  }
+
+  // Admin ends a handoff from the phone by writing #סיום / #end in the customer's chat.
+  client.on("message_create", async (msg: any) => {
+    try {
+      if (!msg.fromMe || !deps.onAdminEnd) return;
+      const body = String(msg.body || "").trim();
+      if (body !== "#סיום" && body !== "#end") return;
+      const to = String(msg.to || "");
+      if (/@(g\.us|broadcast|newsletter)$/.test(to)) return;
+      await msg.delete(true).catch(() => {});
+      let phone = "";
+      for (const [p, id] of chatIds) if (id === to) { phone = p; break; }
+      if (!phone) {
+        const chat = await msg.getChat().catch(() => null as any);
+        const contact = chat ? await chat.getContact().catch(() => null as any) : null;
+        phone = String(contact?.number || "").replace(/\D/g, "");
+      }
+      if (!phone) phone = to.replace(/@.*$/, "").replace(/\D/g, "");
+      if (!phone) return;
+      chatIds.set(phone, to);
+      for (const s of await deps.onAdminEnd(phone)) await sendTo(s.to || phone, s.text).catch((e) => console.error("send", e?.message || e));
+    } catch (e) { console.error("admin end", e); }
+  });
+
   async function handle(msg: any) {
     try {
       const contact = await msg.getContact().catch(() => null as any);
       const phone = String(contact?.number || (msg.from || "").replace(/@.*$/, "")).replace(/\D/g, "");
+      if (phone) chatIds.set(phone, msg.from);
       const replies = await deps.onMessage({
         eventId: msg.id?._serialized || `${msg.from}:${msg.timestamp}`,
         chatId: msg.from,
@@ -77,5 +114,5 @@ export function startWhatsApp(deps: WaDeps) {
   }
 
   init();
-  return client;
+  return { client, sendTo };
 }
