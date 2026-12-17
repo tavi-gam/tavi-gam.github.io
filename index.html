@@ -458,14 +458,10 @@ window.__bip=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.__bip=e});
 window.addEventListener('appinstalled',()=>{window.__bip=null;
  try{const K='shop-install-v1';const o=JSON.parse(localStorage.getItem(K))||{};o.installed=1;localStorage.setItem(K,JSON.stringify(o))}catch(e){}});
-/* 1.2 code rotation: shop_rotate_code does not exist yet (sql/code_rotation.sql is a
-   proposal). Attempt it only on explicit user confirm; any failure leaves cfg untouched.
-   On success {ok,code}: adopt the new code immediately (cfg + cache/outbox keys follow
-   via persistNow) and return it so the UI can show it + a fresh QR/share. The caller
-   reloads on sheet close so the realtime channel re-subscribes under the new code. */
-window.__shopRotate=async()=>{if(window.__demo||!cfg.code)return{ok:false};const r=await rpc('shop_rotate_code',{code:cfg.code});
- if(r&&r.ok&&typeof r.code==='string'&&r.code.length>=6){cfg.code=r.code;saveCfg();persistNow();return{ok:true,code:r.code}}
- return{ok:false}};
+/* Code rotation is ADMIN-ASSISTED only (decision 2026-12-17): the app never
+   rotates a code itself — anyone holding a leaked code could otherwise lock
+   the family out. The famrotate button opens a support request instead; the
+   admin rotates from the control center (sql/code_rotation.sql). */
 window.__shopPending=()=>outbox.length;
 window.__waLinkToken=async()=>rpc('shop_wa_link_token',{code:cfg.code});
 window.__report=async(payload)=>{if(window.__demo)return{ok:false,error:'demo'};try{payload=payload||{};const id=await rpc('shop_report_add',{code:cfg.code,p_kind:payload.kind==='idea'?'idea':'bug',p_category:(payload.category||'').slice(0,60)||null,p_message:String(payload.message||'').slice(0,2000),p_context:payload.context||null,p_email:payload.email??null,p_urgency:payload.urgency??null,p_screenshot:payload.screenshot??null});return{ok:true,id}}catch(e){return{ok:false,error:e.code||'error'}}};
@@ -937,6 +933,9 @@ const norm=s=>String(s).replace(/["׳'`]/g,'').trim();
 const KEY='shop-list-v3';
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 /* ---------- state ---------- */
+Object.assign(TX.en,{'מטעמי אבטחה ההחלפה נעשית על ידי התמיכה: שולחים בקשה, אנחנו מחליפים את הקוד ושולחים לכם את החדש.':'For security, support does the change: send a request, we change the code and send you the new one.','📩 בקשת החלפה מהתמיכה':'📩 Request a change from support','📲 בקשה בוואטסאפ':'📲 Request on WhatsApp'});
+Object.assign(TX.ru,{'מטעמי אבטחה ההחלפה נעשית על ידי התמיכה: שולחים בקשה, אנחנו מחליפים את הקוד ושולחים לכם את החדש.':'В целях безопасности смену делает поддержка: отправьте запрос, мы сменим код и пришлём новый.','📩 בקשת החלפה מהתמיכה':'📩 Запросить смену у поддержки','📲 בקשה בוואטסאפ':'📲 Запрос в WhatsApp'});
+Object.assign(TX.ar,{'מטעמי אבטחה ההחלפה נעשית על ידי התמיכה: שולחים בקשה, אנחנו מחליפים את הקוד ושולחים לכם את החדש.':'لأسباب أمنية يقوم الدعم بالتغيير: أرسلوا طلبًا، ونغيّر الرمز ونرسل لكم الجديد.','📩 בקשת החלפה מהתמיכה':'📩 طلب تغيير من الدعم','📲 בקשה בוואטסאפ':'📲 طلب عبر واتساب'});
 let ITEMS={};            /* id -> {n,q,c,d,p,by} */
 let STAPLES=[],HIST=[],BUDGET=0,EDIT=null,CHAIN='רמי לוי',FREQ={},DB=null,ME='',USER=null,READONLY=false;
 let local=null;
@@ -2355,45 +2354,32 @@ function qrSVG(text,px){
  el.querySelector('#qrX').onclick=()=>{el.hidden=true};
  el.querySelector('#qrCp').onclick=async()=>{try{await navigator.clipboard.writeText(url);toast('קישור ההזמנה הועתק')}catch(e){prompt('העתיקו את הקישור:',url)}};
  el.querySelector('#qrShare').onclick=async()=>{if(navigator.share){try{await navigator.share({title:'תביא גם',text:'הצטרפו לרשימת הקניות שלנו',url});return}catch(e){if(e&&e.name==='AbortError')return}}try{await navigator.clipboard.writeText(url);toast('קישור ההזמנה הועתק')}catch(e){prompt('העתיקו את הקישור:',url)}};}}
-/* 1.2 code rotation UI. The backend RPC does not exist yet, so this probes only
-   after an explicit confirm and degrades to a "coming soon" message, changing
-   nothing. On success it shows the new code + fresh QR/share and reloads on close. */
+/* Code rotation UI: admin-assisted. Explains the process and opens the
+   existing support flow (prefilled report ticket, or WhatsApp support).
+   The report RPC already identifies the family server-side via cfg.code,
+   so no raw code is put in the message text. */
 {const fr=document.getElementById('famrotate');if(fr)fr.onclick=()=>{
  if(demoLock('rotate'))return;
  let el=document.getElementById('rotsheet');if(!el){el=document.createElement('div');el.id='rotsheet';el.className='sheet';document.body.appendChild(el)}
- const showConfirm=()=>{el.innerHTML=`<div class="sheetin" role="dialog" aria-modal="true" aria-label="החלפת קוד משפחתי" style="text-align:center">
+ el.innerHTML=`<div class="sheetin" role="dialog" aria-modal="true" aria-label="החלפת קוד משפחתי" style="text-align:center">
   <div style="font-size:44px" aria-hidden="true">🔑</div><h3 style="margin:4px 0">החלפת קוד משפחתי</h3>
   <p class="hint" style="font-size:15px;line-height:1.6">אם הקוד שלכם דלף למישהו שלא אמור לראות את הרשימה, אפשר להחליף אותו בקוד חדש.<br>
+  מטעמי אבטחה ההחלפה נעשית על ידי התמיכה: שולחים בקשה, אנחנו מחליפים את הקוד ושולחים לכם את החדש.<br>
   <b>שימו לב:</b> אחרי ההחלפה, כל בני המשפחה יצטרכו להיכנס עם הקוד החדש, וקישורי הזמנה וקודי QR ישנים יפסיקו לעבוד. הרשימה עצמה נשמרת כמו שהיא.</p>
-  <p class="hint" id="rotMsg" role="alert" style="font-size:15px;font-weight:700"></p>
-  <div class="prow"><button type="button" class="add" id="rotGo">החלפת הקוד</button><button type="button" class="ghost" id="rotX">ביטול</button></div></div>`;
-  el.hidden=false;
-  el.querySelector('#rotX').onclick=()=>{el.hidden=true};
-  el.querySelector('#rotGo').onclick=async()=>{
-   const go=el.querySelector('#rotGo'),msg=el.querySelector('#rotMsg');
-   go.disabled=true;go.textContent='מחליף…';msg.textContent='';
-   try{const r=await window.__shopRotate();
-    if(r&&r.ok&&r.code){updateFam();showDone(r.code);return}
-    throw Object.assign(new Error('rotate failed'),{code:'unavailable'})}
-   catch(e){go.disabled=false;go.textContent='החלפת הקוד';
-    if(e&&e.code==='rate_limited')msg.textContent='⏳ יותר מדי ניסיונות. נסו שוב בעוד '+(e.retryAfter?Math.ceil(e.retryAfter/60):1)+' דקות.';
-    else if(e&&(e.status===404||e.pgcode==='PGRST202'||e.code==='unavailable'))
-     msg.textContent='החלפת קוד תהיה זמינה בקרוב. בינתיים הקוד הנוכחי ממשיך לעבוד כרגיל, ולא השתנה כלום.';
-    else msg.textContent='ההחלפה נכשלה, והקוד הנוכחי ממשיך לעבוד כרגיל. נסו שוב בעוד רגע.'}}};
- const showDone=code=>{const url=location.origin+location.pathname+'#join='+encodeURIComponent(code);
-  el.innerHTML=`<div class="sheetin" role="dialog" aria-modal="true" aria-label="הקוד החדש" style="text-align:center">
-  <div style="font-size:44px" aria-hidden="true">✅</div><h3 style="margin:4px 0">הקוד הוחלף!</h3>
-  <p class="hint" style="font-size:15px;line-height:1.6">זה הקוד המשפחתי החדש. שלחו אותו לבני המשפחה — הקוד הישן כבר לא עובד.</p>
-  <div style="background:var(--bg,#eef6f7);border-radius:12px;padding:12px;font:700 20px ui-monospace,monospace;direction:ltr;word-break:break-all;margin:10px 0">${esc(code)}</div>
-  <div style="margin:12px auto;width:fit-content">${qrSVG(url,220)}</div>
-  <div class="prow"><button type="button" class="add" id="rotShare">📲 שיתוף הקישור</button><button type="button" class="ghost" id="rotCp">📋 העתקה</button></div>
-  <button type="button" class="ghost" id="rotDone" style="width:100%;margin-top:8px">סגירה וחיבור מחדש</button></div>`;
-  el.hidden=false;
-  el.querySelector('#rotCp').onclick=async()=>{try{await navigator.clipboard.writeText(url);toast('קישור ההזמנה הועתק')}catch(e){prompt('העתיקו את הקישור:',url)}};
-  el.querySelector('#rotShare').onclick=async()=>{if(navigator.share){try{await navigator.share({title:'תביא גם',text:'הצטרפו לרשימת הקניות שלנו',url});return}catch(e){if(e&&e.name==='AbortError')return}}try{await navigator.clipboard.writeText(url);toast('קישור ההזמנה הועתק')}catch(e){prompt('העתיקו את הקישור:',url)}};
-  el.querySelector('#rotDone').onclick=()=>location.reload()};
+  <div class="prow"><button type="button" class="add" id="rotSupport">📩 בקשת החלפה מהתמיכה</button>${WA_BOT_NUMBER?'<button type="button" class="ghost" id="rotWa">📲 בקשה בוואטסאפ</button>':''}</div>
+  <button type="button" class="ghost" id="rotX" style="width:100%;margin-top:8px">ביטול</button></div>`;
+ el.hidden=false;
  el.onclick=e=>{if(e.target===el)el.hidden=true};
- showConfirm()}}
+ el.querySelector('#rotX').onclick=()=>{el.hidden=true};
+ el.querySelector('#rotSupport').onclick=()=>{el.hidden=true;window.openReport&&window.openReport();
+  const rs=$('repsheet');if(!rs)return;
+  const m=rs.querySelector('#repmsg'),cat=rs.querySelector('#repcat'),ug=rs.querySelector('#repurg');
+  if(cat)cat.value='החלפת קוד משפחתי';
+  if(m)m.value='שלום, הקוד המשפחתי שלנו דלף ואנחנו מבקשים להחליף אותו בקוד חדש. נשמח לקבל את הקוד החדש כאן או בוואטסאפ.';
+  if(ug)ug.value='high'};
+ const rw=el.querySelector('#rotWa');
+ if(rw)rw.onclick=()=>{el.hidden=true;openWA(WA_BOT_NUMBER,'שלום 👋 הקוד המשפחתי שלנו דלף ואנחנו מבקשים להחליף אותו בקוד חדש.')};
+}}
 /* 5. Export/backup. The JSON deliberately excludes the family code and member ids.
    Allowed in demo too (exports the sample list; harmless and shows the feature). */
 function exportData(){return{app:'tavi-gam',version:1,exportedAt:new Date().toISOString(),
