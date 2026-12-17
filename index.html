@@ -559,7 +559,7 @@ function gate(){
    <video id="gvid" src="guide.mp4" controls playsinline preload="none" hidden></video>
    <p class="gnote">30 ימי ניסיון בחינם, בלי פרטי אשראי.</p></div></form>`;
  document.body.appendChild(g);
- {const gc0=g.querySelector('#gcode'),gen=()=>{const cs='abcdefghjkmnpqrstuvwxyz23456789',a=new Uint8Array(12);crypto.getRandomValues(a);const t=[...a].map(x=>cs[x%cs.length]).join('');return t.slice(0,4)+'-'+t.slice(4,8)+'-'+t.slice(8)};
+ {const gc0=g.querySelector('#gcode'),gen=()=>{const a=new Uint8Array(6);crypto.getRandomValues(a);return [...a].map(x=>x%10).join('')};
   let mode=JOIN?'join':'new';const saved={new:'',join:JOIN||''};
   const paint=()=>{g.querySelector('#gModeNew').classList.toggle('on',mode==='new');g.querySelector('#gModeJoin').classList.toggle('on',mode==='join');
    g.querySelector('#gModeNew').setAttribute('aria-selected',mode==='new');g.querySelector('#gModeJoin').setAttribute('aria-selected',mode==='join');
