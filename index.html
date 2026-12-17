@@ -423,13 +423,13 @@ function watch(p,d){
 }
 function flush(){const names=[...new Set(pend)];pend=[];if(!names.length)return;
  sendPush(`${cfg.name} הוסיף/ה לרשימה`,names.slice(0,8).join(', ')+(names.length>8?` ועוד ${names.length-8}`:''),'add')}
-window.__beacon=(p,d)=>{try{cache[p]=d;persist();fetch(SB_URL+'/rest/v1/rpc/shop_put',{method:'POST',keepalive:true,headers:{'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({code:cfg.code,p,d})}).catch(()=>{})}catch(e){}};
-window.__push=(t,b,g)=>sendPush(t,b,g);
+window.__beacon=(p,d)=>{if(window.__demo)return;try{cache[p]=d;persist();fetch(SB_URL+'/rest/v1/rpc/shop_put',{method:'POST',keepalive:true,headers:{'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({code:cfg.code,p,d})}).catch(()=>{})}catch(e){}};
+window.__push=(t,b,g)=>{if(window.__demo)return;sendPush(t,b,g)};
 function sendPush(title,body,tag){fetch(FN,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:cfg.code,from:cfg.uid,title,body,tag}),keepalive:true}).catch(()=>{})}
-window.__ai=async(message)=>{try{const r=await fetch(SB_URL+'/functions/v1/ai-assist',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:cfg.code,message})});return await r.json()}catch(e){return{ok:false,error:'network'}}};
+window.__ai=async(message)=>{if(window.__demo)return{ok:false,error:'demo'};try{const r=await fetch(SB_URL+'/functions/v1/ai-assist',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:cfg.code,message})});return await r.json()}catch(e){return{ok:false,error:'network'}}};
 window.__fam=()=>cfg.code||'';
 window.__waLinkToken=async()=>rpc('shop_wa_link_token',{code:cfg.code});
-window.__report=async(payload)=>{try{payload=payload||{};const id=await rpc('shop_report_add',{code:cfg.code,p_kind:payload.kind==='idea'?'idea':'bug',p_category:(payload.category||'').slice(0,60)||null,p_message:String(payload.message||'').slice(0,2000),p_context:payload.context||null,p_email:payload.email??null,p_urgency:payload.urgency??null,p_screenshot:payload.screenshot??null});return{ok:true,id}}catch(e){return{ok:false,error:e.code||'error'}}};
+window.__report=async(payload)=>{if(window.__demo)return{ok:false,error:'demo'};try{payload=payload||{};const id=await rpc('shop_report_add',{code:cfg.code,p_kind:payload.kind==='idea'?'idea':'bug',p_category:(payload.category||'').slice(0,60)||null,p_message:String(payload.message||'').slice(0,2000),p_context:payload.context||null,p_email:payload.email??null,p_urgency:payload.urgency??null,p_screenshot:payload.screenshot??null});return{ok:true,id}}catch(e){return{ok:false,error:e.code||'error'}}};
 const b64u=s=>{const p='='.repeat((4-s.length%4)%4);const r=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from([...r].map(c=>c.charCodeAt(0)))};
 const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
@@ -516,7 +516,7 @@ function showPay(b,locked){const E=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':
  const o=pw.querySelector('#payOut');if(o)o.onclick=()=>window.__shopLeave&&window.__shopLeave()}
 
 let ready;const readyP=new Promise(r=>ready=r);
-window.claude={use:async n=>{await readyP;return n==='db'?db:n==='user'?user:null}};
+window.claude={use:async n=>{await readyP;if(window.__demo)return null;return n==='db'?db:n==='user'?user:null}};
 async function start(){
  colSubs.push({path:'members',next:()=>{}});
  let REF=null;try{const q=new URLSearchParams(location.search).get('ref');if(q&&/^[a-z0-9]{4,20}$/i.test(q)){localStorage.setItem('shop-ref',q.toLowerCase());history.replaceState(null,'',location.pathname)}REF=localStorage.getItem('shop-ref')}catch(e){}
@@ -548,6 +548,7 @@ function gate(){
   <label>קוד משפחתי<span class="gcoderow"><input id="gcode" maxlength="60" placeholder="לפחות 6 תווים" autocomplete="off" dir="ltr" style="text-align:left"><button type="button" id="gShow" aria-label="הצגה או הסתרה של הקוד">הסתרה</button><button type="button" id="gCopy">📋 העתקה</button></span></label>
   <button type="button" class="ggen" id="gGen">🎲 יצירת קוד חזק בשבילי</button>
   <button class="add" type="submit" id="gsubmit">כניסה</button><p class="gerr" id="gerr" role="alert"></p>
+  <button type="button" class="ggen" id="gDemo">👀 נסו דמו בלי קוד</button>
   <p class="gnote" id="gnote">פעם ראשונה? המציאו קוד שקשה לנחש, ושלחו אותו רק לבני המשפחה. מי שיודע את הקוד יכול לערוך את הרשימה.</p>
   <div class="gfeat"><h3>מה יש בתביא גם?</h3><ul>
    <li><b>👨‍👩‍👧 רשימה אחת לכל המשפחה</b><span>כל מה שמוסיפים או מסמנים, כולם רואים מיד</span></li>
@@ -575,7 +576,15 @@ function gate(){
   g.querySelector('#gCopy').onclick=async()=>{const c=gc0.value.trim();if(!c){g.querySelector('#gerr').textContent='אין עדיין קוד להעתיק';return}
    const url=location.origin+location.pathname+'#join='+encodeURIComponent(c);
    try{if(navigator.share){await navigator.share({title:'תביא גם',text:'הצטרפו לרשימת הקניות שלנו',url});return}await navigator.clipboard.writeText(url);g.querySelector('#gerr').textContent='קישור ההזמנה הועתק 📋'}catch(e){try{await navigator.clipboard.writeText(c);g.querySelector('#gerr').textContent='הקוד הועתק 📋'}catch(_){g.querySelector('#gerr').textContent='ההעתקה נכשלה — סמנו את הקוד והעתיקו ידנית'}}};
-  paint()}
+  paint();
+  g.querySelector('#gDemo').onclick=()=>{window.__demo=true;ready();g.remove();
+   const bar=document.createElement('div');bar.id='demobar';bar.setAttribute('role','status');
+   bar.style.cssText='background:#1f5fbf;color:#fff;border-radius:14px;padding:12px 14px;margin:0 0 12px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;font:600 15px system-ui';
+   bar.innerHTML='<span>👀 <b>דמו — רשימת דוגמה.</b> אפשר להוסיף, לסמן ולמחוק; שום דבר לא נשמר ולא משותף.</span><span style="display:flex;gap:8px"><button type="button" id="demoJoin" style="background:#fff;color:#1f5fbf;border:0;border-radius:10px;min-height:42px;padding:0 14px;font-weight:800;cursor:pointer">✨ יצירת רשימה אמיתית</button><button type="button" id="demoExit" style="background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.7);border-radius:10px;min-height:42px;padding:0 14px;font-weight:700;cursor:pointer">יציאה מהדמו</button></span>';
+   const pad=document.querySelector('.pad');if(pad)pad.prepend(bar);else document.body.prepend(bar);
+   const back=()=>{window.__demo=false;location.reload()};
+   bar.querySelector('#demoJoin').onclick=back;bar.querySelector('#demoExit').onclick=back;
+   if(window.__demoSeed)window.__demoSeed()};}
  if(JOIN){const gc=g.querySelector('#gcode'),gn=g.querySelector('#gname');gc.value=JOIN;const iv=document.createElement('p');iv.className='gnote';iv.style.cssText='font-weight:700;color:var(--ink)';iv.textContent='הוזמנתם להצטרף לרשימה המשפחתית 👋 רק תכתבו את השם שלכם';gn.closest('label').before(iv);setTimeout(()=>gn.focus(),50)}
  {const vb=g.querySelector('#gvidBtn'),gv=g.querySelector('#gvid');if(vb)vb.onclick=()=>{vb.hidden=true;gv.hidden=false;gv.play().catch(()=>{})}}
  g.querySelector('#gform').addEventListener('submit',async e=>{e.preventDefault();
@@ -690,11 +699,11 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     </ul>
   </section>
   <p class="note">כדי לצרף בני בית: שלחו להם את כתובת האתר ואת הקוד המשפחתי. כל סימון, מחיקה או הוספה מופיעים אצל כולם מיד.<br><button type="button" class="leave" onclick="window.openGuide&&openGuide()">📖 איך משתמשים</button> <button type="button" class="leave" onclick="window.openEmo&&openEmo()">😀 הסמל שלי</button> <button type="button" class="leave" onclick="window.openRef&&openRef()">🎁 הביאו חברים</button> <button type="button" class="leave" onclick="window.__shopLeave()">יציאה מהרשימה במכשיר הזה</button></p>
-  <div class="fambox" id="fambox" hidden><span>הקוד המשפחתי שלכם:</span> <b id="famcode" dir="ltr"></b><button type="button" id="famcopy">📋 העתקה</button><button type="button" id="faminv">📲 הזמנת בן משפחה</button><button type="button" id="famwa" hidden>📲 חיבור לוואטסאפ של התמיכה</button></div>
+  <div class="fambox" id="fambox" hidden><span>הקוד המשפחתי שלכם:</span> <b id="famcode" dir="ltr"></b><button type="button" id="famcopy">📋 העתקה</button><button type="button" id="faminv">📲 הזמנת בן משפחה</button><button type="button" id="famqr">📷 קוד QR להזמנה</button><button type="button" id="famwa" hidden>📲 חיבור לוואטסאפ של התמיכה</button></div>
   <button type="button" class="repbtn" id="repbtn">🐞 דיווח על תקלה או הצעת שיפור</button>
 </div>
 <div class="sheet" id="psheet" hidden><form class="sheetin" id="pform" role="dialog" aria-modal="true" aria-labelledby="pn">
-  <h3 id="pn"></h3><p id="ph" class="hint"></p>
+  <h3 id="pn"></h3><p id="ph" class="hint"></p><div id="phist"></div>
   <label class="plab">מחיר רגיל ב<span id="pch"></span></label>
   <div class="prow"><input id="pv" inputmode="decimal" aria-label="מחיר רגיל בשקלים" autocomplete="off"><span>₪</span></div>
   <label class="stp"><input type="checkbox" id="pson"> 🏷️ יש מבצע עכשיו</label>
@@ -849,6 +858,7 @@ let STAPLES=[],HIST=[],BUDGET=0,EDIT=null,CHAIN='רמי לוי',FREQ={},DB=null,
 let local=null;
 try{local=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 const HASCODE=(()=>{try{return !!((JSON.parse(localStorage.getItem('shop-standalone-v1'))||{}).code)}catch(e){return false}})();
+const isDemo=()=>window.__demo===true;
 let LOADING=HASCODE,SEEDITEMS=null;
 try{if('scrollRestoration' in history)history.scrollRestoration='manual';window.scrollTo(0,0)}catch(e){}
 if(local&&local.memo)MEMO=local.memo;
@@ -864,7 +874,13 @@ else if(!HASCODE){
   .forEach(([n,q,c])=>{const id=uid();ITEMS[id]={n,q,c,d:false,p:REF[n]?REF[n][0]:'',src:REF[n]?'ref':''}});
  FREQ={'קוטג׳':3,'בננות':3,'גבינה צהובה':2,'פיתות':2,'במבה':2};
 }
-const saveLocal=()=>{try{localStorage.setItem(KEY,JSON.stringify(DB?{freq:FREQ,memo:MEMO,cp:CP,budget:BUDGET,staples:STAPLES,mycat:MYCAT}:{items:ITEMS,chain:CHAIN,budget:BUDGET,freq:FREQ,memo:MEMO,cp:CP,staples:STAPLES,hist:HIST.slice(0,60),myrec:MYREC,mycat:MYCAT}))}catch(e){}};
+const saveLocal=()=>{if(isDemo())return;try{localStorage.setItem(KEY,JSON.stringify(DB?{freq:FREQ,memo:MEMO,cp:CP,budget:BUDGET,staples:STAPLES,mycat:MYCAT}:{items:ITEMS,chain:CHAIN,budget:BUDGET,freq:FREQ,memo:MEMO,cp:CP,staples:STAPLES,hist:HIST.slice(0,60),myrec:MYREC,mycat:MYCAT}))}catch(e){}};
+/* demo mode: sample list, memory only — saveLocal() is a no-op in demo, so nothing persists or leaks into a real list */
+window.__demoSeed=()=>{ITEMS={};LOADING=false;
+ [['חלב 3%',2,4,false],['עגבניות',1,0,false],['חלה',1,1,false],['ביצים L',1,4,true],['חזה עוף',1,3,false],['קפה טורקי',1,6,false],['נייר טואלט',1,10,false],['במבה',2,7,false]]
+  .forEach(([n,q,c,d])=>{const id=uid();ITEMS[id]={n,q,c,d,p:'',src:''}});
+ FREQ={'קוטג׳':3,'בננות':3,'גבינה צהובה':2,'פיתות':2};
+ render();status();try{setView('list')}catch(e){}};
 /* ---------- writes (shared when db is available) ---------- */
 const queue={};
 let OFFLINE=false;const PENDING=new Set();
@@ -930,6 +946,7 @@ const moneyEst=v=>'כ־₪'+Math.round(v).toLocaleString('he-IL');
 const list=()=>Object.entries(ITEMS).map(([id,x])=>({id,...x}));
 function status(t){
  const el=$('sync');
+ if(isDemo()){el.textContent='👀 דמו — רשימת דוגמה, לא נשמר ולא משותף';el.className='sync off';return}
  const off=window.__shopOffline&&window.__shopOffline();if(off&&!t){el.textContent=off;el.className='sync off';return}
  if(t){el.textContent=t;el.className='sync';return}
  if(!DB){el.textContent='נשמר רק במכשיר הזה';el.className='sync off'}
@@ -1149,9 +1166,9 @@ const AR={
 'הכול בעגלה!':'كل شيء في العربة!','סיימתם את הרשימה':'أنهيت القائمة','לשמור את הקנייה':'حفظ التسوّق','נכנסתי לסופר':'أنا في المتجر','יצאתי מהסופר':'غادرت المتجر','סריקה':'مسح','נוסף עכשיו':'أُضيف الآن','אחר כך':'لاحقًا','מחירי הסופרים':'أسعار المتاجر','עודכן היום':'تم التحديث اليوم','עודכן אתמול':'تم التحديث أمس','שינויי מחיר אחרונים':'آخر تغييرات الأسعار','הוזלו':'انخفضت','התייקרו':'ارتفعت','הכי ירד':'الأكثر انخفاضًا','לחיצה — והמוצר ישר ברשימה':'انقر — ويُضاف إلى القائمة','מחירים אמיתיים':'أسعار حقيقية','סגירה':'إغلاق','כמה הרשימה עולה בכל רשת':'كم تكلّف القائمة في كل متجر','קנייה חכמה — פיצול בין רשתות':'تسوّق ذكي — التوزيع بين المتاجر','סה״כ בפיצול':'الإجمالي عند التوزيع','הקטלוג':'الكتالوج','הרשימה':'القائمة','היסטוריה':'السجل','הוסף':'إضافة','קונה ב:':'الشراء من:','תקציב:':'الميزانية:','ללא':'بدون','בחירת שפה':'اختيار اللغة','סלים מוכנים:':'سلال جاهزة:','קונים בדרך כלל:':'يُشترى عادةً:','איך משתמשים':'طريقة الاستخدام','הסמל שלי':'رمزي','הביאו חברים':'دعوة الأصدقاء','הערה':'ملاحظة','מחק':'حذف','שמור':'حفظ','דילוג':'تخطٍّ','הבא':'التالي','המחלקה מזוהה לבד':'يتم تحديد القسم تلقائيًا','שם המוצר':'اسم المنتج','מחלקה':'القسم','רשימה משפחתית · מתעדכנת בזמן אמת':'قائمة عائلية · تُحدَّث فوريًا','אין חיבור לשרת':'لا اتصال بالخادم'
 };
 TX.en=EN;TX.ru=RU;TX.ar=AR;
-Object.assign(TX.en,{'הפעלת התראות כשמוסיפים מוצר':'Enable alerts when a product is added','נגמר לי':'Running out','מתכונים':'Recipes','מבצעים':'Deals','לרשימה':'To the list','חדש':'New','אין שינויים':'No changes','דחוף':'Urgent','כל אחד מוסיף מה שחסר':'Everyone adds what\'s missing','מתעדכנת אצל כולם בזמן אמת':'updates for everyone in real time','סומן כנקנה':'Marked as bought','הערה למוצר':'Note for the product','סמן':'Mark','פחות':'Less','יותר':'More','בחינם':'Free','בלי הורדה':'No download','🎯 דחוף':'🎯 Urgent','🏷️ מבצע':'🏷️ Deal','★ קבוע':'★ Staple','⚠️ אזל בפעם שעברה':'⚠️ Was out last time'});
-Object.assign(TX.ru,{'הפעלת התראות כשמוסיפים מוצר':'Включить уведомления о добавлении','נגמר לי':'Заканчивается','מתכונים':'Рецепты','מבצעים':'Акции','לרשימה':'К списку','חדש':'Новое','אין שינויים':'Без изменений','דחוף':'Срочно','בחינם':'Бесплатно','בלי הורדה':'Без установки','🎯 דחוף':'🎯 Срочно','🏷️ מבצע':'🏷️ Акция','★ קבוע':'★ Постоянный','⚠️ אזל בפעם שעברה':'⚠️ Не было в прошлый раз'});
-Object.assign(TX.ar,{'הפעלת התראות כשמוסיפים מוצר':'تفعيل التنبيهات عند إضافة منتج','נגמר לי':'على وشك النفاد','מתכונים':'وصفات','מבצעים':'عروض','לרשימה':'إلى القائمة','חדש':'جديد','אין שינויים':'لا تغييرات','דחוף':'عاجل','בחינם':'مجانًا','בלי הורדה':'بدون تنزيل','🎯 דחוף':'🎯 عاجل','🏷️ מבצע':'🏷️ عرض','★ קבוע':'★ أساسي','⚠️ אזל בפעם שעברה':'⚠️ نفد آخر مرة'});
+Object.assign(TX.en,{'נסו דמו בלי קוד':'Try the demo, no code needed','דמו — רשימת דוגמה':'Demo — sample list','יצירת רשימה אמיתית':'Create a real list','יציאה מהדמו':'Exit demo','קוד QR להזמנה':'Invite QR code','סרקו כדי להצטרף':'Scan to join','שיתוף הקישור':'Share the link','היסטוריית מחירים':'Price history','המחיר הנוכחי':'Current price','הכי זול עכשיו':'Cheapest right now','מחיר אחרון':'Latest price','מול לפני שבוע':'Vs a week ago','אין עדיין היסטוריית מחירים למוצר הזה':'No price history for this product yet','הפעלת התראות כשמוסיפים מוצר':'Enable alerts when a product is added','נגמר לי':'Running out','מתכונים':'Recipes','מבצעים':'Deals','לרשימה':'To the list','חדש':'New','אין שינויים':'No changes','דחוף':'Urgent','כל אחד מוסיף מה שחסר':'Everyone adds what\'s missing','מתעדכנת אצל כולם בזמן אמת':'updates for everyone in real time','סומן כנקנה':'Marked as bought','הערה למוצר':'Note for the product','סמן':'Mark','פחות':'Less','יותר':'More','בחינם':'Free','בלי הורדה':'No download','🎯 דחוף':'🎯 Urgent','🏷️ מבצע':'🏷️ Deal','★ קבוע':'★ Staple','⚠️ אזל בפעם שעברה':'⚠️ Was out last time'});
+Object.assign(TX.ru,{'נסו דמו בלי קוד':'Попробовать демо без кода','דמו — רשימת דוגמה':'Демо — пример списка','יצירת רשימה אמיתית':'Создать настоящий список','יציאה מהדמו':'Выйти из демо','קוד QR להזמנה':'QR-код приглашения','סרקו כדי להצטרף':'Сканируйте, чтобы присоединиться','שיתוף הקישור':'Поделиться ссылкой','היסטוריית מחירים':'История цен','המחיר הנוכחי':'Текущая цена','הכי זול עכשיו':'Сейчас дешевле всего','מחיר אחרון':'Последняя цена','מול לפני שבוע':'По сравнению с неделей назад','אין עדיין היסטוריית מחירים למוצר הזה':'Истории цен для этого товара пока нет','הפעלת התראות כשמוסיפים מוצר':'Включить уведомления о добавлении','נגמר לי':'Заканчивается','מתכונים':'Рецепты','מבצעים':'Акции','לרשימה':'К списку','חדש':'Новое','אין שינויים':'Без изменений','דחוף':'Срочно','בחינם':'Бесплатно','בלי הורדה':'Без установки','🎯 דחוף':'🎯 Срочно','🏷️ מבצע':'🏷️ Акция','★ קבוע':'★ Постоянный','⚠️ אזל בפעם שעברה':'⚠️ Не было в прошлый раз'});
+Object.assign(TX.ar,{'נסו דמו בלי קוד':'جرّبوا العرض بدون رمز','דמו — רשימת דוגמה':'عرض — قائمة نموذجية','יצירת רשימה אמיתית':'إنشاء قائمة حقيقية','יציאה מהדמו':'الخروج من العرض','קוד QR להזמנה':'رمز QR للدعوة','סרקו כדי להצטרף':'امسحوا للانضمام','שיתוף הקישור':'مشاركة الرابط','היסטוריית מחירים':'سجل الأسعار','המחיר הנוכחי':'السعر الحالي','הכי זול עכשיו':'الأرخص الآن','מחיר אחרון':'آخر سعر','מול לפני שבוע':'مقارنة قبل أسبوع','אין עדיין היסטוריית מחירים למוצר הזה':'لا يوجد سجل أسعار لهذا المنتج بعد','הפעלת התראות כשמוסיפים מוצר':'تفعيل التنبيهات عند إضافة منتج','נגמר לי':'على وشك النفاد','מתכונים':'وصفات','מבצעים':'عروض','לרשימה':'إلى القائمة','חדש':'جديد','אין שינויים':'لا تغييرات','דחוף':'عاجل','בחינם':'مجانًا','בלי הורדה':'بدون تنزيل','🎯 דחוף':'🎯 عاجل','🏷️ מבצע':'🏷️ عرض','★ קבוע':'★ أساسي','⚠️ אזל בפעם שעברה':'⚠️ نفد آخر مرة'});
 })();
 const TXPAT=[
  [/^נשארו (\d+) מוצרים$/,(m,d)=>d==TX.en?`${m[1]} items left`:d==TX.ru?`Осталось ${m[1]}`:`بقي ${m[1]} منتجًا`],
@@ -1344,6 +1361,7 @@ function openPrice(n){const[v,k]=resolve(n);const e=(CP[CHAIN]&&CP[CHAIN][n])||{
  $('pson').checked=!!sl;$('pbox').hidden=!sl;$('ps').value=sl?sl.s:'';
  const def=new Date(Date.now()+6*864e5);$('pu').value=(sl?new Date(sl.u):def).toISOString().slice(0,10);
  $('ph').textContent=sl?`במבצע עד ${dshort(sl.u)}`:k==='official'?`✓ מחיר אמיתי מ${CHAIN} (${(offChain(CHAIN).items[n]||{}).n||''}) · מתעדכן כל לילה`:k==='memo'?'המחיר השמור שלכם ב'+CHAIN:k==='other'?'כרגע מחיר מרשת אחרת':k==='ref'?'מחיר מסקר או בפיקוח':'כרגע הערכה בלבד. הקלידו את המחיר מהמדף';
+ try{phistRender(n,v,k,sl)}catch(e){}
  $('psheet').hidden=false;setTimeout(()=>$('pv').focus(),30)}
 function closePrice(){$('psheet').hidden=true}
 function annShow(v){let el=document.getElementById('ann');if(el)el.remove();if(!v||!(+v.t>0)||typeof v.body!=='string')return;
@@ -1489,6 +1507,36 @@ function sparkSVG(s){const ps=s.map(e=>e[1]);const mn=Math.min(...ps),mx=Math.ma
  const lastX=x(n-1),lastY=y(s[n-1][1]);
  const up=s[n-1][1]>s[0][1];const col=up?'#d2574e':'#46b05a';
  return '<svg viewBox="0 0 '+W+' '+H+'" width="100%" height="'+H+'" preserveAspectRatio="none" aria-hidden="true"><path d="'+d+'" fill="none" stroke="'+col+'" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="'+lastX.toFixed(1)+'" cy="'+lastY.toFixed(1)+'" r="3.5" fill="'+col+'"/></svg>';}
+/* price history inside the long-press dialog: cheapest-across-chains daily series (history.json),
+   plus the cheapest chain right now (prices.json). Per-chain history isn't in the data files. */
+let _phistLoading=false;
+function phistRender(n,v,k,sl){
+ const el=$('phist');if(!el)return;
+ const SRC={sale:'מחיר מבצע שהזנתם',memo:'מחיר שהזנתם ושמור אצלכם',official:'מחיר אמיתי מקובץ הרשת',ref:'מחיר מסקר או בפיקוח',other:'מחיר מרשת אחרת',est:'הערכה בלבד',rough:'הערכה גסה בלבד'};
+ let h='<p class="hint" style="margin:6px 0 0">המחיר הנוכחי: <b>'+(k==='est'||k==='rough'?moneyEst(v):money(v))+'</b> · '+(SRC[k]||'הערכה')+(sl?' · במבצע עד '+dshort(sl.u):'')+'</p>';
+ let bestCh='',bestP=0;
+ try{Object.keys(OFF||{}).forEach(ch=>{const p=offPrice(n,ch);if(p&&(!bestP||p<bestP)){bestP=p;bestCh=ch}})}catch(e){}
+ if(bestCh)h+='<p class="hint" style="margin:2px 0 0">הכי זול עכשיו: <b>'+money(bestP)+'</b> ב'+esc(bestCh)+'</p>';
+ const t=trendOf(n);
+ if(!t){
+  if(!PHIST||!Object.keys(PHIST).length){
+   h+='<p class="hint" style="margin:8px 0 0">📈 טוען היסטוריית מחירים…</p>';el.innerHTML=h;
+   if(!_phistLoading){_phistLoading=true;loadHist().then(()=>{_phistLoading=false;
+     if(!$('psheet').hidden&&$('pn').textContent===n){const[v2,k2]=resolve(n);phistRender(n,v2,k2,saleOf(n))}}).catch(()=>{_phistLoading=false})}
+   return}
+  h+='<p class="hint" style="margin:8px 0 0">📈 אין עדיין היסטוריית מחירים למוצר הזה.</p>';el.innerHTML=h;return}
+ const s=t.s,dd=d=>{const q=d.split('-');return q[2]+'/'+q[1]+'/'+q[0]};
+ const minE=s.reduce((a,b)=>b[1]<a[1]?b:a),maxE=s.reduce((a,b)=>b[1]>a[1]?b:a);
+ const rows=[['מחיר אחרון ('+dd(s[s.length-1][0])+')',money(t.cur)],
+  ['הכי זול ('+dd(minE[0])+')',money(t.min)],
+  ['הכי יקר ('+dd(maxE[0])+')',money(t.max)],
+  ['מול לפני שבוע',t.diff===0?'ללא שינוי':(t.diff<0?'▼ ירד ':'▲ עלה ')+money(Math.abs(t.diff))]];
+ h+='<div style="margin-top:10px"><b style="font-size:15px">📈 היסטוריית מחירים</b>'
+  +'<p class="hint" style="margin:2px 0 8px">המחיר הזול ביותר מבין הרשתות, '+s.length+' ימים אחרונים</p>'
+  +'<div class="spark">'+sparkSVG(s)+'</div>'
+  +'<div class="sprows">'+rows.map(r=>'<div class="sprow"><span>'+esc(r[0])+'</span><b>'+r[1]+'</b></div>').join('')+'</div></div>';
+ el.innerHTML=h;
+}
 function sparkOpen(n){const t=trendOf(n);if(!t)return;
  let el=document.getElementById('sparksheet');if(!el){el=document.createElement('div');el.id='sparksheet';el.className='sheet';document.body.appendChild(el);el.onclick=e=>{if(e.target===el||e.target.dataset.x)el.hidden=true}}
  const s=t.s;const dd=d=>{const p=d.split('-');return p[2]+'/'+p[1]};
@@ -1985,6 +2033,92 @@ updateFam();setTimeout(updateFam,1500);document.addEventListener('visibilitychan
 {const fc=$('famcopy');if(fc)fc.onclick=async()=>{const c=(window.__fam&&window.__fam())||'';if(!c)return;try{await navigator.clipboard.writeText(c);toast('הקוד הועתק')}catch(e){try{await navigator.share({text:c})}catch(_){}}};}
 {const fw=$('famwa');if(fw){if(!WA_BOT_NUMBER)fw.hidden=true;else{fw.hidden=false;fw.onclick=()=>{const fc=$('famcode');const code=((fc&&fc.textContent)||(window.__fam&&window.__fam())||'').trim();if(!code){toast('לא הצלחנו למצוא קוד משפחה, נסו שוב');return}openWA(WA_BOT_NUMBER,'חיבור '+code)}}}}
 {const fi=$('faminv');if(fi)fi.onclick=async()=>{const c=(window.__fam&&window.__fam())||'';if(!c)return;const url=location.origin+location.pathname+'#join='+encodeURIComponent(c);if(navigator.share){try{await navigator.share({title:'תביא גם',text:'הצטרפו לרשימת הקניות שלנו',url});return}catch(e){if(e&&e.name==='AbortError')return}}try{await navigator.clipboard.writeText(url);toast('קישור ההזמנה הועתק')}catch(e){prompt('העתיקו את הקישור:',url)}}}
+/* compact QR encoder (byte mode, ECC M, versions 1-8) — generated locally so the family code never leaves the device */
+function qrMatrix(text){
+ const bytes=[...new TextEncoder().encode(text)];
+ const T={1:[26,10,[[1,16]],[],0],2:[44,16,[[1,28]],[6,18],7],3:[70,26,[[1,44]],[6,22],7],4:[100,18,[[2,32]],[6,26],7],5:[134,24,[[2,43]],[6,30],7],6:[172,16,[[4,27]],[6,34],7],7:[196,18,[[4,31]],[6,22,38],0],8:[242,22,[[2,38],[2,39]],[6,24,42],0]};
+ let ver=0;for(let v=1;v<=8;v++){const dc=T[v][2].reduce((a,[n,l])=>a+n*l,0);if(4+8+bytes.length*8<=dc*8){ver=v;break}}
+ if(!ver)return null;
+ const[total,ecLen,groups,align,remBits]=T[ver];
+ const dataCap=groups.reduce((a,[n,l])=>a+n*l,0);
+ let bits='0100'+bytes.length.toString(2).padStart(8,'0')+bytes.map(b=>b.toString(2).padStart(8,'0')).join('');
+ bits+='0'.repeat(Math.min(4,dataCap*8-bits.length));
+ while(bits.length%8)bits+='0';
+ const data=[];for(let i=0;i<bits.length;i+=8)data.push(parseInt(bits.slice(i,i+8),2));
+ for(let p=0xec;data.length<dataCap;p^=0xec^0x11)data.push(p);
+ /* Reed-Solomon over GF(256), primitive 0x11d */
+ const EXP=new Array(512),LOG=new Array(256);let x=1;
+ for(let i=0;i<255;i++){EXP[i]=x;LOG[x]=i;x<<=1;if(x&0x100)x^=0x11d}
+ for(let i=255;i<512;i++)EXP[i]=EXP[i-255];
+ const mul=(a,b)=>a&&b?EXP[LOG[a]+LOG[b]]:0;
+ let gen=[1];for(let i=0;i<ecLen;i++){const g=[1,EXP[i]],ng=new Array(gen.length+1).fill(0);
+  gen.forEach((c,j)=>{ng[j]^=mul(c,g[0]);ng[j+1]^=mul(c,g[1])});gen=ng}
+ const eccOf=d=>{const r=new Array(ecLen).fill(0);
+  d.forEach(b=>{const f=b^r.shift();r.push(0);if(f)for(let i=0;i<ecLen;i++)r[i]^=mul(gen[i+1],f)});return r};
+ const blocks=[];let off=0;
+ groups.forEach(([n,l])=>{for(let i=0;i<n;i++){const d=data.slice(off,off+l);off+=l;blocks.push({d,e:eccOf(d)})}});
+ const cw=[];const maxD=Math.max(...blocks.map(b=>b.d.length));
+ for(let i=0;i<maxD;i++)blocks.forEach(b=>{if(i<b.d.length)cw.push(b.d[i])});
+ for(let i=0;i<ecLen;i++)blocks.forEach(b=>cw.push(b.e[i]));
+ let stream=cw.map(b=>b.toString(2).padStart(8,'0')).join('')+'0'.repeat(remBits);
+ const size=17+4*ver;
+ const m=Array.from({length:size},()=>new Array(size).fill(null));
+ const set=(r,c,v)=>{if(r>=0&&r<size&&c>=0&&c<size)m[r][c]=v};
+ const finder=(r0,c0)=>{for(let dr=-1;dr<=7;dr++)for(let dc=-1;dc<=7;dc++){
+   const r=r0+dr,c=c0+dc;if(r<0||r>=size||c<0||c>=size)continue;
+   const edge=dr===0||dr===6||dc===0||dc===6,core=dr>=2&&dr<=4&&dc>=2&&dc<=4;
+   m[r][c]=(dr===-1||dr===7||dc===-1||dc===7)?0:(edge||core)?1:0}};
+ finder(0,0);finder(0,size-7);finder(size-7,0);
+ for(let i=8;i<size-8;i++){set(6,i,i%2?0:1);set(i,6,i%2?0:1)}
+ align.forEach(r=>align.forEach(c=>{
+   if((r<=8&&c<=8)||(r<=8&&c>=size-9)||(r>=size-9&&c<=8))return;
+   for(let dr=-2;dr<=2;dr++)for(let dc=-2;dc<=2;dc++)
+     m[r+dr][c+dc]=(Math.max(Math.abs(dr),Math.abs(dc))!==1)?1:0}));
+ /* reserve format areas */
+ for(let i=0;i<9;i++){if(m[8][i]==null)m[8][i]=0;if(m[i][8]==null)m[i][8]=0}
+ for(let i=0;i<8;i++){if(m[8][size-1-i]==null)m[8][size-1-i]=0;if(m[size-1-i][8]==null)m[size-1-i][8]=0}
+ set(size-8,8,1); /* dark module */
+ if(ver>=7){const vi=ver===7?0x07c94:0x085bc;
+   for(let i=0;i<18;i++){const bit=(vi>>i)&1;set(Math.floor(i/3),size-11+i%3,bit);set(size-11+i%3,Math.floor(i/3),bit)}}
+ /* place data, mask 0: flip when (r+c) even */
+ let bi=0,up=true;
+ for(let c=size-1;c>0;c-=2){if(c===6)c=5;
+  for(let k=0;k<size;k++){const r=up?size-1-k:k;
+   for(const cc of[c,c-1]){if(m[r][cc]==null){
+     let bit=bi<stream.length?+stream[bi]:0;bi++;
+     if((r+cc)%2===0)bit^=1;m[r][cc]=bit}}}
+  up=!up}
+ /* format info: ECC M (00) + mask 000, BCH, xor mask */
+ let fd=0;let rem=fd;
+ for(let i=0;i<10;i++)rem=(rem<<1)^(((rem>>9)&1)?0x537:0);
+ const fmt=((fd<<10)|(rem&0x3ff))^0x5412;
+ const fbit=i=>(fmt>>i)&1;
+ const posA=[[8,0],[8,1],[8,2],[8,3],[8,4],[8,5],[8,7],[8,8],[7,8],[5,8],[4,8],[3,8],[2,8],[1,8],[0,8]];
+ posA.forEach(([r,c],i)=>{m[r][c]=fbit(14-i)});
+ for(let i=0;i<7;i++)m[size-1-i][8]=fbit(14-i);
+ for(let i=0;i<8;i++)m[8][size-8+i]=fbit(7-i);
+ set(size-8,8,1);
+ return m;
+}
+function qrSVG(text,px){
+ const m=qrMatrix(text);if(!m)return'';
+ const n=m.length,q=4,S=n+2*q;let d='';
+ m.forEach((row,r)=>row.forEach((v,c)=>{if(v)d+='M'+(c+q)+' '+(r+q)+'h1v1h-1z'}));
+ return '<svg viewBox="0 0 '+S+' '+S+'" width="'+px+'" height="'+px+'" role="img" aria-label="קוד QR להזמנה" style="background:#fff;border-radius:12px;max-width:100%"><path d="'+d+'" fill="#111"/></svg>';
+}
+{const fq=$('famqr');if(fq)fq.onclick=()=>{const c=(window.__fam&&window.__fam())||'';if(!c){toast('אין קוד משפחה כרגע');return}
+ const url=location.origin+location.pathname+'#join='+encodeURIComponent(c);
+ let el=document.getElementById('qrsheet');if(!el){el=document.createElement('div');el.id='qrsheet';el.className='sheet';document.body.appendChild(el)}
+ el.innerHTML=`<div class="sheetin" role="dialog" aria-modal="true" aria-label="קוד QR להזמנה" style="text-align:center"><h3 style="margin:4px 0">📷 סרקו כדי להצטרף</h3>
+  <p class="hint" style="font-size:15px;line-height:1.6">בן משפחה סורק את הקוד עם המצלמה ומצטרף ישר לרשימה שלכם.<br>הקוד נוצר במכשיר הזה בלבד ולא נשלח לשום שירות חיצוני.</p>
+  <div style="margin:12px auto;width:fit-content">${qrSVG(url,240)}</div>
+  <div style="background:var(--bg,#f4efe6);border-radius:12px;padding:10px;font:600 13px ui-monospace,monospace;direction:ltr;word-break:break-all;margin:10px 0">${esc(url)}</div>
+  <div class="prow"><button type="button" class="add" id="qrShare">📲 שיתוף הקישור</button><button type="button" class="ghost" id="qrCp">📋 העתקה</button></div>
+  <button type="button" class="ghost" id="qrX" style="width:100%;margin-top:8px">סגירה</button></div>`;
+ el.hidden=false;el.onclick=e=>{if(e.target===el)el.hidden=true};
+ el.querySelector('#qrX').onclick=()=>{el.hidden=true};
+ el.querySelector('#qrCp').onclick=async()=>{try{await navigator.clipboard.writeText(url);toast('קישור ההזמנה הועתק')}catch(e){prompt('העתיקו את הקישור:',url)}};
+ el.querySelector('#qrShare').onclick=async()=>{if(navigator.share){try{await navigator.share({title:'תביא גם',text:'הצטרפו לרשימת הקניות שלנו',url});return}catch(e){if(e&&e.name==='AbortError')return}}try{await navigator.clipboard.writeText(url);toast('קישור ההזמנה הועתק')}catch(e){prompt('העתיקו את הקישור:',url)}};}}
 window.openReport=()=>{const el=$('repsheet');if(!el)return;el.hidden=false;const fm=$('repform'),dn=$('repdone');if(fm)fm.hidden=false;if(dn)dn.hidden=true;const m=el.querySelector('#repmsg'),cat=el.querySelector('#repcat'),em=el.querySelector('#repemail'),ug=el.querySelector('#repurg');if(m)m.value='';if(cat)cat.value='';if(em)em.value='';if(ug)ug.value='normal';el.querySelectorAll('.rk').forEach(b=>b.classList.toggle('on',b.dataset.k==='bug'));setTimeout(()=>{m&&m.focus()},40)};
 function openWA(num,text){const q=(num?'phone='+num+'&':'')+'text='+encodeURIComponent(text||'');const ua=navigator.userAgent;const mob=/Android|iPhone|iPad|iPod/i.test(ua)||(navigator.maxTouchPoints>1&&/Macintosh/.test(ua));if(mob){let t=0;const clr=()=>{clearTimeout(t);document.removeEventListener('visibilitychange',clr);window.removeEventListener('pagehide',clr)};document.addEventListener('visibilitychange',clr);window.addEventListener('pagehide',clr);t=setTimeout(()=>{clr();if(document.visibilityState==='visible'&&!document.hidden)location.href='https://api.whatsapp.com/send?'+q},1800);location.href='whatsapp://send?'+q}else{const w=window.open('https://web.whatsapp.com/send?'+q,'_blank','noopener');if(!w)location.href='https://web.whatsapp.com/send?'+q}}
 function waHandoff(){const code=(window.__fam&&window.__fam())||'';const txt=('שלום 👋 דיווחתי עכשיו על פנייה באפליקציית "תביא גם" ואשמח להמשך טיפול כאן.\n(קוד משפחה: '+code+')');openWA(WA_NUM,txt)}
