@@ -334,7 +334,19 @@ let cfg={};try{cfg=JSON.parse(localStorage.getItem(LS))||{}}catch(e){}
 const saveCfg=()=>{try{localStorage.setItem(LS,JSON.stringify(cfg))}catch(e){}};
 if(!cfg.uid){cfg.uid='u_'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);saveCfg()}
 const rpc=async(fn,args)=>{const r=await fetch(SB_URL+'/rest/v1/rpc/'+fn,{method:'POST',headers:{'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY,'Content-Type':'application/json'},body:JSON.stringify(args)});
- if(!r.ok){const t=await r.text();const e=new Error(t);e.status=r.status;e.code=r.status===400?'invalid_argument':'unavailable';throw e}const t=await r.text();return t?JSON.parse(t):null};
+ if(!r.ok){const t=await r.text();let j=null;try{j=JSON.parse(t)}catch(_){}
+  /* PostgREST error body: {code,message,details,hint}. Keep the server message so
+     e.g. 'rate_limited' (sql/login_rate_limit.sql) is detectable by callers;
+     without the migration these fields are simply absent and behavior is unchanged. */
+  const e=new Error((j&&j.message)||t);e.status=r.status;e.pgcode=(j&&j.code)||null;
+  e.details=(j&&j.details)||null;e.hint=(j&&j.hint)||null;
+  const m=/retry_after_seconds=(\d+)/.exec(String(e.details||'')+' '+String(e.message||''));
+  e.retryAfter=m?+m[1]:null;
+  e.code=e.message==='rate_limited'?'rate_limited':r.status===400?'invalid_argument':'unavailable';throw e}
+ const t=await r.text();return t?JSON.parse(t):null};
+const waitTxt=sec=>{sec=Math.max(1,Math.round(+sec||0));if(sec<60)return sec===1?'שנייה אחת':sec+' שניות';
+ const mn=Math.ceil(sec/60);return mn===1?'דקה אחת':mn+' דקות'};
+const rateMsg=e=>'יותר מדי ניסיונות כניסה. נסו שוב בעוד '+waitTxt(e&&e.retryAfter||60)+'.';
 async function sha(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 
 /* ---- local cache + subscriptions ---- */
@@ -428,6 +440,33 @@ window.__push=(t,b,g)=>{if(window.__demo)return;sendPush(t,b,g)};
 function sendPush(title,body,tag){fetch(FN,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:cfg.code,from:cfg.uid,title,body,tag}),keepalive:true}).catch(()=>{})}
 window.__ai=async(message)=>{if(window.__demo)return{ok:false,error:'demo'};try{const r=await fetch(SB_URL+'/functions/v1/ai-assist',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:cfg.code,message})});return await r.json()}catch(e){return{ok:false,error:'network'}}};
 window.__fam=()=>cfg.code||'';
+/* Demo funnel counters: LOCAL ONLY. There is no analytics beacon in the app and
+   log_app_error is for errors, so counts live in localStorage on this device and
+   are never sent anywhere. Limitation: no server aggregation until a backend
+   contract exists. Proposed contract: anonymous rpc log_demo_event(p_event text)
+   with an allowlist (demo_enter | demo_create_click | demo_lock_tap:<feature>),
+   no family code, no names, no list content; server keeps daily aggregate counts.
+   window.__demoFunnel() reads the local counters for debugging. */
+window.__demoCount=k=>{try{if(!/^(demo_enter|demo_create_click|demo_lock_tap:[a-z]+)$/.test(k))return;
+ const K='shop-demo-funnel-v1';let o={};try{o=JSON.parse(localStorage.getItem(K))||{}}catch(e){}
+ o.counts=o.counts||{};o.counts[k]=(o.counts[k]||0)+1;o.last=new Date().toISOString();
+ if(!o.first)o.first=o.last;localStorage.setItem(K,JSON.stringify(o))}catch(e){}};
+window.__demoFunnel=()=>{try{return JSON.parse(localStorage.getItem('shop-demo-funnel-v1'))||{counts:{}}}catch(e){return{counts:{}}}};
+/* PWA install: capture the prompt early (it can fire before the app script runs);
+   the banner itself is shown by the app script after a finished shopping. */
+window.__bip=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.__bip=e});
+window.addEventListener('appinstalled',()=>{window.__bip=null;
+ try{const K='shop-install-v1';const o=JSON.parse(localStorage.getItem(K))||{};o.installed=1;localStorage.setItem(K,JSON.stringify(o))}catch(e){}});
+/* 1.2 code rotation: shop_rotate_code does not exist yet (sql/code_rotation.sql is a
+   proposal). Attempt it only on explicit user confirm; any failure leaves cfg untouched.
+   On success {ok,code}: adopt the new code immediately (cfg + cache/outbox keys follow
+   via persistNow) and return it so the UI can show it + a fresh QR/share. The caller
+   reloads on sheet close so the realtime channel re-subscribes under the new code. */
+window.__shopRotate=async()=>{if(window.__demo||!cfg.code)return{ok:false};const r=await rpc('shop_rotate_code',{code:cfg.code});
+ if(r&&r.ok&&typeof r.code==='string'&&r.code.length>=6){cfg.code=r.code;saveCfg();persistNow();return{ok:true,code:r.code}}
+ return{ok:false}};
+window.__shopPending=()=>outbox.length;
 window.__waLinkToken=async()=>rpc('shop_wa_link_token',{code:cfg.code});
 window.__report=async(payload)=>{if(window.__demo)return{ok:false,error:'demo'};try{payload=payload||{};const id=await rpc('shop_report_add',{code:cfg.code,p_kind:payload.kind==='idea'?'idea':'bug',p_category:(payload.category||'').slice(0,60)||null,p_message:String(payload.message||'').slice(0,2000),p_context:payload.context||null,p_email:payload.email??null,p_urgency:payload.urgency??null,p_screenshot:payload.screenshot??null});return{ok:true,id}}catch(e){return{ok:false,error:e.code||'error'}}};
 const b64u=s=>{const p='='.repeat((4-s.length%4)%4);const r=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from([...r].map(c=>c.charCodeAt(0)))};
@@ -517,10 +556,14 @@ function showPay(b,locked){const E=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':
 
 let ready;const readyP=new Promise(r=>ready=r);
 window.claude={use:async n=>{await readyP;if(window.__demo)return null;return n==='db'?db:n==='user'?user:null}};
-async function start(){
- colSubs.push({path:'members',next:()=>{}});
+let _startSubs=false;
+async function start(fromGate){
+ if(!_startSubs){_startSubs=true;colSubs.push({path:'members',next:()=>{}})}
  let REF=null;try{const q=new URLSearchParams(location.search).get('ref');if(q&&/^[a-z0-9]{4,20}$/i.test(q)){localStorage.setItem('shop-ref',q.toLowerCase());history.replaceState(null,'',location.pathname)}REF=localStorage.getItem('shop-ref')}catch(e){}
- try{await rpc('shop_join',REF?{code:cfg.code,ref:REF}:{code:cfg.code});try{localStorage.removeItem('shop-ref')}catch(e){}}catch(e){if(!Object.keys(cache).length)throw e;online=false}
+ try{await rpc('shop_join',REF?{code:cfg.code,ref:REF}:{code:cfg.code});try{localStorage.removeItem('shop-ref')}catch(e){}}
+ catch(e){if(e&&e.code==='rate_limited'&&(fromGate||!Object.keys(cache).length))throw e;
+  if(e&&e.code==='rate_limited')window.__rateLimited={retryAfter:e.retryAfter||60,until:Date.now()+(e.retryAfter||60)*1000};
+  if(!Object.keys(cache).length)throw e;online=false}
  billing();setInterval(()=>{if(!document.hidden)billing()},10*60*1000);
  write('members/'+cfg.uid,{name:cfg.name,t:Date.now(),emo:cfg.emo||''});
  setInterval(()=>{if(document.visibilityState==='visible'&&online)write('members/'+cfg.uid,{name:cfg.name,t:Date.now(),emo:cfg.emo||''})},2*60*1000);
@@ -532,14 +575,20 @@ async function start(){
  colSubs.push({path:'push',next:()=>{}});
  await refresh();
  ready();
- if(!online)setTimeout(()=>setStatus(false),600);
+ if(window.__rateLimited&&window.__rateLimited.until>Date.now())setTimeout(()=>{const el=document.getElementById('sync');
+  if(el){el.textContent='⏳ '+rateMsg({retryAfter:Math.ceil((window.__rateLimited.until-Date.now())/1000)});el.className='sync off'}},600);
+ else if(!online)setTimeout(()=>setStatus(false),600);
  if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
  setTimeout(paintBell,800);
 }
 window.__shopLeave=()=>{if(confirm('לצאת מהרשימה המשפחתית במכשיר הזה?')){delete cfg.code;saveCfg();location.reload()}};
 function gate(){
  let JOIN='';try{const m=/[#&]join=([^&]*)/.exec(location.hash);if(m){JOIN=decodeURIComponent(m[1]).slice(0,60);history.replaceState(null,'',location.pathname+location.search)}}catch(e){}
- if(cfg.code&&cfg.name){const go=()=>start().catch(()=>setTimeout(go,5000));go();return}
+ if(cfg.code&&cfg.name){const go=()=>start().catch(e=>{
+   if(e&&e.code==='rate_limited'){const w=Math.max(30,e.retryAfter||60);
+    const el=document.getElementById('sync');if(el){el.textContent='⏳ '+rateMsg(e);el.className='sync off'}
+    setTimeout(go,w*1000)}
+   else setTimeout(go,5000)});go();return}
  const g=document.createElement('div');g.className='gate';
  g.innerHTML=`<form class="gatein" id="gform" novalidate><div class="gicon">🛒</div><h2>תביא גם</h2><p style="font-weight:500;color:var(--ink)">רשימת הקניות של המשפחה</p>${(()=>{try{return new URLSearchParams(location.search).get('ref')||localStorage.getItem('shop-ref')}catch(e){return null}})()?'<p style="background:#e8f6ee;color:#1f8a4c;border-radius:12px;padding:10px;font-weight:700">🎁 חברים הזמינו אתכם! מקבלים חודש ניסיון במתנה</p>':''}
   <p>מקלידים פעם אחת את הקוד המשפחתי, וזהו. כל מי שמקליד את אותו קוד רואה ועורך את אותה רשימה.</p>
@@ -577,13 +626,14 @@ function gate(){
    const url=location.origin+location.pathname+'#join='+encodeURIComponent(c);
    try{if(navigator.share){await navigator.share({title:'תביא גם',text:'הצטרפו לרשימת הקניות שלנו',url});return}await navigator.clipboard.writeText(url);g.querySelector('#gerr').textContent='קישור ההזמנה הועתק 📋'}catch(e){try{await navigator.clipboard.writeText(c);g.querySelector('#gerr').textContent='הקוד הועתק 📋'}catch(_){g.querySelector('#gerr').textContent='ההעתקה נכשלה — סמנו את הקוד והעתיקו ידנית'}}};
   paint();
-  g.querySelector('#gDemo').onclick=()=>{window.__demo=true;ready();g.remove();
+  g.querySelector('#gDemo').onclick=()=>{window.__demoCount&&window.__demoCount('demo_enter');window.__demo=true;ready();g.remove();
    const bar=document.createElement('div');bar.id='demobar';bar.setAttribute('role','status');
    bar.style.cssText='background:#1f5fbf;color:#fff;border-radius:14px;padding:12px 14px;margin:0 0 12px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;font:600 15px system-ui';
    bar.innerHTML='<span>👀 <b>דמו — רשימת דוגמה.</b> אפשר להוסיף, לסמן ולמחוק; שום דבר לא נשמר ולא משותף.</span><span style="display:flex;gap:8px"><button type="button" id="demoJoin" style="background:#fff;color:#1f5fbf;border:0;border-radius:10px;min-height:42px;padding:0 14px;font-weight:800;cursor:pointer">✨ יצירת רשימה אמיתית</button><button type="button" id="demoExit" style="background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.7);border-radius:10px;min-height:42px;padding:0 14px;font-weight:700;cursor:pointer">יציאה מהדמו</button></span>';
    const pad=document.querySelector('.pad');if(pad)pad.prepend(bar);else document.body.prepend(bar);
    const back=()=>{window.__demo=false;location.reload()};
-   bar.querySelector('#demoJoin').onclick=back;bar.querySelector('#demoExit').onclick=back;
+   bar.querySelector('#demoJoin').onclick=()=>{window.__demoCount&&window.__demoCount('demo_create_click');back()};
+   bar.querySelector('#demoExit').onclick=back;
    if(window.__demoSeed)window.__demoSeed()};}
  if(JOIN){const gc=g.querySelector('#gcode'),gn=g.querySelector('#gname');gc.value=JOIN;const iv=document.createElement('p');iv.className='gnote';iv.style.cssText='font-weight:700;color:var(--ink)';iv.textContent='הוזמנתם להצטרף לרשימה המשפחתית 👋 רק תכתבו את השם שלכם';gn.closest('label').before(iv);setTimeout(()=>gn.focus(),50)}
  {const vb=g.querySelector('#gvidBtn'),gv=g.querySelector('#gvid');if(vb)vb.onclick=()=>{vb.hidden=true;gv.hidden=false;gv.play().catch(()=>{})}}
@@ -591,9 +641,15 @@ function gate(){
   const name=g.querySelector('#gname').value.trim(),code=g.querySelector('#gcode').value.trim();
   if(!name){g.querySelector('#gerr').textContent='כתבו את השם שלכם, כדי שכולם ידעו מי הוסיף מה';g.querySelector('#gname').focus();return}
   if(code.length<6){g.querySelector('#gerr').textContent='הקוד צריך להיות באורך 6 תווים לפחות';g.querySelector('#gcode').focus();return}
-  g.querySelector('#gsubmit').disabled=true;g.querySelector('#gerr').textContent='מתחבר…';
+  const sub=g.querySelector('#gsubmit'),errEl=g.querySelector('#gerr');
+  sub.disabled=true;errEl.textContent='מתחבר…';
   cfg.name=name;cfg.code=code;saveCfg();
-  try{await start();g.remove()}catch(err){g.querySelector('#gerr').textContent='אין חיבור לשרת. בדקו את האינטרנט ונסו שוב';g.querySelector('#gsubmit').disabled=false;delete cfg.code;saveCfg()}
+  try{await start(true);g.remove()}catch(err){delete cfg.code;saveCfg();
+   if(err&&err.code==='rate_limited'){let left=Math.max(1,Math.round(err.retryAfter||60));
+    const tick=()=>{errEl.textContent='⏳ '+rateMsg({retryAfter:left});
+     if(left<=0){sub.disabled=false;errEl.textContent='אפשר לנסות שוב עכשיו';return}
+     left--;setTimeout(tick,1000)};tick()}
+   else{errEl.textContent='אין חיבור לשרת. בדקו את האינטרנט ונסו שוב';sub.disabled=false}}
  });
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',gate);else gate();
@@ -644,6 +700,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     <button type="button" id="vidGo" onclick="window.openGuide&&openGuide()" style="display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:-4px 0 10px;min-height:46px;border:1px solid var(--line);border-radius:var(--r);background:transparent;color:inherit;font:600 15px Rubik,system-ui;cursor:pointer"><svg class="bic" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9l5 3-5 3V9Z" fill="currentColor" stroke="none"/></svg><span data-i18n="video">סרטון: איך משתמשים</span></button>
     <div class="bar"><i id="prog"></i></div>
     <div class="pres" id="pres" hidden role="status"><span class="pav" id="presAv" aria-hidden="true"><span class="dot"></span></span><div><b></b><span></span></div></div>
+    <div id="dealbar" hidden role="status" style="background:#e8f6ee;border:1.5px solid #1f8a4c;border-radius:14px;padding:10px 12px;margin:0 0 10px;font-size:15px"></div>
     <div class="views" role="tablist">
       <button type="button" role="tab" id="vCat" aria-selected="true" data-i18n="catalog">קטלוג</button>
       <button type="button" role="tab" id="vList" aria-selected="false"><span data-i18n="list">הרשימה</span> <span id="vCount"></span></button>
@@ -685,6 +742,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   <section class="card" id="promoCard" hidden aria-labelledby="promoT">
     <h3 id="promoT">🏷️ מבצעים על מה שברשימה</h3>
     <div id="promoBody"></div>
+    <label class="stp" id="dealOptRow" style="margin-top:8px"><input type="checkbox" id="dealOpt" checked> התראות על מבצעים ברשימה</label>
     <p class="src">מבצעים מקובצי המבצעים שהרשתות מפרסמות לפי חוק, באותו סניף של השוואת המחירים. מתעדכן כל בוקר. 👑 = רק לחברי מועדון.</p>
   </section>
 
@@ -699,7 +757,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     </ul>
   </section>
   <p class="note">כדי לצרף בני בית: שלחו להם את כתובת האתר ואת הקוד המשפחתי. כל סימון, מחיקה או הוספה מופיעים אצל כולם מיד.<br><button type="button" class="leave" onclick="window.openGuide&&openGuide()">📖 איך משתמשים</button> <button type="button" class="leave" onclick="window.openEmo&&openEmo()">😀 הסמל שלי</button> <button type="button" class="leave" onclick="window.openRef&&openRef()">🎁 הביאו חברים</button> <button type="button" class="leave" onclick="window.__shopLeave()">יציאה מהרשימה במכשיר הזה</button></p>
-  <div class="fambox" id="fambox" hidden><span>הקוד המשפחתי שלכם:</span> <b id="famcode" dir="ltr"></b><button type="button" id="famcopy">📋 העתקה</button><button type="button" id="faminv">📲 הזמנת בן משפחה</button><button type="button" id="famqr">📷 קוד QR להזמנה</button><button type="button" id="famwa" hidden>📲 חיבור לוואטסאפ של התמיכה</button></div>
+  <div class="fambox" id="fambox" hidden><span>הקוד המשפחתי שלכם:</span> <b id="famcode" dir="ltr"></b><button type="button" id="famcopy">📋 העתקה</button><button type="button" id="faminv">📲 הזמנת בן משפחה</button><button type="button" id="famqr">📷 קוד QR להזמנה</button><button type="button" id="famrotate">🔑 החלפת קוד משפחתי</button><button type="button" id="famwa" hidden>📲 חיבור לוואטסאפ של התמיכה</button></div>
+  <div class="fambox" id="expbox"><span>גיבוי ושיתוף:</span><button type="button" id="expJson">⬇️ גיבוי הרשימה (JSON)</button><button type="button" id="expWa">📲 שיתוף הרשימה בוואטסאפ</button></div>
   <button type="button" class="repbtn" id="repbtn">🐞 דיווח על תקלה או הצעת שיפור</button>
 </div>
 <div class="sheet" id="psheet" hidden><form class="sheetin" id="pform" role="dialog" aria-modal="true" aria-labelledby="pn">
@@ -869,15 +928,44 @@ const DEMOLOCK={
  baskets:['סלים מוכנים','מוסיפים סל שלם בלחיצה אחת — שבועי, ארוחת שישי, ארוחות בוקר.'],
  invite:['הזמנת בני משפחה','משתפים קישור או קוד QR, וכולם רואים ועורכים אותה רשימה בזמן אמת.'],
  history:['היסטוריית קניות','סכומים, ממוצעים חודשיים ומוצרים שחוזרים — מכל קנייה שסיימתם.'],
- phist:['היסטוריית מחירים','גרף מחיר לכל מוצר, מה הכי זול עכשיו ובאיזו רשת.']};
+ phist:['היסטוריית מחירים','גרף מחיר לכל מוצר, מה הכי זול עכשיו ובאיזו רשת.'],
+ rotate:['החלפת קוד משפחתי','אם הקוד דלף, מחליפים אותו ורק בני המשפחה מקבלים את החדש.']};
 function demoLock(k){if(!isDemo())return false;const f=DEMOLOCK[k];if(!f)return false;
+ try{window.__demoCount&&window.__demoCount('demo_lock_tap:'+k)}catch(e){}
  let el=document.getElementById('demolock');
  if(!el){el=document.createElement('div');el.id='demolock';el.className='sheet';el.style.zIndex='31';document.body.appendChild(el);
-  el.onclick=e=>{if(e.target===el||e.target.id==='dlStay')el.hidden=true;else if(e.target.id==='dlJoin'){window.__demo=false;location.reload()}};
+  el.onclick=e=>{if(e.target===el||e.target.id==='dlStay')el.hidden=true;else if(e.target.id==='dlJoin'){try{window.__demoCount&&window.__demoCount('demo_create_click')}catch(_){}window.__demo=false;location.reload()}};
   el.addEventListener('keydown',e=>{if(e.key==='Escape')el.hidden=true})}
  el.innerHTML='<div class="sheetin" role="dialog" aria-modal="true" aria-label="🔒 '+esc(f[0])+'" style="text-align:center"><div style="font-size:44px" aria-hidden="true">🔒</div><h3 style="margin:4px 0">'+esc(f[0])+'</h3><p class="hint" style="font-size:15px;margin:0 0 6px">'+esc(f[1])+'</p><p style="font-weight:700;margin:0 0 14px">זמין ברשימה אמיתית</p><button type="button" class="add" id="dlJoin" style="width:100%;min-height:52px;font-size:17px">✨ יצירת רשימה אמיתית</button><button type="button" class="ghost" id="dlStay" style="width:100%;margin-top:8px;min-height:48px">המשך בדמו</button></div>';
  el.hidden=false;const b=el.querySelector('#dlStay');if(b)b.focus();return true}
 const lockBadge=()=>isDemo()?' <span aria-hidden="true">🔒</span>':'';
+/* Focus trap for modal sheets: Tab cycles inside the topmost open sheet, Escape
+   closes it (a global handler in the a11y script also closes .sheet/#askv), and
+   focus returns to the opener when the sheet closes. */
+(function(){
+ const SEL='.sheet:not([hidden]),#onb:not([hidden]),#recap:not([hidden]),#askv:not([hidden])';
+ const top=()=>{const els=[...document.querySelectorAll(SEL)];if(!els.length)return null;
+  return els.sort((a,b)=>((parseInt(getComputedStyle(a).zIndex)||0)-(parseInt(getComputedStyle(b).zIndex)||0))||(a.compareDocumentPosition(b)&4?-1:1)).pop()};
+ const focusables=el=>[...el.querySelectorAll('button:not([disabled]),input:not([disabled]),select,textarea,a[href],[tabindex]:not([tabindex="-1"])')]
+  .filter(x=>x.getClientRects().length||x===document.activeElement);
+ document.addEventListener('keydown',e=>{
+  const el=top();if(!el)return;
+  if(e.key==='Escape'){if(el.id==='onb')return; /* onboarding has its own Escape */ el.hidden=true;e.preventDefault();return}
+  if(e.key!=='Tab')return;
+  const f=focusables(el);if(!f.length){e.preventDefault();return}
+  const i=f.indexOf(document.activeElement);
+  if(e.shiftKey&&(i<=0)){f[f.length-1].focus();e.preventDefault()}
+  else if(!e.shiftKey&&(i===-1||i===f.length-1)){f[0].focus();e.preventDefault()}
+ },true);
+ const openers=new WeakMap();
+ try{new MutationObserver(ms=>{for(const m of ms){const el=m.target;
+   if(!el.classList||!(el.classList.contains('sheet')||['onb','recap','askv'].includes(el.id)))continue;
+   if(!el.hidden){const a=document.activeElement;if(a&&a!==document.body&&!el.contains(a))openers.set(el,a)}
+   else{const a=openers.get(el);openers.delete(el);
+    const cur=document.activeElement;
+    if(a&&a.isConnected&&(!cur||cur===document.body||el.contains(cur)))try{a.focus()}catch(_){}}}})
+  .observe(document.body,{subtree:true,attributes:true,attributeFilter:['hidden']})}catch(e){}
+})();
 const lockBtn=(k,label)=>'<button type="button" data-demolock="'+k+'" aria-label="'+esc(label)+' — נעול בדמו, זמין ברשימה אמיתית" style="display:block;width:100%;text-align:center;background:transparent;border:2px dashed var(--line);border-radius:14px;padding:16px 12px;font:700 16px system-ui;color:var(--ink);cursor:pointer">🔒 '+esc(label)+'<span style="display:block;font-size:13.5px;font-weight:600;color:var(--mute);margin-top:4px">זמין ברשימה אמיתית</span></button>';
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-demolock]');if(b&&demoLock(b.dataset.demolock)){e.preventDefault();e.stopPropagation()}},true);
 /* 🔒 badges on static entry points (demo only; called from __demoSeed) */
@@ -916,12 +1004,18 @@ let OFFLINE=false;const PENDING=new Set();
 try{(JSON.parse(localStorage.getItem('shop-pending'))||[]).forEach(id=>PENDING.add(id))}catch(e){}
 function savePending(){try{localStorage.setItem('shop-pending',JSON.stringify([...PENDING]))}catch(e){}}
 function offlineBar(){
- const off=OFFLINE||!navigator.onLine;let el=document.getElementById('offbar');
+ /* pending = app-level retries + backend outbox (writes queued while offline).
+    The bar is fixed with z-index above shop mode, so it shows there too. */
+ const pend=Math.max(PENDING.size,(window.__shopPending&&window.__shopPending())||0);
+ const off=OFFLINE||!navigator.onLine||!!(window.__shopOffline&&window.__shopOffline());
+ let el=document.getElementById('offbar');
  if(!off){if(el)el.hidden=true;return}
  if(!el){el=document.createElement('div');el.id='offbar';el.setAttribute('role','status');el.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:40;background:#8a5a00;color:#fff;text-align:center;font:600 13px system-ui;padding:8px 10px calc(8px + env(safe-area-inset-bottom))';document.body.appendChild(el)}
- el.textContent='⚡ אין חיבור — עובדים במצב לא מקוון, והשינויים יסתנכרנו כשהחיבור יחזור'+(PENDING.size?` · ${PENDING.size} ממתינים`:'');
+ const txt='⚡ אין חיבור — עובדים במצב לא מקוון'+(pend?` · ${pend} שינויים ממתינים לסנכרון`:' · השינויים יסתנכרנו כשהחיבור יחזור');
+ if(el.textContent!==txt)el.textContent=txt;
  el.hidden=false;
 }
+setInterval(()=>{try{offlineBar()}catch(e){}},4000);
 function flushPending(){if(!DB||READONLY||!PENDING.size)return;[...PENDING].forEach(id=>push(id))}
 window.addEventListener('online',()=>{OFFLINE=false;offlineBar();flushPending()});
 window.addEventListener('offline',()=>{OFFLINE=true;offlineBar()});
@@ -931,7 +1025,7 @@ function push(id){
  if(READONLY)return;
  const ref=DB.collection('items').doc(id);
  queue[id]=(queue[id]||Promise.resolve()).then(()=>it?ref.set({n:it.n,q:it.q,c:it.c,d:!!it.d,p:it.p===''?null:it.p,bump:it.bump||0,src:it.src||'',note:it.note||'',add:it.add||'',by:it.by||'',oos:it.oos||0,sub:it.sub||'',u:!!it.u,t:Date.now()}):ref.delete())
-  .then(()=>{if(PENDING.delete(id))savePending();if(OFFLINE){OFFLINE=false;offlineBar()}})
+  .then(()=>{if(PENDING.delete(id))savePending();if(OFFLINE&&!(window.__shopOffline&&window.__shopOffline()))OFFLINE=false;offlineBar()})
   .catch(e=>{if(e&&e.code==='invalid_argument'){READONLY=true;status()}else if(e&&e.code==='quota_exceeded'){toast('הרשימה מלאה. נקו פריטים שנקנו')}else{PENDING.add(id);savePending();OFFLINE=true;offlineBar()}});
 }
 let memoQ=Promise.resolve();
@@ -1086,11 +1180,18 @@ function chainDate(ch){const o=offChain(ch),t=o&&o.t;return t?new Date(t*1000).t
 const offPrice=(n,ch)=>{const o=offChain(ch||CHAIN);const p=o&&o.items&&o.items[n]&&o.items[n].p>0?o.items[n].p:0;if(!p)return 0;const est=typeof REF!=='undefined'&&REF[n]?REF[n][0]:typeof EST!=='undefined'&&EST[n]?EST[n][0]:0;const kg=typeof REF!=='undefined'&&REF[n]&&/ק[״"]ג/.test(REF[n][1]||'');return est>0&&(p>est*3||(!kg&&p<est/3))?0:p};
 let OFFCH={};
 const chgOf=(n,ch)=>{const m=OFFCH[OFFMAP[ch||CHAIN]||ch||CHAIN];return m&&m[n]||null};
-async function loadOff(){try{const r=await fetch('prices.json?h='+Math.floor(Date.now()/36e5));if(!r.ok)return;const j=await r.json();if(!j||!j.chains)return;
- const changed=+j.updated!==OFFT;OFF=j.chains;OFFT=+j.updated||0;OFFCHG=j.changes||null;
+let OFFFAIL=false;
+async function loadOff(){try{const r=await fetch('prices.json?h='+Math.floor(Date.now()/36e5));if(!r.ok)throw new Error('prices '+r.status);const j=await r.json();if(!j||!j.chains)throw new Error('prices shape');
+ const changed=+j.updated!==OFFT;OFF=j.chains;OFFT=+j.updated||0;OFFCHG=j.changes||null;OFFFAIL=false;
  const m={};const now=Date.now()/1000;(j.history||[]).filter(h=>now-h.t<7*86400).slice().reverse().forEach(h=>h.list.forEach(c=>{(m[c.ch]=m[c.ch]||{})[c.n]={old:(m[c.ch]&&m[c.ch][c.n]?m[c.ch][c.n].old:c.old),new:c.new,t:h.t}}));OFFCH=m;
- if(changed){render();if(typeof SHOP!=='undefined'&&SHOP)shopRender()}try{pupdRender()}catch(e){}}catch(e){}}
-async function loadHist(){try{const rh=await fetch('history.json?h='+Math.floor(Date.now()/36e5));if(!rh.ok)return;const jh=await rh.json();if(jh&&jh.series){PHIST=jh.series;render();checkPriceDrops()}}catch(e){}}
+ if(changed){render();if(typeof SHOP!=='undefined'&&SHOP)shopRender()}try{pupdRender()}catch(e){}}
+ catch(e){if(!OFFT){OFFFAIL=true;try{pupdRender()}catch(_){}try{render()}catch(_){}}}}
+let HISTFAIL=false;
+async function loadHist(){try{const rh=await fetch('history.json?h='+Math.floor(Date.now()/36e5));if(!rh.ok)throw new Error('history '+rh.status);const jh=await rh.json();
+  if(jh&&jh.series){PHIST=jh.series;PHISTCH=(jh.chains&&typeof jh.chains==='object')?jh.chains:{};HISTFAIL=false;render();checkPriceDrops();return true}
+  throw new Error('history shape')}catch(e){if(!Object.keys(PHIST).length){HISTFAIL=true;
+   try{const ps=document.getElementById('psheet');if(ps&&!ps.hidden){const n=document.getElementById('pn').textContent;const[v,k]=resolve(n);phistRender(n,v,k,saleOf(n))}}catch(_){}}
+  return false}}
 /* price-drop alert: once/day for the family, on a genuine monthly-low of a staple or listed item.
    A shared daily marker prevents duplicate pushes across family devices. */
 let _pdDone=false;
@@ -1113,7 +1214,11 @@ async function checkPriceDrops(){try{
 }catch(e){}}
 function pupdRender(){const el=document.getElementById('pupd');if(!el)return;
  const o=offChain(CHAIN);
- if(!OFFT||!o||!o.items){el.hidden=true;return}
+ if(!OFFT||!o||!o.items){
+  if(OFFFAIL&&!isDemo()){el.hidden=false;const fr=document.getElementById('pupdFresh');if(fr)fr.textContent='';
+   document.getElementById('pupdBody').innerHTML='<div class="pupd-warn">⚠️ מחירי הרשתות לא נטענו. בדקו את החיבור ונסו שוב.</div>'
+    +'<button type="button" class="pupd-chg" id="pupdRetry"><span class="pupd-cn">🔄 ניסיון נוסף לטעון מחירים</span></button>';return}
+  el.hidden=true;return}
  el.hidden=false;
  const dd=chainDays(CHAIN)||Math.round((()=>{const u=new Date(OFFT*1000);u.setHours(0,0,0,0);const b=new Date();b.setHours(0,0,0,0);return(b-u)/864e5})());
  const fresh=dd<=0?'עודכן היום':dd===1?'עודכן אתמול':'עודכן לפני '+dd+' ימים';
@@ -1202,6 +1307,9 @@ Object.assign(TX.en,{'זמין ברשימה אמיתית':'Available in a real l
 Object.assign(TX.ru,{'זמין ברשימה אמיתית':'Доступно в настоящем списке','המשך בדמו':'Продолжить в демо','✨ יצירת רשימה אמיתית':'✨ Создать настоящий список','סריקת ברקוד':'Сканирование штрихкода','מסמנים מוצר כנקנה בסריקה מהירה בסופר, בלי לחפש אותו ברשימה.':'Отмечайте покупки быстрым сканированием в магазине, без поиска в списке.','השוואת מחירים בין רשתות':'Сравнение цен между сетями','רואים באיזו רשת הרשימה שלכם הכי זולה היום, לפי מחירים אמיתיים מהרשתות.':'Видно, в какой сети ваш список сегодня дешевле, по настоящим ценам сетей.','מבצעים אמיתיים על המוצרים שברשימה, ישירות מקובצי הרשתות.':'Настоящие акции на товары из списка, напрямую от сетей.','לחיצה אחת וכל מצרכי המתכון נכנסים לרשימה.':'Один тап — и все ингредиенты рецепта в списке.','סלים מוכנים':'Готовые корзины','מוסיפים סל שלם בלחיצה אחת — שבועי, ארוחת שישי, ארוחות בוקר.':'Добавляйте целую корзину одним тапом — недельную, на пятницу, завтраки.','הזמנת בני משפחה':'Пригласить членов семьи','משתפים קישור או קוד QR, וכולם רואים ועורכים אותה רשימה בזמן אמת.':'Поделитесь ссылкой или QR-кодом — все видят и редактируют один список в реальном времени.','היסטוריית קניות':'История покупок','סכומים, ממוצעים חודשיים ומוצרים שחוזרים — מכל קנייה שסיימתם.':'Суммы, месячные средние и повторяющиеся товары из каждой покупки.','גרף מחיר לכל מוצר, מה הכי זול עכשיו ובאיזו רשת.':'График цены каждого товара, что сейчас дешевле и где.','🏷️ מבצעים על מה שברשימה':'🏷️ Акции на ваш список','💰 השוואת מחירים בין רשתות':'💰 Сравнение цен между сетями','📈 היסטוריית מחירים':'📈 История цен'});
 Object.assign(TX.ar,{'זמין ברשימה אמיתית':'متاح في قائمة حقيقية','המשך בדמו':'المتابعة في العرض','✨ יצירת רשימה אמיתית':'✨ إنشاء قائمة حقيقية','סריקת ברקוד':'مسح الباركود','מסמנים מוצר כנקנה בסריקה מהירה בסופר, בלי לחפש אותו ברשימה.':'علّموا المنتجات كمُشتراة بمسح سريع في المتجر، بدون بحث في القائمة.','השוואת מחירים בין רשתות':'مقارنة الأسعار بين الشبكات','רואים באיזו רשת הרשימה שלכם הכי זולה היום, לפי מחירים אמיתיים מהרשתות.':'شاهدوا أي شبكة هي الأرخص لقائمتكم اليوم، بأسعار حقيقية من الشبكات.','מבצעים אמיתיים על המוצרים שברשימה, ישירות מקובצי הרשתות.':'عروض حقيقية على منتجات القائمة، مباشرة من الشبكات.','לחיצה אחת וכל מצרכי המתכון נכנסים לרשימה.':'نقرة واحدة وكل مكونات الوصفة تدخل القائمة.','סלים מוכנים':'سلال جاهزة','מוסיפים סל שלם בלחיצה אחת — שבועי, ארוחת שישי, ארוחות בוקר.':'أضيفوا سلة كاملة بنقرة واحدة — أسبوعية، عشاء الجمعة، فطور.','הזמנת בני משפחה':'دعوة أفراد العائلة','משתפים קישור או קוד QR, וכולם רואים ועורכים אותה רשימה בזמן אמת.':'شاركوا رابطًا أو رمز QR، والجميع يرى ويحرر نفس القائمة في الوقت الحقيقي.','היסטוריית קניות':'سجل المشتريات','סכומים, ממוצעים חודשיים ומוצרים שחוזרים — מכל קנייה שסיימתם.':'المبالغ والمعدلات الشهرية والمنتجات المتكررة من كل عملية شراء.','גרף מחיר לכל מוצר, מה הכי זול עכשיו ובאיזו רשת.':'رسم بياني لسعر كل منتج، ما الأرخص الآن وأين.','🏷️ מבצעים על מה שברשימה':'🏷️ عروض على قائمتكم','💰 השוואת מחירים בין רשתות':'💰 مقارنة الأسعار بين الشبكات','📈 היסטוריית מחירים':'📈 سجل الأسعار'});
 })();
+Object.assign(TX.en,{'החלפת קוד משפחתי':'Change family code','גיבוי ושיתוף:':'Backup & share:','⬇️ גיבוי הרשימה (JSON)':'⬇️ List backup (JSON)','📲 שיתוף הרשימה בוואטסאפ':'📲 Share list on WhatsApp','התראות על מבצעים ברשימה':'Deal alerts for your list','לא להציג שוב':"Don't show again",'אפשר לנסות שוב עכשיו':'You can try again now','⚠️ מחירי הרשתות לא נטענו. בדקו את החיבור ונסו שוב.':"⚠️ Store prices didn't load. Check your connection and try again.",'🔄 ניסיון נוסף לטעון מחירים':'🔄 Try loading prices again','⚠️ מחירי הרשתות לא נטענו. בדקו את החיבור — ננסה שוב אוטומטית, או רעננו את הדף.':"⚠️ Store prices didn't load. Check your connection — we'll retry automatically, or refresh the page.",'📈 היסטוריית המחירים לא נטענה. בדקו את החיבור ונסו שוב.':"📈 Price history didn't load. Check your connection and try again.",'🔄 ניסיון נוסף':'🔄 Try again','החלפת הקוד':'Change the code','ביטול':'Cancel','מחליף…':'Changing…','החלפת קוד תהיה זמינה בקרוב. בינתיים הקוד הנוכחי ממשיך לעבוד כרגיל, ולא השתנה כלום.':'Code changing will be available soon. Meanwhile your current code keeps working as usual, and nothing has changed.','ההחלפה נכשלה, והקוד הנוכחי ממשיך לעבוד כרגיל. נסו שוב בעוד רגע.':'The change failed, and your current code keeps working as usual. Try again in a moment.','הקוד הוחלף!':'Code changed!','סגירה וחיבור מחדש':'Close and reconnect','הגיבוי הורד (בלי הקוד המשפחתי)':'Backup downloaded (without the family code)','ההורדה נכשלה, נסו שוב':'Download failed, try again','אין מה לשתף':'Nothing to share','📲 להתקין את ״תביא גם״ במסך הבית?':'📲 Install "Tavi Gam" on your home screen?','ככה הרשימה נפתחת בלחיצה אחת, כמו אפליקציה רגילה — גם בלי קליטה בסופר.':'Your list opens in one tap, like a regular app — even with no signal at the store.','באייפון: לוחצים על כפתור השיתוף ⬆️ בדפדפן, ואז ״הוספה למסך הבית״.':'On iPhone: tap the share button ⬆️ in the browser, then "Add to Home Screen".','התקנה':'Install','לא עכשיו':'Not now','🚗 שווה רק אם ממילא עוברים ליד שתי הרשתות — נסיעה נוספת עלולה למחוק את החיסכון.':'🚗 Only worth it if you pass both stores anyway — an extra trip can wipe out the saving.'});
+Object.assign(TX.ru,{'החלפת קוד משפחתי':'Сменить семейный код','גיבוי ושיתוף:':'Резервная копия и отправка:','⬇️ גיבוי הרשימה (JSON)':'⬇️ Копия списка (JSON)','📲 שיתוף הרשימה בוואטסאפ':'📲 Отправить список в WhatsApp','התראות על מבצעים ברשימה':'Уведомления об акциях на ваш список','לא להציג שוב':'Больше не показывать','אפשר לנסות שוב עכשיו':'Можно попробовать снова','⚠️ מחירי הרשתות לא נטענו. בדקו את החיבור ונסו שוב.':'⚠️ Цены магазинов не загрузились. Проверьте связь и попробуйте снова.','🔄 ניסיון נוסף לטעון מחירים':'🔄 Загрузить цены снова','⚠️ מחירי הרשתות לא נטענו. בדקו את החיבור — ננסה שוב אוטומטית, או רעננו את הדף.':'⚠️ Цены магазинов не загрузились. Проверьте связь — попробуем снова автоматически, или обновите страницу.','📈 היסטוריית המחירים לא נטענה. בדקו את החיבור ונסו שוב.':'📈 История цен не загрузилась. Проверьте связь и попробуйте снова.','🔄 ניסיון נוסף':'🔄 Попробовать снова','החלפת הקוד':'Сменить код','ביטול':'Отмена','מחליף…':'Меняем…','החלפת קוד תהיה זמינה בקרוב. בינתיים הקוד הנוכחי ממשיך לעבוד כרגיל, ולא השתנה כלום.':'Смена кода скоро будет доступна. Пока текущий код работает как обычно, и ничего не изменилось.','ההחלפה נכשלה, והקוד הנוכחי ממשיך לעבוד כרגיל. נסו שוב בעוד רגע.':'Смена не удалась, текущий код работает как обычно. Попробуйте через минуту.','הקוד הוחלף!':'Код изменён!','סגירה וחיבור מחדש':'Закрыть и переподключиться','הגיבוי הורד (בלי הקוד המשפחתי)':'Копия скачана (без семейного кода)','ההורדה נכשלה, נסו שוב':'Скачивание не удалось, попробуйте снова','אין מה לשתף':'Нечего отправлять','📲 להתקין את ״תביא גם״ במסך הבית?':'📲 Установить «Тави Гам» на главный экран?','ככה הרשימה נפתחת בלחיצה אחת, כמו אפליקציה רגילה — גם בלי קליטה בסופר.':'Список открывается в один тап, как обычное приложение — даже без связи в магазине.','באייפון: לוחצים על כפתור השיתוף ⬆️ בדפדפן, ואז ״הוספה למסך הבית״.':'На iPhone: нажмите кнопку «Поделиться» ⬆️ в браузере, затем «На экран „Домой“».','התקנה':'Установить','לא עכשיו':'Не сейчас','🚗 שווה רק אם ממילא עוברים ליד שתי הרשתות — נסיעה נוספת עלולה למחוק את החיסכון.':'🚗 Имеет смысл, только если вы и так проезжаете мимо обоих магазинов — лишняя поездка может съесть экономию.'});
+Object.assign(TX.ar,{'החלפת קוד משפחתי':'تغيير رمز العائلة','גיבוי ושיתוף:':'نسخ احتياطي ومشاركة:','⬇️ גיבוי הרשימה (JSON)':'⬇️ نسخة القائمة (JSON)','📲 שיתוף הרשימה בוואטסאפ':'📲 مشاركة القائمة عبر واتساب','התראות על מבצעים ברשימה':'تنبيهات العروض على قائمتكم','לא להציג שוב':'لا تُظهر مجددًا','אפשר לנסות שוב עכשיו':'يمكنكم المحاولة الآن','⚠️ מחירי הרשתות לא נטענו. בדקו את החיבור ונסו שוב.':'⚠️ لم تُحمَّل أسعار المتاجر. تحققوا من الاتصال وحاولوا مجددًا.','🔄 ניסיון נוסף לטעון מחירים':'🔄 محاولة تحميل الأسعار مجددًا','⚠️ מחירי הרשתות לא נטענו. בדקו את החיבור — ננסה שוב אוטומטית, או רעננו את הדף.':'⚠️ لم تُحمَّل أسعار المتاجر. تحققوا من الاتصال — سنحاول تلقائيًا مجددًا، أو حدّثوا الصفحة.','📈 היסטוריית המחירים לא נטענה. בדקו את החיבור ונסו שוב.':'📈 لم يُحمَّل سجل الأسعار. تحققوا من الاتصال وحاولوا مجددًا.','🔄 ניסיון נוסף':'🔄 محاولة أخرى','החלפת הקוד':'تغيير الرمز','ביטול':'إلغاء','מחליף…':'جارٍ التغيير…','החלפת קוד תהיה זמינה בקרוב. בינתיים הקוד הנוכחי ממשיך לעבוד כרגיל, ולא השתנה כלום.':'تغيير الرمز سيكون متاحًا قريبًا. في هذه الأثناء يعمل رمزكم الحالي كالمعتاد، ولم يتغيّر شيء.','ההחלפה נכשלה, והקוד הנוכחי ממשיך לעבוד כרגיל. נסו שוב בעוד רגע.':'فشل التغيير، ورمزكم الحالي يعمل كالمعتاد. حاولوا بعد لحظة.','הקוד הוחלף!':'تم تغيير الرمز!','סגירה וחיבור מחדש':'إغلاق وإعادة الاتصال','הגיבוי הורד (בלי הקוד המשפחתי)':'تم تنزيل النسخة (بدون رمز العائلة)','ההורדה נכשלה, נסו שוב':'فشل التنزيل، حاولوا مجددًا','אין מה לשתף':'لا شيء للمشاركة','📲 להתקין את ״תביא גם״ במסך הבית?':'📲 تثبيت «تافي غام» على الشاشة الرئيسية؟','ככה הרשימה נפתחת בלחיצה אחת, כמו אפליקציה רגילה — גם בלי קליטה בסופר.':'تُفتح القائمة بنقرة واحدة، كتطبيق عادي — حتى بدون إشارة في المتجر.','באייפון: לוחצים על כפתור השיתוף ⬆️ בדפדפן, ואז ״הוספה למסך הבית״.':'على آيفون: اضغطوا زر المشاركة ⬆️ في المتصفح، ثم «إضافة إلى الشاشة الرئيسية».','התקנה':'تثبيت','לא עכשיו':'ليس الآن','🚗 שווה רק אם ממילא עוברים ליד שתי הרשתות — נסיעה נוספת עלולה למחוק את החיסכון.':'🚗 يستحق فقط إذا كنتم تمرّون بكلا المتجرين أصلًا — رحلة إضافية قد تمحو التوفير.'});
 const TXPAT=[
  [/^נשארו (\d+) מוצרים$/,(m,d)=>d==TX.en?`${m[1]} items left`:d==TX.ru?`Осталось ${m[1]}`:`بقي ${m[1]} منتجًا`],
  [/^בערך (.+) לשאר$/,(m,d)=>d==TX.en?`about ${m[1]} left`:d==TX.ru?`около ${m[1]}`:`نحو ${m[1]}`],
@@ -1215,7 +1323,10 @@ const TXPAT=[
  [/^▲ (\d+) התייקרו$/,(m,d)=>d==TX.en?`▲ ${m[1]} dearer`:d==TX.ru?`▲ ${m[1]} дороже`:`▲ ${m[1]} أغلى`],
  [/^אין שינויי מחיר ב(.+)$/,(m,d)=>d==TX.en?`No price changes at ${m[1]}`:d==TX.ru?`Нет изменений цен: ${m[1]}`:`لا تغييرات أسعار في ${m[1]}`],
  [/^עודכן לפני (\d+) ימים$/,(m,d)=>d==TX.en?`Updated ${m[1]} days ago`:d==TX.ru?`Обновлено ${m[1]} дн. назад`:`تم التحديث قبل ${m[1]} أيام`],
- [/^נשארו (\d+) מוצרים ·/,(m,d)=>null]
+ [/^נשארו (\d+) מוצרים ·/,(m,d)=>null],
+ [/^⏳ יותר מדי ניסיונות כניסה\. נסו שוב בעוד (.+)\.$/,(m,d)=>d==TX.en?`⏳ Too many sign-in attempts. Try again in ${m[1]}.`:d==TX.ru?`⏳ Слишком много попыток входа. Попробуйте снова через ${m[1]}.`:`⏳ محاولات دخول كثيرة جدًا. حاولوا مجددًا بعد ${m[1]}.`],
+ [/^⚡ אין חיבור — עובדים במצב לא מקוון · (\d+) שינויים ממתינים לסנכרון$/,(m,d)=>d==TX.en?`⚡ No connection — working offline · ${m[1]} changes waiting to sync`:d==TX.ru?`⚡ Нет связи — работаем офлайн · ${m[1]} изменений ждут синхронизации`:`⚡ لا اتصال — العمل دون اتصال · ${m[1]} تغييرات بانتظار المزامنة`],
+ [/^🏷️ מבצע ב(.+) על מה שברשימה:$/,(m,d)=>d==TX.en?`🏷️ Deal at ${m[1]} on your list:`:d==TX.ru?`🏷️ Акция в ${m[1]} на ваш список:`:`🏷️ عرض في ${m[1]} على قائمتكم:`]
 ];
 function applyI18n(){const d=I18N[LANG]||I18N.he;document.querySelectorAll('[data-i18n]').forEach(e=>{const t=d[e.dataset.i18n];if(t!=null)e.textContent=t});document.querySelectorAll('[data-i18n-ph]').forEach(e=>{const t=d[e.dataset.i18nPh];if(t!=null)e.placeholder=t})}
 /* full DOM translation layer: translates any Hebrew string present in TX (product names, not in TX, stay Hebrew) */
@@ -1471,7 +1582,7 @@ function swipe(root,sel,onDone){
 }
 swipe($('shopList'),'.srow',(b)=>{b.dataset.swiped='';b.click()});
 /* ---------- render ---------- */
-function render(){try{applyGreeting()}catch(e){}try{quickBtn()}catch(e){}try{if(navigator.clearAppBadge)navigator.clearAppBadge()}catch(e){}
+function render(){try{applyGreeting()}catch(e){}try{quickBtn()}catch(e){}try{offlineBar()}catch(e){}try{if(navigator.clearAppBadge)navigator.clearAppBadge()}catch(e){}
  list().forEach(x=>{const[v,k]=resolve(x.n,x.c);ITEMS[x.id].p=v;ITEMS[x.id].src=k});
  const it=list(),done=it.filter(x=>x.d).length;
  $('count').textContent=it.length?`${done} מתוך ${it.length} בעגלה`:'';
@@ -1507,7 +1618,7 @@ function render(){try{applyGreeting()}catch(e){}try{quickBtn()}catch(e){}try{if(
  if(nv!=null){const f=$('list').querySelector('.noteed input');if(f){f.value=nv;f.focus()}}
  if(keep){const p=$('list').querySelector(`li[data-id="${CSS.escape(keep)}"] .price`);if(p)p.focus()}
  const have=new Set(it.map(x=>x.n));
- const fr=Object.entries(FREQ).filter(([n])=>!have.has(n)).sort((a,b)=>b[1]-a[1]).slice(0,8);
+ const fr=Object.entries(FREQ).filter(([n])=>!have.has(n)&&!STAPLES.includes(n)).sort((a,b)=>b[1]-a[1]).slice(0,8);
  $('chips').innerHTML='<b>סלים מוכנים:'+lockBadge()+'</b>'+Object.keys(PRESETS).map(k=>`<button class="chip pre" type="button" data-pre="${esc(k)}"${isDemo()?` aria-label="${esc(k)} — נעול בדמו, זמין ברשימה אמיתית"`:''}>+ ${esc(k)}${lockBadge()}</button>`).join('')
   +(fr.length?'<b style="margin-top:6px">קונים בדרך כלל:</b>'+fr.map(([n])=>`<button class="chip" type="button" data-n="${esc(n)}">+ ${esc(n)}</button>`).join(''):'');
  if($('chain').value!==CHAIN)$('chain').value=CHAIN;
@@ -1516,7 +1627,8 @@ function render(){try{applyGreeting()}catch(e){}try{quickBtn()}catch(e){}try{if(
 }
 function promoOf(n,ch){const o=offChain(ch);const m=o&&o.items&&o.items[n];return m&&m.s?m.s:null}
 /* per-product daily cheapest-price history (history.json) */
-let PHIST={};
+let PHIST={},PHISTCH={}; /* PHISTCH: optional history.json chains map product->[[date,chain],...] */
+const histChain=(n,date)=>{const a=PHISTCH&&PHISTCH[n];if(!Array.isArray(a))return'';const e=a.find(x=>Array.isArray(x)&&x[0]===date);return e&&typeof e[1]==='string'?e[1]:''};
 function histOf(n){const s=PHIST[n];return s&&s.length>=3?s:null}
 function trendOf(n){const s=histOf(n);if(!s)return null;
  const cur=s[s.length-1][1];const prices=s.map(e=>e[1]);
@@ -1552,6 +1664,8 @@ function phistRender(n,v,k,sl){
  if(bestCh)h+='<p class="hint" style="margin:2px 0 0">הכי זול עכשיו: <b>'+money(bestP)+'</b> ב'+esc(bestCh)+'</p>';
  const t=trendOf(n);
  if(!t){
+  if(HISTFAIL){h+='<p class="hint" style="margin:8px 0 0">📈 היסטוריית המחירים לא נטענה. בדקו את החיבור ונסו שוב.</p>'
+    +'<button type="button" class="ghost" data-hretry="1" style="width:100%;margin-top:8px;min-height:44px">🔄 ניסיון נוסף</button>';el.innerHTML=h;return}
   if(!PHIST||!Object.keys(PHIST).length){
    h+='<p class="hint" style="margin:8px 0 0">📈 טוען היסטוריית מחירים…</p>';el.innerHTML=h;
    if(!_phistLoading){_phistLoading=true;loadHist().then(()=>{_phistLoading=false;
@@ -1560,9 +1674,10 @@ function phistRender(n,v,k,sl){
   h+='<p class="hint" style="margin:8px 0 0">📈 אין עדיין היסטוריית מחירים למוצר הזה.</p>';el.innerHTML=h;return}
  const s=t.s,dd=d=>{const q=d.split('-');return q[2]+'/'+q[1]+'/'+q[0]};
  const minE=s.reduce((a,b)=>b[1]<a[1]?b:a),maxE=s.reduce((a,b)=>b[1]>a[1]?b:a);
- const rows=[['מחיר אחרון ('+dd(s[s.length-1][0])+')',money(t.cur)],
-  ['הכי זול ('+dd(minE[0])+')',money(t.min)],
-  ['הכי יקר ('+dd(maxE[0])+')',money(t.max)],
+ const chAt=d=>{const c=histChain(n,d);return c?' · '+esc(c):''};
+ const rows=[['מחיר אחרון ('+dd(s[s.length-1][0])+')',money(t.cur)+chAt(s[s.length-1][0])],
+  ['הכי זול ('+dd(minE[0])+')',money(t.min)+chAt(minE[0])],
+  ['הכי יקר ('+dd(maxE[0])+')',money(t.max)+chAt(maxE[0])],
   ['מול לפני שבוע',t.diff===0?'ללא שינוי':(t.diff<0?'▼ ירד ':'▲ עלה ')+money(Math.abs(t.diff))]];
  h+='<div style="margin-top:10px"><b style="font-size:15px">📈 היסטוריית מחירים</b>'
   +'<p class="hint" style="margin:2px 0 8px">המחיר הזול ביותר מבין הרשתות, '+s.length+' ימים אחרונים</p>'
@@ -1570,10 +1685,16 @@ function phistRender(n,v,k,sl){
   +'<div class="sprows">'+rows.map(r=>'<div class="sprow"><span>'+esc(r[0])+'</span><b>'+r[1]+'</b></div>').join('')+'</div></div>';
  el.innerHTML=h;
 }
+{const ph=document.getElementById('phist');if(ph)ph.addEventListener('click',e=>{if(!e.target.closest('[data-hretry]'))return;
+ HISTFAIL=false;const n=document.getElementById('pn').textContent;
+ ph.innerHTML='<p class="hint" style="margin:8px 0 0">📈 טוען היסטוריית מחירים…</p>';
+ loadHist().then(()=>{if(!$('psheet').hidden&&$('pn').textContent===n){const[v,k]=resolve(n);phistRender(n,v,k,saleOf(n))}})})}
 function sparkOpen(n){if(demoLock('phist'))return;const t=trendOf(n);if(!t)return;
  let el=document.getElementById('sparksheet');if(!el){el=document.createElement('div');el.id='sparksheet';el.className='sheet';document.body.appendChild(el);el.onclick=e=>{if(e.target===el||e.target.dataset.x)el.hidden=true}}
  const s=t.s;const dd=d=>{const p=d.split('-');return p[2]+'/'+p[1]};
- const rows=[['מחיר היום',money(t.cur)],['הכי זול ('+dd(s.reduce((a,b)=>b[1]<a[1]?b:a)[0])+')',money(t.min)],['הכי יקר',money(t.max)]];
+ const minE2=s.reduce((a,b)=>b[1]<a[1]?b:a),maxE2=s.reduce((a,b)=>b[1]>a[1]?b:a);
+ const chAt2=d=>{const c=histChain(n,d);return c?' · '+esc(c):''};
+ const rows=[['מחיר היום',money(t.cur)+chAt2(s[s.length-1][0])],['הכי זול ('+dd(minE2[0])+')',money(t.min)+chAt2(minE2[0])],['הכי יקר ('+dd(maxE2[0])+')',money(t.max)+chAt2(maxE2[0])]];
  el.hidden=false;
  el.innerHTML='<div class="sheetin" role="dialog" aria-modal="true" aria-label="היסטוריית מחיר"><h3 style="margin:0 0 2px">📈 '+esc(n)+'</h3><p class="hint" style="margin:0 0 10px">המחיר הזול ביותר מבין הרשתות, '+s.length+' ימים אחרונים</p><div class="spark">'+sparkSVG(s)+'</div><div class="sprows">'+rows.map(r=>'<div class="sprow"><span>'+esc(r[0])+'</span><b>'+r[1]+'</b></div>').join('')+'</div><div class="prow"><button type="button" class="ghost" data-x="1">סגירה</button></div></div>';}
 /* ---- AI shopping assistant ---- */
@@ -1609,11 +1730,58 @@ async function aiSend(msg){
 }
 
 function pdate(e){const p=String(e).split('-');return p.length===3?(+p[2])+'/'+(+p[1]):e}
-function promoRender(){const card=$('promoCard');if(!card)return;if(isDemo()){card.hidden=false;$('promoBody').innerHTML=lockBtn('deals','🏷️ מבצעים על מה שברשימה');return}const open=list().filter(x=>!x.d);const myCh=OFFMAP[CHAIN]||CHAIN;const rows=[];
+/* Deal alerts: in-app banner once/day for open items on deal at the user's chain,
+   plus one family push/day (shared DB marker, like price-drop). Opt-out is per
+   device (localStorage): turning it off here stops this device's banner and its
+   push trigger, but another family device may still trigger the daily push. */
+const DEAL_K='shop-deal-alert-v1';
+const dealState=()=>{try{return JSON.parse(localStorage.getItem(DEAL_K))||{}}catch(e){return{}}};
+const dealSave=o=>{try{localStorage.setItem(DEAL_K,JSON.stringify(o))}catch(e){}};
+let _dealPushTried=false,_dealShownSig=null,_dealDismissed=false;
+function dealBanner(){
+ const bar=document.getElementById('dealbar');if(!bar)return;
+ const st=dealState(),opt=document.getElementById('dealOpt'),row=document.getElementById('dealOptRow');
+ if(row)row.hidden=isDemo();
+ if(opt)opt.checked=!st.off;
+ if(isDemo()||st.off){bar.hidden=true;return}
+ const deals=list().filter(x=>!x.d).map(x=>({n:x.n,s:promoOf(x.n,CHAIN)})).filter(x=>x.s);
+ if(!deals.length){bar.hidden=true;return}
+ const today=localDay();
+ const sig=deals.map(x=>x.n).sort().join('|').split('').reduce((a,c)=>((a*31+c.charCodeAt(0))>>>0),7).toString(36);
+ if(st.date!==today||(_dealShownSig===sig&&!_dealDismissed)){
+  if(st.date===today&&_dealShownSig===sig){bar.hidden=false}
+  else{
+  bar.innerHTML='<b>🏷️ מבצע ב'+esc(CHAIN)+' על מה שברשימה:</b> '
+   +deals.slice(0,3).map(x=>esc(x.n)+' — '+esc(x.s.d)).join(' · ')
+   +(deals.length>3?' · ועוד '+(deals.length-3):'')
+   +'<span style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">'
+   +'<button type="button" id="dealX" style="background:#1f8a4c;color:#fff;border:0;border-radius:10px;min-height:40px;padding:0 14px;font-weight:700;cursor:pointer">סגירה</button>'
+   +'<button type="button" id="dealOff" style="background:transparent;color:inherit;border:1.5px solid #1f8a4c;border-radius:10px;min-height:40px;padding:0 14px;font-weight:600;cursor:pointer">לא להציג שוב</button></span>';
+  bar.hidden=false;
+  _dealShownSig=sig;_dealDismissed=false;
+  dealSave({...st,date:today,sig});
+  const x=bar.querySelector('#dealX');if(x)x.onclick=()=>{_dealDismissed=true;bar.hidden=true};
+  const o=bar.querySelector('#dealOff');if(o)o.onclick=()=>{dealSave({...dealState(),off:1});_dealDismissed=true;bar.hidden=true;const c=document.getElementById('dealOpt');if(c)c.checked=false};
+  }
+ }else bar.hidden=true;
+ /* one push/day for the family; marker doc prevents duplicates across devices */
+ if(!_dealPushTried&&DB&&!READONLY){_dealPushTried=true;
+  (async()=>{try{const mark=await DB.doc('notif/deal').get();
+   if(mark&&mark.exists&&mark.data()&&mark.data().d===today)return;
+   await DB.doc('notif/deal').set({d:today,sig,t:Date.now()});
+   window.__push&&window.__push('🏷️ מבצע על מה שברשימה',
+    deals.slice(0,3).map(x=>x.n+' — '+x.s.d).join(' · ')+(deals.length>3?' · ועוד '+(deals.length-3):''),'deal-'+today);
+  }catch(e){}})()}
+}
+{const o=document.getElementById('dealOpt');if(o)o.addEventListener('change',()=>{
+ const st=dealState();if(o.checked)delete st.off;else st.off=1;dealSave(st);
+ if(!o.checked){const b=document.getElementById('dealbar');if(b)b.hidden=true}
+ else{const st2=dealState();delete st2.date;dealSave(st2);dealBanner()}})}
+function promoRender(){const card=$('promoCard');if(!card)return;if(isDemo()){card.hidden=false;$('promoBody').innerHTML=lockBtn('deals','🏷️ מבצעים על מה שברשימה');try{dealBanner()}catch(e){}return}const open=list().filter(x=>!x.d);const myCh=OFFMAP[CHAIN]||CHAIN;const rows=[];
  open.forEach(x=>{const hits=Object.keys(OFF).map(ch=>({ch,s:promoOf(x.n,ch)})).filter(h=>h.s);if(!hits.length)return;
   hits.sort((a,b)=>(a.ch===myCh?-1:b.ch===myCh?1:a.s.p/a.s.q-b.s.p/b.s.q));
   rows.push(`<div style="padding:8px 0;border-top:1px solid var(--line)"><b>${esc(x.n)}</b>`+hits.slice(0,4).map(h=>`<div style="font-size:14px;margin-top:3px${h.ch===myCh?';font-weight:700;color:#1f8a4c':''}">${esc(h.ch)}: ${h.s.cl?'👑 ':''}${esc(h.s.d)}${h.s.e?` <span style="opacity:.7">· עד ${pdate(h.s.e)}</span>`:''}</div>`).join('')+'</div>')});
- card.hidden=!rows.length;$('promoBody').innerHTML=rows.join('')}
+ card.hidden=!rows.length;$('promoBody').innerHTML=rows.join('');try{dealBanner()}catch(e){}}
 function sub(x){
  const r=REF[x.n],bits=[];
  const U=(r&&r[1])||(typeof EST!=='undefined'&&EST[x.n]&&EST[x.n][1])||'';
@@ -1895,7 +2063,7 @@ function smartSplit(){
  chs.forEach(ch=>{let cov=0,t=0;items.forEach(x=>{if(x.byCh[ch]!=null){cov++;t+=x.byCh[ch]*x.q}else t+=x.best*x.q});if(cov>bestCov||(cov===bestCov&&t<singleBest)){bestCov=cov;singleBest=t;singleCh=ch}});
  const groups={};items.forEach(x=>{(groups[x.bch]=groups[x.bch]||[]).push(x)});
  const usedChains=Object.keys(groups);
- return{items,groups,usedChains,splitTotal,singleBest,singleCh,savings:singleBest-splitTotal};
+ return{items,groups,usedChains,splitTotal,singleBest,singleCh,savings:singleBest-splitTotal,openCount:open.length};
 }
 function splitSecHTML(ss){
  if(!ss||ss.savings<2||ss.usedChains.length<2)return'';
@@ -1903,7 +2071,9 @@ function splitSecHTML(ss){
  return `<div style="border-top:2px solid #1f8a4c;margin-top:14px;padding-top:11px"><h4 style="margin:0 0 2px;font-size:16px">🧠 קנייה חכמה — פיצול בין רשתות</h4>`+
   `<p class="hint" style="margin:0 0 9px">מפצלים את הקנייה וחוסכים עוד <b style="color:#1f8a4c">${money(ss.savings)}</b> לעומת הרשת הזולה ביותר (${esc(ss.singleCh)}).</p>`+
   ord.map(g=>`<div style="padding:7px 0;border-top:1px solid var(--line)"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(g.ch)}</b><b>${money(g.sub)}</b></div><div class="hint" style="font-size:12.5px;margin-top:2px">${g.items.map(x=>esc(x.n)+(x.q>1?' ×'+x.q:'')).join(' · ')}</div></div>`).join('')+
-  `<p class="hint" style="font-size:12.5px;margin-top:8px">סה״כ בפיצול: <b>${money(ss.splitTotal)}</b> · במקום ${money(ss.singleBest)} ברשת אחת</p></div>`;
+  `<p class="hint" style="font-size:12.5px;margin-top:8px">סה״כ בפיצול: <b>${money(ss.splitTotal)}</b> · במקום ${money(ss.singleBest)} ברשת אחת`
+  +(ss.items.length<ss.openCount?` · החישוב על ${ss.items.length} מתוך ${ss.openCount} מוצרים שיש להם מחיר ברשתות`:'')
+  +`</p><p class="hint" style="font-size:12.5px;margin-top:4px">🚗 שווה רק אם ממילא עוברים ליד שתי הרשתות — נסיעה נוספת עלולה למחוק את החיסכון.</p></div>`;
 }
 function cmpBtn(){const b=$('cmpGo');if(!b)return;const{open,res}=cmpCalc();if(open.length<2||res.length<2){b.hidden=true;return}
  b.hidden=false;const cur=res.find(r=>r.ch===(OFFMAP[CHAIN]||CHAIN)),best=res[0];
@@ -2066,6 +2236,8 @@ function updateFam(){try{const bx=$('fambox'),cd=$('famcode');if(!bx||!cd)return
   if(fc)fc.hidden=true;if(fw)fw.hidden=true;
   if(fi&&!fi.dataset.dlock){fi.dataset.dlock='1';fi.insertAdjacentHTML('beforeend',' <span aria-hidden="true">🔒</span>');fi.setAttribute('aria-label','הזמנת בן משפחה — נעול בדמו, זמין ברשימה אמיתית')}
   if(fq&&!fq.dataset.dlock){fq.dataset.dlock='1';fq.insertAdjacentHTML('beforeend',' <span aria-hidden="true">🔒</span>');fq.setAttribute('aria-label','קוד QR להזמנה — נעול בדמו, זמין ברשימה אמיתית')}
+  const fr=document.getElementById('famrotate');
+  if(fr&&!fr.dataset.dlock){fr.dataset.dlock='1';fr.insertAdjacentHTML('beforeend',' <span aria-hidden="true">🔒</span>');fr.setAttribute('aria-label','החלפת קוד משפחתי — נעול בדמו, זמין ברשימה אמיתית')}
   return}
  const c=window.__fam&&window.__fam();if(c){cd.textContent=c;bx.hidden=false}else{bx.hidden=true}}catch(e){}}
 updateFam();setTimeout(updateFam,1500);document.addEventListener('visibilitychange',updateFam);
@@ -2158,6 +2330,71 @@ function qrSVG(text,px){
  el.querySelector('#qrX').onclick=()=>{el.hidden=true};
  el.querySelector('#qrCp').onclick=async()=>{try{await navigator.clipboard.writeText(url);toast('קישור ההזמנה הועתק')}catch(e){prompt('העתיקו את הקישור:',url)}};
  el.querySelector('#qrShare').onclick=async()=>{if(navigator.share){try{await navigator.share({title:'תביא גם',text:'הצטרפו לרשימת הקניות שלנו',url});return}catch(e){if(e&&e.name==='AbortError')return}}try{await navigator.clipboard.writeText(url);toast('קישור ההזמנה הועתק')}catch(e){prompt('העתיקו את הקישור:',url)}};}}
+/* 1.2 code rotation UI. The backend RPC does not exist yet, so this probes only
+   after an explicit confirm and degrades to a "coming soon" message, changing
+   nothing. On success it shows the new code + fresh QR/share and reloads on close. */
+{const fr=document.getElementById('famrotate');if(fr)fr.onclick=()=>{
+ if(demoLock('rotate'))return;
+ let el=document.getElementById('rotsheet');if(!el){el=document.createElement('div');el.id='rotsheet';el.className='sheet';document.body.appendChild(el)}
+ const showConfirm=()=>{el.innerHTML=`<div class="sheetin" role="dialog" aria-modal="true" aria-label="החלפת קוד משפחתי" style="text-align:center">
+  <div style="font-size:44px" aria-hidden="true">🔑</div><h3 style="margin:4px 0">החלפת קוד משפחתי</h3>
+  <p class="hint" style="font-size:15px;line-height:1.6">אם הקוד שלכם דלף למישהו שלא אמור לראות את הרשימה, אפשר להחליף אותו בקוד חדש.<br>
+  <b>שימו לב:</b> אחרי ההחלפה, כל בני המשפחה יצטרכו להיכנס עם הקוד החדש, וקישורי הזמנה וקודי QR ישנים יפסיקו לעבוד. הרשימה עצמה נשמרת כמו שהיא.</p>
+  <p class="hint" id="rotMsg" role="alert" style="font-size:15px;font-weight:700"></p>
+  <div class="prow"><button type="button" class="add" id="rotGo">החלפת הקוד</button><button type="button" class="ghost" id="rotX">ביטול</button></div></div>`;
+  el.hidden=false;
+  el.querySelector('#rotX').onclick=()=>{el.hidden=true};
+  el.querySelector('#rotGo').onclick=async()=>{
+   const go=el.querySelector('#rotGo'),msg=el.querySelector('#rotMsg');
+   go.disabled=true;go.textContent='מחליף…';msg.textContent='';
+   try{const r=await window.__shopRotate();
+    if(r&&r.ok&&r.code){updateFam();showDone(r.code);return}
+    throw Object.assign(new Error('rotate failed'),{code:'unavailable'})}
+   catch(e){go.disabled=false;go.textContent='החלפת הקוד';
+    if(e&&e.code==='rate_limited')msg.textContent='⏳ יותר מדי ניסיונות. נסו שוב בעוד '+(e.retryAfter?Math.ceil(e.retryAfter/60):1)+' דקות.';
+    else if(e&&(e.status===404||e.pgcode==='PGRST202'||e.code==='unavailable'))
+     msg.textContent='החלפת קוד תהיה זמינה בקרוב. בינתיים הקוד הנוכחי ממשיך לעבוד כרגיל, ולא השתנה כלום.';
+    else msg.textContent='ההחלפה נכשלה, והקוד הנוכחי ממשיך לעבוד כרגיל. נסו שוב בעוד רגע.'}}};
+ const showDone=code=>{const url=location.origin+location.pathname+'#join='+encodeURIComponent(code);
+  el.innerHTML=`<div class="sheetin" role="dialog" aria-modal="true" aria-label="הקוד החדש" style="text-align:center">
+  <div style="font-size:44px" aria-hidden="true">✅</div><h3 style="margin:4px 0">הקוד הוחלף!</h3>
+  <p class="hint" style="font-size:15px;line-height:1.6">זה הקוד המשפחתי החדש. שלחו אותו לבני המשפחה — הקוד הישן כבר לא עובד.</p>
+  <div style="background:var(--bg,#f4efe6);border-radius:12px;padding:12px;font:700 20px ui-monospace,monospace;direction:ltr;word-break:break-all;margin:10px 0">${esc(code)}</div>
+  <div style="margin:12px auto;width:fit-content">${qrSVG(url,220)}</div>
+  <div class="prow"><button type="button" class="add" id="rotShare">📲 שיתוף הקישור</button><button type="button" class="ghost" id="rotCp">📋 העתקה</button></div>
+  <button type="button" class="ghost" id="rotDone" style="width:100%;margin-top:8px">סגירה וחיבור מחדש</button></div>`;
+  el.hidden=false;
+  el.querySelector('#rotCp').onclick=async()=>{try{await navigator.clipboard.writeText(url);toast('קישור ההזמנה הועתק')}catch(e){prompt('העתיקו את הקישור:',url)}};
+  el.querySelector('#rotShare').onclick=async()=>{if(navigator.share){try{await navigator.share({title:'תביא גם',text:'הצטרפו לרשימת הקניות שלנו',url});return}catch(e){if(e&&e.name==='AbortError')return}}try{await navigator.clipboard.writeText(url);toast('קישור ההזמנה הועתק')}catch(e){prompt('העתיקו את הקישור:',url)}};
+  el.querySelector('#rotDone').onclick=()=>location.reload()};
+ el.onclick=e=>{if(e.target===el)el.hidden=true};
+ showConfirm()}}
+/* 5. Export/backup. The JSON deliberately excludes the family code and member ids.
+   Allowed in demo too (exports the sample list; harmless and shows the feature). */
+function exportData(){return{app:'tavi-gam',version:1,exportedAt:new Date().toISOString(),
+ chain:CHAIN,budget:BUDGET||0,staples:STAPLES.slice(),
+ items:list().map(x=>({n:x.n,q:x.q,c:x.c,d:!!x.d,note:x.note||'',u:!!x.u})),
+ history:HIST.map(h=>({t:h.t,total:h.total,save:h.save||0,count:h.count,chain:h.chain,items:h.items})),
+ freq:FREQ}}
+{const b=document.getElementById('expJson');if(b)b.onclick=()=>{
+ try{const blob=new Blob([JSON.stringify(exportData(),null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download='tavi-gam-backup-'+new Date().toISOString().slice(0,10)+'.json';
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),3000);
+  toast('הגיבוי הורד (בלי הקוד המשפחתי)')}catch(e){toast('ההורדה נכשלה, נסו שוב')}}}
+function waListText(){
+ const it=list(),open=it.filter(x=>!x.d),done=it.filter(x=>x.d);
+ let t='🛒 תביא גם · רשימת קניות ('+CHAIN+')\n';
+ AISLES.forEach((a,ci)=>{const g=open.filter(x=>x.c===ci);
+  if(g.length)t+='\n'+a+':\n'+g.map(x=>(x.u?'🎯 ':'• ')+x.n+(x.q>1?' ×'+x.q:'')+(x.note?' ('+x.note+')':'')).join('\n')+'\n'});
+ if(done.length)t+='\n✅ כבר נקנה:\n'+done.map(x=>'✓ '+x.n+(x.q>1?' ×'+x.q:'')).join('\n')+'\n';
+ return t}
+{const b=document.getElementById('expWa');if(b)b.onclick=async()=>{
+ if(!list().length){toast('אין מה לשתף');return}
+ const t=waListText();
+ if(navigator.share){try{await navigator.share({text:t});return}catch(e){if(e&&e.name==='AbortError')return}}
+ try{await navigator.clipboard.writeText(t);toast('הועתק! אפשר להדביק בוואטסאפ')}
+ catch(e){openWA('',t)}}}
 window.openReport=()=>{const el=$('repsheet');if(!el)return;el.hidden=false;const fm=$('repform'),dn=$('repdone');if(fm)fm.hidden=false;if(dn)dn.hidden=true;const m=el.querySelector('#repmsg'),cat=el.querySelector('#repcat'),em=el.querySelector('#repemail'),ug=el.querySelector('#repurg');if(m)m.value='';if(cat)cat.value='';if(em)em.value='';if(ug)ug.value='normal';el.querySelectorAll('.rk').forEach(b=>b.classList.toggle('on',b.dataset.k==='bug'));setTimeout(()=>{m&&m.focus()},40)};
 function openWA(num,text){const q=(num?'phone='+num+'&':'')+'text='+encodeURIComponent(text||'');const ua=navigator.userAgent;const mob=/Android|iPhone|iPad|iPod/i.test(ua)||(navigator.maxTouchPoints>1&&/Macintosh/.test(ua));if(mob){let t=0;const clr=()=>{clearTimeout(t);document.removeEventListener('visibilitychange',clr);window.removeEventListener('pagehide',clr)};document.addEventListener('visibilitychange',clr);window.addEventListener('pagehide',clr);t=setTimeout(()=>{clr();if(document.visibilityState==='visible'&&!document.hidden)location.href='https://api.whatsapp.com/send?'+q},1800);location.href='whatsapp://send?'+q}else{const w=window.open('https://web.whatsapp.com/send?'+q,'_blank','noopener');if(!w)location.href='https://web.whatsapp.com/send?'+q}}
 function waHandoff(){const code=(window.__fam&&window.__fam())||'';const txt=('שלום 👋 דיווחתי עכשיו על פנייה באפליקציית "תביא גם" ואשמח להמשך טיפול כאן.\n(קוד משפחה: '+code+')');openWA(WA_NUM,txt)}
@@ -2187,7 +2424,7 @@ function totals(){
  $('total').innerHTML=priced.length?`<span>סה״כ משוער (${priced.length} מתוך ${it.length} פריטים עם מחיר${ne?`, ${ne} מהם הערכה`:''})<br>נשאר לקנות: ${ne?moneyEst(left):money(left)}</span><b>${ne?moneyEst(sum):money(sum)}</b>`
   :`<span>הוסיפו מחיר ליד הפריטים כדי לראות סה״כ והשוואה בין רשתות.</span><b>—</b>`;
  let body;const{open,res}=cmpCalc();const myCh=(typeof OFFMAP!=='undefined'&&OFFMAP[CHAIN])||CHAIN;
- if(!Object.keys(OFF).length)body='<p>מחירי הרשתות עוד נטענים…</p>';
+ if(!Object.keys(OFF).length)body=OFFFAIL?'<p>⚠️ מחירי הרשתות לא נטענו. בדקו את החיבור — ננסה שוב אוטומטית, או רעננו את הדף.</p>':'<p>מחירי הרשתות עוד נטענים…</p>';
  else if(!open.length)body='<p>הוסיפו מוצרים לרשימה, ותראו כאן כמה הרשימה שלכם עולה בכל רשת לפי המחירים של היום.</p>';
  else if(!res.length)body='<p>לא מצאנו את המוצרים שברשימה בקובצי המחירים של הרשתות.</p>';
  else{const max=Math.max(...res.map(r=>r.sum)),gm=Math.max(...res.map(r=>r.got)),best=res.find(r=>r.got===gm);
@@ -2198,15 +2435,26 @@ function totals(){
  cost();
 }
 /* ---------- actions ---------- */
+/* normalized key for duplicate detection: quotes/punctuation/spacing, final-letter
+   forms and a leading definite ה are trivial variants. Anything else (e.g. חלב vs
+   חלב 3%) is a different product and is never merged. */
+const dupKey=s=>{let k=norm(s).replace(/[.,;:!?()\[\]{}"״׳'`]/g,'').replace(/\s+/g,' ').trim().toLowerCase()
+ .replace(/ך/g,'כ').replace(/ם/g,'מ').replace(/ן/g,'נ').replace(/ף/g,'פ').replace(/ץ/g,'צ');
+ if(k.length>2&&k[0]==='ה')k=k.slice(1);return k};
 function add(raw){
  let t=raw.trim();if(!t)return;
  let q=1;const m=t.match(/^(\d+)\s+(.+)$/),m2=t.match(/^(.+?)\s+[x×]?(\d+)$/);
  if(m&&+m[1]<100){q=+m[1];t=m[2]}else if(m2&&+m2[2]<100){t=m2[1];q=+m2[2]}
  q=Math.max(1,Math.min(q,99));
  t=t.slice(0,60);
- const ex=list().find(x=>x.n===t);
- if(ex){ITEMS[ex.id].q=Math.min(99,(+ITEMS[ex.id].q||1)+q);ITEMS[ex.id].d=false;ITEMS[ex.id].by='';ITEMS[ex.id].add=ME;ITEMS[ex.id].bump=Date.now();push(ex.id)}
- else{const id=uid(),c=guess(t),[pp,ss]=resolve(t,c);ITEMS[id]={n:t,q:Math.max(1,Math.min(q,99)),c,d:false,p:pp,src:ss,add:ME};push(id)}
+ const dk=dupKey(t);
+ const canon=ALL.find(n=>dupKey(n)===dk);if(canon)t=canon;
+ const cands=list().filter(x=>dupKey(x.n)===dk);
+ const ex=cands.find(x=>!x.d)||cands[0];
+ if(ex){const was=ex.n;ITEMS[ex.id].q=Math.min(99,(+ITEMS[ex.id].q||1)+q);ITEMS[ex.id].d=false;ITEMS[ex.id].by='';ITEMS[ex.id].add=ME;ITEMS[ex.id].bump=Date.now();push(ex.id);
+  if(was!==t)toast(`״${t}״ כבר ברשימה כ״${was}״ — הוספנו עוד יחידה`);
+  FREQ[was]=(FREQ[was]||0)+1;saveLocal();return}
+ const id=uid(),c=guess(t),[pp,ss]=resolve(t,c);ITEMS[id]={n:t,q:Math.max(1,Math.min(q,99)),c,d:false,p:pp,src:ss,add:ME};push(id);
  FREQ[t]=(FREQ[t]||0)+1;saveLocal();
 }
 const restore=snap=>{snap.forEach(x=>{const {id,...r}=x;ITEMS[id]=r;push(id)});render()};
@@ -2235,7 +2483,9 @@ $('f').addEventListener('submit',e=>{e.preventDefault();
 $('budget').value=BUDGET||'';
 $('budget').addEventListener('change',()=>{const v=parseInt($('budget').value.replace(/[^0-9]/g,''),10);BUDGET=v>0&&v<100000?v:0;$('budget').value=BUDGET||'';pushChain();cost()});
 $('chain').addEventListener('change',()=>{CHAIN=$('chain').value;render();pushChain();toast('מציג מחירים של '+CHAIN)});
-{const pb=document.getElementById('pupdBody');if(pb)pb.addEventListener('click',e=>{const b=e.target.closest('.pupd-chg');if(!b)return;const n=b.dataset.padd;if(!n)return;add(n);render();toast('✓ '+n+' נוסף לרשימה')})}
+{const pb=document.getElementById('pupdBody');if(pb)pb.addEventListener('click',e=>{
+ if(e.target.closest('#pupdRetry')){OFFFAIL=false;pupdRender();loadOff();loadHist();return}
+ const b=e.target.closest('.pupd-chg');if(!b)return;const n=b.dataset.padd;if(!n)return;add(n);render();toast('✓ '+n+' נוסף לרשימה')})}
 $('chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;
  if(b.dataset.pre){if(demoLock('baskets'))return;const before=new Set(Object.keys(ITEMS));PRESETS[b.dataset.pre].forEach(n=>{if(!list().some(x=>x.n===n))add(n)});render();
   const added=Object.keys(ITEMS).filter(k=>!before.has(k));
@@ -2301,6 +2551,37 @@ async function finishTrip(){
  got.forEach(x=>{delete ITEMS[x.id];push(x.id)});const n=addStaples();saveLocal();render();
  toast(`נשמרה קנייה של ${money(total)}${n?` · ${n} מוצרים קבועים נוספו`:''}`);
  setTimeout(()=>{try{maybeSharePrompt()}catch(e){}},700);
+ setTimeout(()=>{try{maybeInstallPrompt()}catch(e){}},1800);
+}
+/* 2.3 PWA install banner: once, after a completed shopping, never in demo or
+   when already installed/standalone. Uses the captured beforeinstallprompt when
+   available; iOS Safari gets share-sheet instructions instead. */
+function maybeInstallPrompt(){
+ if(isDemo())return;
+ const standalone=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
+ if(standalone)return;
+ const K='shop-install-v1';let st={};try{st=JSON.parse(localStorage.getItem(K))||{}}catch(e){}
+ if(st.installed||st.dismissed||st.shown)return;
+ const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ if(!window.__bip&&!ios)return;
+ st.shown=1;try{localStorage.setItem(K,JSON.stringify(st))}catch(e){}
+ let el=document.getElementById('instbar');
+ if(!el){el=document.createElement('div');el.id='instbar';el.setAttribute('role','status');
+  el.style.cssText='position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:24;background:var(--paper);color:var(--ink);border:1.5px solid var(--line);border-radius:16px;padding:14px 16px;box-shadow:0 10px 30px rgba(0,0,0,.25);font:600 15px system-ui';
+  document.body.appendChild(el)}
+ el.innerHTML='<b>📲 להתקין את ״תביא גם״ במסך הבית?</b><div style="margin-top:4px;font-weight:500">ככה הרשימה נפתחת בלחיצה אחת, כמו אפליקציה רגילה — גם בלי קליטה בסופר.</div>'
+  +(window.__bip?'':'<div style="margin-top:6px;font-weight:500">באייפון: לוחצים על כפתור השיתוף ⬆️ בדפדפן, ואז ״הוספה למסך הבית״.</div>')
+  +'<span style="display:flex;gap:8px;margin-top:10px">'
+  +(window.__bip?'<button type="button" id="instGo" style="background:#1f8a4c;color:#fff;border:0;border-radius:10px;min-height:44px;padding:0 16px;font-weight:800;cursor:pointer">התקנה</button>':'')
+  +'<button type="button" id="instX" style="background:transparent;color:inherit;border:1.5px solid var(--line);border-radius:10px;min-height:44px;padding:0 16px;font-weight:600;cursor:pointer">לא עכשיו</button></span>';
+ el.hidden=false;
+ const save=o=>{try{localStorage.setItem(K,JSON.stringify({...st,...o}))}catch(e){}};
+ el.querySelector('#instX').onclick=()=>{save({dismissed:1});el.hidden=true};
+ const go=el.querySelector('#instGo');
+ if(go)go.onclick=async()=>{const bip=window.__bip;el.hidden=true;if(!bip)return;
+  try{bip.prompt();const ch=await bip.userChoice;
+   if(ch&&ch.outcome==='accepted')save({installed:1});else save({dismissed:1});
+   window.__bip=null}catch(e){save({dismissed:1})}};
 }
 $('finish').addEventListener('click',()=>{
  const got=list().filter(x=>x.d);
