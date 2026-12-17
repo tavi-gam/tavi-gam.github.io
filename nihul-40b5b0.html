@@ -3,12 +3,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://iqspnyespxskqrznpvcz.supabase.co; base-uri 'self'; form-action 'self'; object-src 'none'">
 <meta name="robots" content="noindex,nofollow">
-<title>תביא גם</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<title>תביא גם · ניהול משפחה</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
-:root{--ink:#1d2433;--paper:#fffdf8;--line:#e6dfd2;--acc:#d8452e;--blue:#1f5fbf;--mut:#6b7280;--shadow:0 6px 18px -10px rgba(30,25,15,.22)}
+:root{--ink:#1d2433;--paper:#fffdf8;--line:#cfc4ae;--acc:#d8452e;--blue:#1f5fbf;--mut:#4b5568;--shadow:0 6px 18px -10px rgba(30,25,15,.22)}
 *{box-sizing:border-box}body{margin:0;font-family:Rubik,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;background:#f4efe6;color:var(--ink);font-size:16px}
 .wrap{max-width:720px;margin:0 auto;padding:16px}
 h1{font-size:25px;margin:6px 0 2px;font-weight:900;letter-spacing:-.025em}h2{font-size:19px;margin:18px 0 8px;font-weight:800;letter-spacing:-.015em}.mut{color:var(--mut);font-size:14px}
@@ -19,7 +19,24 @@ textarea{min-height:90px;resize:vertical}
 label{display:grid;gap:6px;margin:10px 0;font-weight:500}
 button{min-height:46px;border:0;border-radius:12px;padding:0 16px;background:var(--acc);color:#fff;font-weight:600;cursor:pointer;transition:transform .08s,box-shadow .15s}button:active{transform:scale(.97)}
 button.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}button.blue{background:var(--blue)}
-button.sm{min-height:36px;padding:0 10px;font-size:14px}
+button.sm{min-height:40px;padding:0 12px;font-size:14px}
+button:disabled{opacity:.55;cursor:wait}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.err{background:#fde8e4;color:#8c1d0e;border:1px solid #e8a294;border-radius:12px;padding:10px 12px;font-weight:600}
+[data-theme=dark] .err{background:#4a2620;color:#ffb4a2;border-color:#7a3a2e}
+.hint{color:var(--mut);font-size:14px;margin:4px 0 10px}
+.count{color:var(--mut);font-size:13px;text-align:left}
+.dirty{color:#9a5b00;font-weight:700;font-size:14px}
+[data-theme=dark] .dirty{color:#f2b04a}
+.preview{border:2px dashed var(--line);border-radius:14px;padding:12px;margin:10px 0;background:var(--paper)}
+.memmeta{color:var(--mut);font-size:13px}
+.tblwrap{overflow-x:auto}
+.res button[aria-selected=true]{background:#f3e9d7}
+[data-theme=dark] .res button[aria-selected=true]{background:#2a2f38}
+input[type=checkbox]{width:26px;min-height:26px;flex:none}
+@media(max-width:560px){.row{flex-direction:column;align-items:stretch}.row>*{width:100%}
+ .hdr{flex-direction:column;align-items:stretch!important}.hdr .acts{flex-wrap:wrap}
+ .memrow{flex-wrap:wrap}h1{font-size:22px}}
 .memrow{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
 .memrow:first-child{border-top:0}
 .mav{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:15px;color:#fff;flex:none}
@@ -42,34 +59,43 @@ th{font-size:13px;color:var(--mut);font-weight:600}
 </style></head><body><div class="wrap">
 
 <div id="login" class="card" style="margin-top:40px">
- <h1>🔒 כניסה</h1>
- <form id="lform">
-  <label>קוד משפחה<input id="lcode" autocomplete="off" inputmode="numeric"></label>
-  <label>סיסמה<input id="lpass" type="password" autocomplete="current-password"></label>
-  <button type="submit" style="width:100%">כניסה</button>
-  <p id="lerr" class="mut" role="alert"></p>
+ <h1>🔒 תביא גם · ניהול משפחה</h1>
+ <p class="hint">כניסה למנהל המשפחה: מחירים שמורים, מוצרי המשפחה, הודעה לבני המשפחה וניהול חברים.</p>
+ <form id="lform" novalidate>
+  <label>קוד משפחה<input id="lcode" autocomplete="off" inputmode="numeric" autofocus></label>
+  <label>סיסמה<span style="display:flex;gap:8px"><input id="lpass" type="password" autocomplete="current-password" style="flex:1">
+   <button type="button" class="ghost" id="lshow" aria-pressed="false" aria-label="הצגת סיסמה" style="flex:0 0 auto">👁️ הצגה</button></span></label>
+  <p id="lerr" class="err" role="alert" hidden></p>
+  <button type="submit" id="lbtn" style="width:100%">כניסה</button>
  </form>
 </div>
 
 <div id="app" hidden>
- <div class="row" style="justify-content:space-between"><div><h1>⚙️ ניהול · תביא גם</h1><div class="mut" id="famcode"></div><div class="mut">שינויים כאן מופיעים אצל כל בני המשפחה</div></div>
-  <div style="flex:0 0 auto;display:flex;gap:6px;align-items:center"><button class="ghost sm" id="theme" aria-label="מצב כהה או בהיר">🌙 כהה</button>
-  <a href="control-6543fc.html" class="ghost sm" style="display:inline-flex;align-items:center;min-height:36px;padding:0 10px;border:2px solid var(--line);border-radius:12px;color:inherit;text-decoration:none;font-weight:600;font-size:14px">🔐 לוח שליטה</a>
+ <div class="row hdr" style="justify-content:space-between"><div><h1>⚙️ ניהול · תביא גם</h1>
+  <div class="mut">משפחה: <span id="famcode">••••••</span>
+   <button class="ghost sm" id="codereveal" aria-pressed="false">הצגת קוד</button>
+   <button class="ghost sm" id="codecopy">העתקת קוד</button></div>
+  <div class="mut">שינויים כאן מופיעים אצל כל בני המשפחה</div></div>
+  <div class="acts" style="flex:0 0 auto;display:flex;gap:6px;align-items:center"><button class="ghost sm" id="theme" aria-label="מצב כהה או בהיר">🌙 כהה</button>
+  <a href="control-6543fc.html" class="ghost sm" style="display:inline-flex;align-items:center;min-height:40px;padding:0 12px;border:2px solid var(--line);border-radius:12px;color:inherit;text-decoration:none;font-weight:600;font-size:14px">🔐 לוח שליטה</a>
   <button class="ghost sm" id="logout">יציאה</button></div></div>
- <div class="tabs" role="tablist">
-  <button role="tab" data-t="prices" aria-selected="true">💰 מחירים</button>
-  <button role="tab" data-t="cat" aria-selected="false">⭐ מוצרים</button>
-  <button role="tab" data-t="msg" aria-selected="false">📢 הודעה</button>
-  <button role="tab" data-t="mem" aria-selected="false">👥 חברים</button>
+ <div class="tabs" role="tablist" aria-label="מדורי ניהול">
+  <button role="tab" id="tab-prices" data-t="prices" aria-selected="true" aria-controls="t-prices" tabindex="0">💰 מחירים</button>
+  <button role="tab" id="tab-cat" data-t="cat" aria-selected="false" aria-controls="t-cat" tabindex="-1">⭐ מוצרים</button>
+  <button role="tab" id="tab-msg" data-t="msg" aria-selected="false" aria-controls="t-msg" tabindex="-1">📢 הודעה</button>
+  <button role="tab" id="tab-mem" data-t="mem" aria-selected="false" aria-controls="t-mem" tabindex="-1">👥 חברים</button>
  </div>
 
- <section id="t-prices">
+ <section id="t-prices" role="tabpanel" aria-labelledby="tab-prices" tabindex="0">
   <div class="card">
+   <p class="hint">חפשו מוצר כדי להוסיף או לעדכן את המחיר שלו ברשת הנבחרת. ״רגיל״ הוא המחיר הרגיל; ״מבצע״ הוא מחיר זמני עם תאריך סיום.</p>
    <label>רשת<select id="chain"></select></label>
-   <label>חיפוש מוצר<input id="pq" placeholder="למשל: חלב, קוטג׳, במבה" autocomplete="off"></label>
-   <div class="res" id="pres" hidden></div>
+   <label>חיפוש מוצר<span style="display:flex;gap:8px"><input id="pq" placeholder="למשל: חלב, קוטג׳, במבה" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="pres" aria-autocomplete="list" style="flex:1">
+    <button type="button" class="ghost" id="pqclear" aria-label="ניקוי חיפוש" style="flex:0 0 auto" hidden>✕ ניקוי</button></span></label>
+   <div class="count" id="pcount" aria-live="polite"></div>
+   <div class="res" id="pres" role="listbox" aria-label="תוצאות חיפוש מוצרים" hidden></div>
    <div id="pedit" hidden>
-    <h2 id="pname"></h2><div class="mut" id="pcur"></div>
+    <h2 id="pname"></h2><div class="mut" id="pcur"></div><div class="dirty" id="pdirty" hidden>● שינויים שלא נשמרו</div>
     <label>מחיר רגיל (₪)<input id="pp" inputmode="decimal"></label>
     <div class="row"><label>מחיר מבצע (₪)<input id="ps" inputmode="decimal" placeholder="ריק = אין מבצע"></label>
      <label>מבצע עד<input id="pu" type="date"></label></div>
@@ -77,35 +103,49 @@ th{font-size:13px;color:var(--mut);font-weight:600}
    </div>
   </div>
   <div class="card"><h2 style="margin-top:0">מחירים שמורים ב<span id="chn"></span></h2>
-   <table><thead><tr><th>מוצר</th><th>רגיל</th><th>מבצע</th><th></th></tr></thead><tbody id="plist"></tbody></table>
-   <p class="mut" id="pempty"></p></div>
+   <p class="err" id="perr" hidden>טעינת המחירים נכשלה. <button class="ghost sm" id="pretry">ניסיון חוזר</button></p>
+   <div class="tblwrap"><table><thead><tr><th>מוצר</th><th>רגיל</th><th>מבצע</th><th>פעולות</th></tr></thead><tbody id="plist"></tbody></table></div>
+   <p class="mut" id="pempty"></p>
+   <button class="ghost" id="pctabtn" hidden>חיפוש מוצר להוספת מחיר</button></div>
  </section>
 
- <section id="t-cat" hidden>
-  <div class="card"><h2 style="margin-top:0">➕ מוצר חדש</h2>
-   <div class="row"><label>שם<input id="nn" maxlength="40"></label><label>מחלקה<select id="nc"></select></label></div>
-   <button id="nadd">הוספה לקטלוג</button></div>
-  <div class="card"><h2 style="margin-top:0">מוצרים שהמשפחה הוסיפה</h2>
-   <table><thead><tr><th>שם</th><th>מחלקה</th><th></th></tr></thead><tbody id="clist"></tbody></table>
+ <section id="t-cat" role="tabpanel" aria-labelledby="tab-cat" tabindex="0" hidden>
+  <div class="card"><h2 style="margin-top:0">➕ מוצר חדש לקטלוג המשפחה</h2>
+   <p class="hint">מוצרים שלא קיימים בקטלוג הכללי. שם טוב הוא קצר וברור, למשל: ״רוטב סרירצ׳ה״ או ״לחם מחמצת של המאפייה״.</p>
+   <div class="row"><label>שם<input id="nn" maxlength="40" placeholder="למשל: רוטב סרירצ׳ה"></label><label>מחלקה<select id="nc"></select></label></div>
+   <p class="dirty" id="ndup" hidden></p>
+   <button id="nadd">הוספה לקטלוג המשפחה</button></div>
+  <div class="card"><h2 style="margin-top:0">מוצרים בקטלוג המשפחה</h2>
+   <label>חיפוש בקטלוג המשפחה<input id="csearch" placeholder="חיפוש לפי שם" autocomplete="off"></label>
+   <div class="count" id="ccount" aria-live="polite"></div>
+   <p class="err" id="cerr" hidden>טעינת קטלוג המשפחה נכשלה. <button class="ghost sm" id="cretry">ניסיון חוזר</button></p>
+   <div class="tblwrap"><table><thead><tr><th>שם</th><th>מחלקה</th><th>פעולות</th></tr></thead><tbody id="clist"></tbody></table></div>
    <p class="mut" id="cempty"></p></div>
  </section>
 
- <section id="t-msg" hidden>
+ <section id="t-msg" role="tabpanel" aria-labelledby="tab-msg" tabindex="0" hidden>
   <div class="card">
+   <p class="hint">ההודעה תופיע כבאנר בראש האפליקציה אצל כל בני המשפחה הזו בלבד, עד שיסגרו אותה (עד שבועיים).</p>
    <label>כותרת<input id="mt" maxlength="60" placeholder="למשל: עדכון באפליקציה"></label>
-   <label>תוכן<textarea id="mb" maxlength="400" placeholder="מה רוצים להגיד לכולם?"></textarea></label>
-   <label style="display:flex;gap:8px;align-items:center;font-weight:400"><input type="checkbox" id="mpush" checked style="width:22px;min-height:22px"> לשלוח גם התראה לטלפונים</label>
-   <button class="blue" id="msend" style="width:100%">📢 שליחה לכולם</button>
-   <p class="mut">ההודעה תופיע כבאנר בראש האפליקציה אצל כולם עד שיסגרו אותה (עד שבועיים).</p>
+   <div class="count" id="mtc">0/60</div>
+   <label>תוכן<textarea id="mb" maxlength="400" placeholder="מה רוצים להגיד לבני המשפחה?"></textarea></label>
+   <div class="count" id="mbc">0/400</div>
+   <div class="preview" id="mprev" aria-label="תצוגה מקדימה של הבאנר"><div class="mut">תצוגה מקדימה — כך הבאנר ייראה אצל בני המשפחה:</div>
+    <b id="mprevt">כותרת ההודעה</b><div id="mprevb" style="white-space:pre-wrap">תוכן ההודעה</div></div>
+   <label style="display:flex;gap:8px;align-items:center;font-weight:400"><input type="checkbox" id="mpush"> לשלוח גם התראה לטלפונים של בני המשפחה</label>
+   <button class="blue" id="msend" style="width:100%;min-height:52px;font-size:17px">📢 שליחה לכל בני המשפחה הזו</button>
   </div>
+  <p class="err" id="merr" hidden>טעינת ההודעה האחרונה נכשלה. <button class="ghost sm" id="mretry">ניסיון חוזר</button></p>
   <div class="card" id="mlast" hidden><h2 style="margin-top:0">ההודעה האחרונה</h2><div id="mlastb"></div>
    <button class="ghost sm" id="mdel" style="margin-top:8px">הסרת הבאנר</button></div>
  </section>
 
- <section id="t-mem" hidden>
-  <div class="card"><h2 style="margin-top:0">👥 בני המשפחה</h2>
-   <div id="memlist"><p class="mut">טוען…</p></div>
-   <p class="mut" style="font-size:12.5px;margin-top:12px">הסרה מנקה את בן המשפחה מהרשימה. אם הוא יפתח שוב את האפליקציה עם קוד המשפחה הוא יצטרף מחדש.</p></div>
+ <section id="t-mem" role="tabpanel" aria-labelledby="tab-mem" tabindex="0" hidden>
+  <div class="card"><h2 style="margin-top:0">👥 בני המשפחה <span class="mut" id="memcount"></span></h2>
+   <p class="hint">בן משפחה חדש מצטרף כשהוא פותח את האפליקציה ומזין את קוד המשפחה. שינוי שם כאן משנה את שם התצוגה של אותו חבר אצל כולם.</p>
+   <p class="hint">שימו לב: הסרה מנקה את החבר מהרשימה, אבל היא לא חסימה — אם הוא יפתח שוב את האפליקציה עם קוד המשפחה, הוא יצטרף מחדש.</p>
+   <label>חיפוש חבר<input id="msearch" placeholder="חיפוש לפי שם או מזהה" autocomplete="off"></label>
+   <div id="memlist"><p class="mut">טוען…</p></div></div>
  </section>
 </div>
 </div>
@@ -134,8 +174,11 @@ const SB_URL='https://iqspnyespxskqrznpvcz.supabase.co',SB_KEY='sb_publishable_X
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=v=>'₪'+(+v).toFixed(2);
-const toast=t=>{const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2600)};
-let CODE='',chan=null;
+const toast=t=>{const d=document.createElement('div');d.className='toast';d.setAttribute('role','status');d.setAttribute('aria-live','polite');d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),3200)};
+const norm=s=>String(s??'').toLowerCase().replace(/[׳'״"]/g,'').replace(/ך/g,'כ').replace(/ם/g,'מ').replace(/ן/g,'נ').replace(/ף/g,'פ').replace(/ץ/g,'צ').replace(/\s+/g,' ').trim();
+async function busy(btn,fn){if(!btn)return fn();if(btn.disabled)return;btn.disabled=true;btn.setAttribute('aria-busy','true');
+ try{return await fn()}finally{btn.disabled=false;btn.removeAttribute('aria-busy')}}
+let CODE='',chan=null,sbClient=null;
 const rpc=async(fn,args)=>{const r=await fetch(SB_URL+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Content-Type':'application/json'},body:JSON.stringify(args)});
  if(!r.ok)throw new Error(await r.text());const t=await r.text();return t?JSON.parse(t):null};
 const getDoc=p=>rpc('shop_get_doc',{code:CODE,p});
@@ -145,99 +188,255 @@ while(CAT.length<AISLES.length)CAT.push([]);
 const ALLN=[];const IDX={};CAT.forEach((l,i)=>l.forEach(n=>{IDX[n]=i;ALLN.push(n)}));
 const CHN=CHAINS.map(c=>c[0]).concat(OTHER);
 
+function lerrShow(t){const e=$('lerr');e.textContent=t||'';e.hidden=!t}
 async function login(code,pass){
  const ok=await rpc('shop_admin_check',{code,pass});if(!ok)return false;
- CODE=code;try{sessionStorage.setItem('tg-adm',JSON.stringify({code,pass}))}catch(e){}
- try{if(window.supabase){const sb=window.supabase.createClient(SB_URL,SB_KEY);chan=sb.channel('shop-'+await sha('shop:'+code.toLowerCase().trim()));chan.subscribe()}}catch(e){}
- $('login').hidden=true;$('app').hidden=false;$('famcode').textContent='משפחה: '+code;init();return true}
-$('lform').addEventListener('submit',async e=>{e.preventDefault();$('lerr').textContent='';
- try{if(!await login($('lcode').value.trim(),$('lpass').value))$('lerr').textContent='הקוד או הסיסמה לא נכונים (אחרי 5 ניסיונות נועל ל־15 דקות)'}catch(err){$('lerr').textContent='אין חיבור. נסו שוב'}});
-$('logout').onclick=()=>{try{sessionStorage.removeItem('tg-adm')}catch(e){}location.reload()};
-(async()=>{try{const qc=new URLSearchParams(location.search).get('code'),sup=sessionStorage.getItem('tg-sup');
- if(qc&&sup){history.replaceState(null,'',location.pathname);if(await login(qc,sup))return}
- const s=JSON.parse(sessionStorage.getItem('tg-adm'));if(s)await login(s.code,s.pass)}catch(e){}})();
+ CODE=code;try{sessionStorage.setItem('tg-adm',JSON.stringify({code,pass}));
+  sessionStorage.removeItem('tg-fam-code')}catch(e){}
+ try{history.replaceState(null,'',location.pathname)}catch(e){}
+ try{if(window.supabase){sbClient=window.supabase.createClient(SB_URL,SB_KEY);chan=sbClient.channel('shop-'+await sha('shop:'+code.toLowerCase().trim()));chan.subscribe()}}catch(e){}
+ $('login').hidden=true;$('app').hidden=false;$('famcode').textContent='••••••';init();return true}
+$('lshow').onclick=()=>{const p=$('lpass'),show=p.type==='password';p.type=show?'text':'password';
+ $('lshow').textContent=show?'🙈 הסתרה':'👁️ הצגה';$('lshow').setAttribute('aria-pressed',show);
+ $('lshow').setAttribute('aria-label',show?'הסתרת סיסמה':'הצגת סיסמה');p.focus()};
+$('lform').addEventListener('submit',async e=>{e.preventDefault();lerrShow('');
+ const code=$('lcode').value.trim(),pass=$('lpass').value;
+ if(!code||!pass){lerrShow('יש למלא קוד משפחה וסיסמה');$(!code?'lcode':'lpass').focus();return}
+ const btn=$('lbtn'),ot=btn.textContent;btn.textContent='מתחבר…';
+ try{await busy(btn,async()=>{if(!await login(code,pass))
+   lerrShow('הקוד או הסיסמה לא נכונים. שימו לב: אחרי 5 ניסיונות שגויים הכניסה ננעלת ל־15 דקות')})}
+ catch(err){lerrShow(/rate|lock|429/i.test(String(err&&err.message||err))
+   ?'יותר מדי ניסיונות כניסה. המתינו כ־15 דקות ונסו שוב'
+   :'אין חיבור לשרת. בדקו את הרשת ונסו שוב')}
+ btn.textContent=ot});
+$('logout').onclick=async()=>{try{sessionStorage.removeItem('tg-adm');sessionStorage.removeItem('tg-sup');
+  sessionStorage.removeItem('tg-fam-code')}catch(e){}
+ try{if(chan&&sbClient)await sbClient.removeChannel(chan);else if(chan&&chan.unsubscribe)chan.unsubscribe()}catch(e){}
+ chan=null;sbClient=null;CODE='';location.reload()};
+let codeShown=false;
+$('codereveal').onclick=()=>{codeShown=!codeShown;$('famcode').textContent=codeShown?CODE:'••••••';
+ $('codereveal').textContent=codeShown?'הסתרת קוד':'הצגת קוד';$('codereveal').setAttribute('aria-pressed',codeShown)};
+$('codecopy').onclick=async()=>{try{await navigator.clipboard.writeText(CODE);toast('קוד המשפחה הועתק')}catch(e){toast('ההעתקה נכשלה')}};
+(async()=>{try{let qc=null;try{qc=sessionStorage.getItem('tg-fam-code')}catch(e){}
+ const fromUrl=new URLSearchParams(location.search).get('code');if(!qc)qc=fromUrl;
+ let sup=null,stored=null;try{sup=sessionStorage.getItem('tg-sup');
+  stored=JSON.parse(sessionStorage.getItem('tg-adm'))}catch(e){}
+ if(qc&&sup){if(await login(qc,sup))return;
+   $('lcode').value=qc;lerrShow('הכניסה האוטומטית ממרכז הניהול נכשלה. הזינו את סיסמת הניהול של המשפחה');$('lpass').focus();return}
+ if(qc&&stored&&stored.code!==qc){$('lcode').value=qc;
+   lerrShow('הועבר קוד משפחה שונה מההפעלה השמורה בדפדפן, לכן לא נפתחה המשפחה הקודמת. הזינו את סיסמת המשפחה הזו כדי להמשיך');
+   $('lpass').focus();return}
+ if(qc&&!stored){$('lcode').value=qc;$('lpass').focus();return}
+ if(stored){if(await login(stored.code,stored.pass))return;
+   $('lcode').value=stored.code;lerrShow('ההפעלה השמורה כבר לא תקפה. הזינו את הסיסמה שוב');$('lpass').focus();return}
+ if(qc)$('lcode').value=qc;$('lcode').focus()}catch(e){try{$('lcode').focus()}catch(_){}}})();
 
-document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
- document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));
+const TABS=[...document.querySelectorAll('.tabs button')];
+function selectTab(b,focus){TABS.forEach(x=>{const on=x===b;x.setAttribute('aria-selected',on);x.tabIndex=on?0:-1});
  ['prices','cat','msg','mem'].forEach(t=>$('t-'+t).hidden=t!==b.dataset.t);
- if(b.dataset.t==='mem')loadMembers()});
+ if(focus)b.focus();if(b.dataset.t==='mem')loadMembers()}
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)selectTab(b)});
+document.querySelector('.tabs').addEventListener('keydown',e=>{const i=TABS.indexOf(document.activeElement);if(i<0)return;
+ let j=null;if(e.key==='ArrowLeft')j=(i+1)%TABS.length;else if(e.key==='ArrowRight')j=(i-1+TABS.length)%TABS.length;
+ else if(e.key==='Home')j=0;else if(e.key==='End')j=TABS.length-1;
+ if(j!=null){e.preventDefault();selectTab(TABS[j],true)}});
 
 /* ---------- prices ---------- */
-let PR={m:{},c:{}},CUR=null,CATD={items:[]};
-async function loadPrices(){const d=await getDoc('settings/prices');PR=d&&typeof d==='object'?d:{};PR.m=PR.m||{};PR.c=PR.c||{};plist()}
+let PR={m:{},c:{}},CUR=null,CATD={items:[]},prevChain='',editSnap='',presNames=[],presIdx=-1;
+async function loadPrices(){const d=await getDoc('settings/prices');PR=d&&typeof d==='object'?d:{};PR.m=PR.m||{};PR.c=PR.c||{};$('perr').hidden=true;plist()}
+async function loadPricesUI(){$('plist').innerHTML='<tr><td colspan="4" class="mut">טוען מחירים…</td></tr>';
+ try{await loadPrices()}catch(e){$('plist').innerHTML='';$('perr').hidden=false;$('pempty').textContent='';$('pctabtn').hidden=true}}
+$('pretry').onclick=e=>busy(e.currentTarget,loadPricesUI);
 function chain(){return $('chain').value}
 function plist(){const ch=chain();$('chn').textContent=ch;const o=PR.c[ch]||{};const ks=Object.keys(o).sort((a,b)=>a.localeCompare(b,'he'));
- $('plist').innerHTML=ks.map(n=>{const e=o[n],sl=e.s&&e.u>Date.now();return `<tr><td>${esc(n)}</td><td>${e.p?money(e.p):'—'}</td><td>${sl?`<span class="sale">${money(e.s)}</span> <span class="mut">עד ${new Date(e.u).toLocaleDateString('he-IL')}</span>`:'—'}</td><td><button class="ghost sm" data-e="${esc(n)}">עריכה</button></td></tr>`}).join('');
- $('pempty').textContent=ks.length?'':'עוד אין מחירים שמורים ברשת הזו.'}
+ $('plist').innerHTML=ks.map(n=>{const e=o[n],sl=e.s&&e.u>Date.now();return `<tr><td>${esc(n)}</td><td>${e.p?money(e.p):'—'}</td><td>${sl?`<span class="sale">${money(e.s)}</span> <span class="mut">עד ${new Date(e.u).toLocaleDateString('he-IL')}</span>`:'—'}</td><td><button class="ghost sm" data-e="${esc(n)}" aria-label="עריכת מחיר ${esc(n)}">עריכה</button></td></tr>`}).join('');
+ $('pempty').textContent=ks.length?'':'עוד אין מחירים שמורים ברשת הזו. חפשו מוצר למעלה כדי להוסיף את הראשון.';
+ $('pctabtn').hidden=!!ks.length}
+$('pctabtn').onclick=()=>{$('pq').focus();scrollTo({top:0,behavior:'smooth'})};
 $('plist').addEventListener('click',e=>{const b=e.target.closest('[data-e]');if(b){pick(b.dataset.e);scrollTo({top:0,behavior:'smooth'})}});
-$('chain').addEventListener('change',()=>{plist();if(CUR)pick(CUR)});
-$('pq').addEventListener('input',()=>{const q=$('pq').value.trim();if(q.length<2){$('pres').hidden=true;return}
- const names=ALLN.concat((CATD.items||[]).map(x=>x.n)).filter((n,i,a)=>a.indexOf(n)===i&&n.includes(q)).slice(0,40);
- $('pres').innerHTML=names.map(n=>`<button type="button" data-n="${esc(n)}"><span>${esc(n)}</span><span class="mut">${esc(AISLES[IDX[n]]??'שלנו')}</span></button>`).join('')||'<div class="mut" style="padding:10px">לא נמצא. אפשר להוסיף אותו בלשונית ⭐ מוצרים</div>';
- $('pres').hidden=false});
-$('pres').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(b){pick(b.dataset.n);$('pres').hidden=true;$('pq').value=''}});
+function snap(){return [$('pp').value,$('ps').value,$('pu').value].join('|')}
+function dirtyCheck(){$('pdirty').hidden=!CUR||snap()===editSnap}
+['pp','ps','pu'].forEach(id=>$(id).addEventListener('input',dirtyCheck));
+$('chain').addEventListener('change',()=>{if(CUR&&snap()!==editSnap&&
+   !confirm('יש שינויים שלא נשמרו במחיר של '+CUR+'. לעבור רשת ולזרוק אותם?')){
+   $('chain').value=prevChain;return}
+  prevChain=chain();plist();if(CUR)pick(CUR)});
+function presClose(){$('pres').hidden=true;$('pq').setAttribute('aria-expanded','false');
+ $('pq').removeAttribute('aria-activedescendant');presIdx=-1}
+function presRender(){const q=norm($('pq').value);$('pqclear').hidden=!$('pq').value;
+ if(q.length<2){presClose();$('pcount').textContent=$('pq').value?'הקלידו לפחות 2 תווים':'';return}
+ const score=n=>{const nn=norm(n);if(nn===q)return 0;if(nn.startsWith(q))return 1;
+   if(nn.split(' ').some(w=>w.startsWith(q)))return 2;if(nn.includes(q))return 3;return 9};
+ presNames=ALLN.concat((CATD.items||[]).map(x=>x.n)).filter((n,i,a)=>a.indexOf(n)===i)
+  .map(n=>[score(n),n]).filter(x=>x[0]<9)
+  .sort((a,b)=>a[0]-b[0]||a[1].length-b[1].length||a[1].localeCompare(b[1],'he')).map(x=>x[1]);
+ const shown=presNames.slice(0,40);presIdx=shown.length?0:-1;
+ $('pcount').textContent=presNames.length?`נמצאו ${presNames.length} מוצרים`+(presNames.length>40?' (מוצגים 40 הראשונים)':''):'';
+ $('pres').innerHTML=shown.map((n,i)=>`<button type="button" role="option" id="pres-${i}" aria-selected="${i===presIdx}" data-n="${esc(n)}"><span>${esc(n)}</span><span class="mut">${esc(AISLES[IDX[n]]??'קטלוג המשפחה')}</span></button>`).join('')
+  ||'<div class="mut" style="padding:10px">לא נמצא מוצר כזה. אפשר להוסיף אותו בלשונית ⭐ מוצרים</div>';
+ $('pres').hidden=false;$('pq').setAttribute('aria-expanded','true');
+ if(presIdx>=0)$('pq').setAttribute('aria-activedescendant','pres-0')}
+$('pq').addEventListener('input',presRender);
+$('pqclear').onclick=()=>{$('pq').value='';presRender();$('pq').focus()};
+$('pq').addEventListener('keydown',e=>{const shown=Math.min(presNames.length,40);if(!shown)return;
+ if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();
+  presIdx=(presIdx+(e.key==='ArrowDown'?1:-1)+shown)%shown;
+  [...$('pres').querySelectorAll('[role=option]')].forEach((el,i)=>el.setAttribute('aria-selected',i===presIdx));
+  $('pq').setAttribute('aria-activedescendant','pres-'+presIdx);
+  const el=$('pres-'+presIdx);if(el)el.scrollIntoView({block:'nearest'})}
+ else if(e.key==='Enter'&&presIdx>=0&&!$('pres').hidden){e.preventDefault();pick(presNames[presIdx]);presClose();$('pq').value='';$('pqclear').hidden=true;$('pcount').textContent=''}
+ else if(e.key==='Escape')presClose()});
+$('pres').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(b){pick(b.dataset.n);presClose();$('pq').value='';$('pqclear').hidden=true;$('pcount').textContent=''}});
 function pick(n){CUR=n;const e=(PR.c[chain()]||{})[n]||{};$('pedit').hidden=false;$('pname').textContent=n;
- $('pcur').textContent=e.p||e.s?'':(PR.m[n]?`מחיר כללי שמור: ${money(PR.m[n])}`:'אין עדיין מחיר שמור ברשת הזו');
+ $('pcur').textContent=e.p||e.s?`מחיר שמור ברשת ${chain()}`:(PR.m[n]?`אין מחיר ברשת הזו; מחיר כללי שמור: ${money(PR.m[n])} (הוא לא יימחק אם תמחקו כאן)`:'אין עדיין מחיר שמור ברשת הזו');
  $('pp').value=e.p||'';const sl=e.s&&e.u>Date.now();$('ps').value=sl?e.s:'';
- $('pu').value=new Date(sl?e.u:Date.now()+6*864e5).toISOString().slice(0,10)}
+ $('pu').value=new Date(sl?e.u:Date.now()+6*864e5).toISOString().slice(0,10);
+ editSnap=snap();dirtyCheck()}
 const num=x=>{const v=parseFloat(String(x).replace(',','.'));return v>0&&v<10000?Math.round(v*100)/100:0};
-$('psave').onclick=async()=>{if(!CUR)return;const p=num($('pp').value),s=num($('ps').value);
+$('psave').onclick=e=>busy(e.currentTarget,async()=>{if(!CUR)return;const p=num($('pp').value),s=num($('ps').value);
  if(!p&&!s){toast('הקלידו מחיר');return}
+ if(s&&p&&s>=p&&!confirm(`מחיר המבצע (${money(s)}) אינו נמוך מהמחיר הרגיל (${money(p)}). לשמור בכל זאת?`))return;
+ if(s&&!p&&!confirm('הוזן מחיר מבצע בלי מחיר רגיל. לשמור בכל זאת?'))return;
  let u=0;if(s){u=new Date($('pu').value+'T23:59:59').getTime();if(!(u>Date.now())){toast('תאריך סיום המבצע צריך להיות בעתיד');return}}
  try{await loadPrices();const ch=chain();PR.c[ch]=PR.c[ch]||{};const o={};if(p)o.p=p;if(s){o.s=s;o.u=u}PR.c[ch][CUR]=o;
-  await putDoc('settings/prices',PR);plist();toast(`נשמר: ${CUR} ב${ch}`)}catch(e){toast('השמירה נכשלה')}};
-$('pclear').onclick=async()=>{if(!CUR)return;try{await loadPrices();const ch=chain();if(PR.c[ch])delete PR.c[ch][CUR];await putDoc('settings/prices',PR);plist();pick(CUR);toast('המחיר נמחק')}catch(e){toast('המחיקה נכשלה')}};
+  await putDoc('settings/prices',PR);plist();pick(CUR);toast(`נשמר ופורסם למשפחה: ${CUR} ב${ch}`)}catch(err){toast('השמירה נכשלה, המחיר לא פורסם')}});
+$('pclear').onclick=e=>busy(e.currentTarget,async()=>{if(!CUR)return;const ch=chain();
+ if(!confirm(`למחוק את המחיר של ״${CUR}״ ברשת ${ch} בלבד?`+(PR.m[CUR]?`\nהמחיר הכללי השמור (${money(PR.m[CUR])}) לא יימחק.`:'\nמחירים ברשתות אחרות לא יושפעו.')))return;
+ try{await loadPrices();if(PR.c[ch])delete PR.c[ch][CUR];await putDoc('settings/prices',PR);plist();pick(CUR);toast(`המחיר של ${CUR} ב${ch} נמחק`)}catch(err){toast('המחיקה נכשלה')}});
 
 /* ---------- catalog ---------- */
-async function loadCat(){const d=await getDoc('settings/catalog');CATD=d&&Array.isArray(d.items)?d:{items:[]};clist()}
+async function loadCat(){const d=await getDoc('settings/catalog');CATD=d&&Array.isArray(d.items)?d:{items:[]};$('cerr').hidden=true;clist()}
+async function loadCatUI(){$('clist').innerHTML='<tr><td colspan="3" class="mut">טוען קטלוג…</td></tr>';
+ try{await loadCat()}catch(e){$('clist').innerHTML='';$('cerr').hidden=false;$('cempty').textContent='';$('ccount').textContent=''}}
+$('cretry').onclick=e=>busy(e.currentTarget,loadCatUI);
 const aisleOpts=sel=>AISLES.map((a,i)=>`<option value="${i}"${i===sel?' selected':''}>${esc(a)}</option>`).join('');
-function clist(){const it=CATD.items;
- $('clist').innerHTML=it.map((x,i)=>`<tr><td><input value="${esc(x.n)}" data-i="${i}" class="cn" maxlength="40" style="min-height:38px"></td><td><select data-i="${i}" class="cc" style="min-height:38px">${aisleOpts(x.c)}</select></td><td><button class="ghost sm" data-del="${i}">🗑️</button></td></tr>`).join('');
- $('cempty').textContent=it.length?'אפשר לשנות שם או מחלקה, והשינוי נשמר מיד.':'עוד לא נוספו מוצרים.'}
-async function saveCat(msg){try{await putDoc('settings/catalog',{items:CATD.items});clist();toast(msg)}catch(e){toast('השמירה נכשלה');loadCat()}}
-$('clist').addEventListener('change',e=>{const i=+e.target.dataset.i;if(isNaN(i))return;
- if(e.target.classList.contains('cn')){const v=e.target.value.trim().replace(/\s+/g,' ').slice(0,40);if(v.length<2){toast('שם קצר מדי');clist();return}
-  if(IDX[v]!=null||CATD.items.some((x,j)=>j!==i&&x.n===v)){toast('השם כבר קיים בקטלוג');clist();return}CATD.items[i].n=v;saveCat('השם עודכן')}
- else{CATD.items[i].c=+e.target.value;saveCat('המחלקה עודכנה')}});
-$('clist').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;
- if(!b.dataset.arm){b.dataset.arm=1;const ot=b.textContent;b.textContent='למחוק?';setTimeout(()=>{if(b.isConnected){delete b.dataset.arm;b.textContent=ot}},5000);return}const n=CATD.items[+b.dataset.del].n;const k=CATD.items.findIndex(x=>x.n===n);if(k<0)return;CATD.items.splice(k,1);saveCat(`${n} נמחק`)});
-$('nadd').onclick=async()=>{const n=$('nn').value.trim().replace(/\s+/g,' ').slice(0,40);if(n.length<2){toast('הקלידו שם');return}
- await loadCat();if(IDX[n]!=null||CATD.items.some(x=>x.n===n)){toast('כבר קיים בקטלוג');return}
- CATD.items.push({n,c:+$('nc').value});$('nn').value='';saveCat(`⭐ ${n} נוסף`)};
+function dupName(n,except){const q=norm(n);return ALLN.some(x=>norm(x)===q)||
+ CATD.items.some((x,j)=>j!==except&&norm(x.n)===q)}
+function clist(){const q=norm($('csearch').value);
+ const rows=CATD.items.map((x,i)=>[x,i]).filter(([x])=>!q||norm(x.n).includes(q));
+ $('clist').innerHTML=rows.map(([x,i])=>`<tr><td><input value="${esc(x.n)}" data-i="${i}" class="cn" maxlength="40" style="min-height:40px" aria-label="שם המוצר ${esc(x.n)}"></td><td><select data-i="${i}" class="cc" style="min-height:40px" aria-label="מחלקה של ${esc(x.n)}">${aisleOpts(x.c)}</select></td><td><button class="ghost sm" data-del="${i}" aria-label="מחיקת ${esc(x.n)} מקטלוג המשפחה">🗑️ מחיקה</button></td></tr>`).join('');
+ $('ccount').textContent=CATD.items.length?`מוצגים ${rows.length} מתוך ${CATD.items.length} מוצרים`:'';
+ $('cempty').textContent=!CATD.items.length?'עוד לא נוספו מוצרים לקטלוג המשפחה.'
+  :!rows.length?'לא נמצאו מוצרים בחיפוש הזה.'
+  :'אפשר לשנות שם או מחלקה, והשינוי נשמר ומתפרסם מיד. שינוי שם מעביר גם את המחירים השמורים לשם החדש.'}
+$('csearch').addEventListener('input',clist);
+$('nn').addEventListener('input',()=>{const n=$('nn').value.trim();
+ const dup=n.length>=2&&dupName(n,-1);$('ndup').hidden=!dup;
+ if(dup)$('ndup').textContent='⚠️ שם כזה כבר קיים בקטלוג — כפילות עלולה לבלבל את בני המשפחה'});
+async function saveCat(msg){try{await putDoc('settings/catalog',{items:CATD.items});clist();toast(msg);return true}
+ catch(e){toast('השמירה נכשלה, השינוי לא פורסם');loadCatUI();return false}}
+$('clist').addEventListener('change',async e=>{const i=+e.target.dataset.i;if(isNaN(i)||!CATD.items[i])return;
+ const el=e.target;el.disabled=true;
+ try{
+  if(el.classList.contains('cn')){const old=CATD.items[i].n;
+   const v=el.value.trim().replace(/\s+/g,' ').slice(0,40);
+   if(v===old)return;
+   if(v.length<2){toast('שם קצר מדי');clist();return}
+   if(dupName(v,i)){toast('השם כבר קיים בקטלוג');clist();return}
+   /* reload fresh docs, then migrate name-keyed saved prices old -> new */
+   await loadCat();const k=CATD.items.findIndex(x=>x.n===old);
+   if(k<0){toast('המוצר השתנה בינתיים, רעננו ונסו שוב');clist();return}
+   if(dupName(v,k)){toast('השם כבר קיים בקטלוג');clist();return}
+   await loadPrices();let moved=0;
+   if(PR.m[old]!=null&&PR.m[v]==null){PR.m[v]=PR.m[old];delete PR.m[old];moved++}
+   Object.values(PR.c).forEach(o=>{if(o[old]&&!o[v]){o[v]=o[old];delete o[old];moved++}});
+   CATD.items[k].n=v;
+   if(await saveCat(`השם עודכן ל״${v}״`+(moved?` והועברו ${moved} מחירים שמורים`:''))&&moved){
+     try{await putDoc('settings/prices',PR);plist()}catch(err){toast('השם עודכן אבל העברת המחירים נכשלה — בדקו את המחירים של '+v)}}}
+  else{CATD.items[i].c=+el.value;await saveCat('המחלקה עודכנה ופורסמה למשפחה')}
+ }catch(err){toast('העדכון נכשל');clist()}
+ finally{if(el.isConnected)el.disabled=false}});
+$('clist').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b||b.disabled)return;
+ const n=CATD.items[+b.dataset.del]&&CATD.items[+b.dataset.del].n;if(!n)return;
+ if(!b.dataset.arm){b.dataset.arm=1;b.textContent=`למחוק את ״${n}״? לחצו שוב`;
+  setTimeout(()=>{if(b.isConnected){delete b.dataset.arm;b.textContent='🗑️ מחיקה'}},5000);return}
+ busy(b,async()=>{const k=CATD.items.findIndex(x=>x.n===n);if(k<0)return;
+  CATD.items.splice(k,1);await saveCat(`״${n}״ נמחק מקטלוג המשפחה`)})});
+$('nadd').onclick=e=>busy(e.currentTarget,async()=>{const n=$('nn').value.trim().replace(/\s+/g,' ').slice(0,40);
+ if(n.length<2){toast('הקלידו שם מוצר');$('nn').focus();return}
+ if($('nc').value===''){toast('בחרו מחלקה למוצר');$('nc').focus();return}
+ try{await loadCat()}catch(err){toast('טעינת הקטלוג נכשלה, המוצר לא נוסף');return}
+ if(dupName(n,-1)){toast('כבר קיים בקטלוג');return}
+ CATD.items.push({n,c:+$('nc').value});$('nn').value='';$('ndup').hidden=true;
+ await saveCat(`⭐ ״${n}״ נוסף לקטלוג המשפחה ופורסם`)});
 
 /* ---------- message ---------- */
-async function loadMsg(){const d=await getDoc('settings/announce');if(d&&d.t&&d.body){$('mlast').hidden=false;
- $('mlastb').innerHTML=`<b>${esc(d.title||'')}</b><div style="white-space:pre-wrap">${esc(d.body)}</div><div class="mut">${new Date(d.t).toLocaleString('he-IL')}</div>`}else $('mlast').hidden=true}
-$('msend').onclick=async()=>{const title=$('mt').value.trim()||'הודעה',body=$('mb').value.trim();if(!body){toast('כתבו תוכן להודעה');return}
+let lastMsg=null;
+async function loadMsg(){const d=await getDoc('settings/announce');$('merr').hidden=true;
+ if(d&&d.t&&d.body){lastMsg=d;$('mlast').hidden=false;$('mdel').disabled=false;
+  $('mlastb').innerHTML=`<b>${esc(d.title||'')}</b><div style="white-space:pre-wrap">${esc(d.body)}</div><div class="mut">עודכן לאחרונה: ${new Date(d.t).toLocaleString('he-IL')}</div>`}
+ else{lastMsg=null;$('mlast').hidden=true;$('mdel').disabled=true}}
+async function loadMsgUI(){try{await loadMsg()}catch(e){$('merr').hidden=false}}
+$('mretry').onclick=e=>busy(e.currentTarget,loadMsgUI);
+function msgPreview(){$('mtc').textContent=$('mt').value.length+'/60';
+ $('mbc').textContent=$('mb').value.length+'/400';
+ $('mprevt').textContent=$('mt').value.trim()||'כותרת ההודעה';
+ $('mprevb').textContent=$('mb').value.trim()||'תוכן ההודעה'}
+['mt','mb'].forEach(id=>$(id).addEventListener('input',msgPreview));
+$('msend').onclick=e=>busy(e.currentTarget,async()=>{const title=$('mt').value.trim()||'הודעה',body=$('mb').value.trim();
+ if(!body){toast('כתבו תוכן להודעה');$('mb').focus();return}
+ const push=$('mpush').checked;
+ if(!confirm(`לשלוח את ההודעה לכל בני המשפחה הזו?\n\n${title}\n${body}\n\nהבאנר יופיע בראש האפליקציה עד שיסגרו אותו (עד שבועיים).`+
+   (push?'\nתישלח גם התראה לטלפונים של בני המשפחה.':'\nלא תישלח התראה לטלפונים.')))return;
  try{await putDoc('settings/announce',{t:Date.now(),title,body});
-  if($('mpush').checked)await fetch(SB_URL+'/functions/v1/shop-push',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:CODE,from:'admin',title:'📢 '+title,body,tag:'announce'})});
-  $('mt').value='';$('mb').value='';loadMsg();toast('ההודעה נשלחה לכולם')}catch(e){toast('השליחה נכשלה')}};
-$('mdel').onclick=async()=>{try{await putDoc('settings/announce',{t:0});loadMsg();toast('הבאנר הוסר')}catch(e){toast('נכשל')}};
+  if(push)await fetch(SB_URL+'/functions/v1/shop-push',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:CODE,from:'admin',title:'📢 '+title,body,tag:'announce'})});
+  $('mt').value='';$('mb').value='';$('mpush').checked=false;msgPreview();await loadMsgUI();
+  toast('ההודעה פורסמה לכל בני המשפחה'+(push?' ונשלחה התראה':''))}catch(err){toast('השליחה נכשלה, ההודעה לא פורסמה')}});
+$('mdel').onclick=e=>busy(e.currentTarget,async()=>{if(!lastMsg)return;
+ if(!confirm(`להסיר את הבאנר ״${lastMsg.title||'הודעה'}״ מהאפליקציה של כל בני המשפחה?`))return;
+ try{await putDoc('settings/announce',{t:0});await loadMsgUI();toast('הבאנר הוסר אצל כל בני המשפחה')}catch(err){toast('הסרת הבאנר נכשלה')}});
 
 /* ---------- members ---------- */
 const AVC=['#d8452e','#1f5fbf','#1f8a4c','#8a3fbf','#c27a00','#0f8a8a','#b8326e','#4d5b70'];
 const acol=s=>{let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))|0;return AVC[Math.abs(h)%AVC.length]};
-async function loadMembers(){const el=$('memlist');el.innerHTML='<p class="mut">טוען…</p>';
+let MEMBERS=[];
+const memSuffix=id=>'…'+String(id).slice(-6);
+function renderMembers(){const el=$('memlist'),q=norm($('msearch').value);
+ $('memcount').textContent=MEMBERS.length?`(${MEMBERS.length})`:'';
+ const ms=MEMBERS.filter(m=>!q||norm(m.name).includes(q)||norm(m.id).includes(q));
+ if(!MEMBERS.length){el.innerHTML='<p class="mut">אין בני משפחה רשומים עדיין. הם יצטרפו כשיפתחו את האפליקציה ויזינו את קוד המשפחה.</p>';return}
+ if(!ms.length){el.innerHTML='<p class="mut">לא נמצאו חברים בחיפוש הזה.</p>';return}
+ el.innerHTML=ms.map(m=>`<div class="memrow" data-id="${esc(m.id)}" data-name="${esc(m.name)}">
+   <span class="mav" style="background:${m.emo?'var(--paper)':acol(m.name||m.id)}" aria-hidden="true">${m.emo?esc(m.emo):esc([...(m.name||'?')].slice(0,2).join(''))}</span>
+   <span style="flex:1;min-width:0"><b>${esc(m.name||'ללא שם')}</b><br><span class="memmeta">מזהה חבר ${esc(memSuffix(m.id))}</span></span>
+   <button class="ghost sm" data-a="rename" aria-label="שינוי שם של ${esc(m.name||'חבר')} (${esc(memSuffix(m.id))})">✏️ שם</button>
+   <button class="ghost sm" data-a="remove" aria-label="הסרת ${esc(m.name||'חבר')} (${esc(memSuffix(m.id))})" style="color:#b3261e;border-color:#b3261e">הסרה</button></div>`).join('')}
+async function loadMembers(){const el=$('memlist');el.innerHTML='<p class="mut" aria-live="polite">טוען בני משפחה…</p>';
  try{const rows=await rpc('shop_get',{code:CODE,prefix:'members'});
-  const ms=(rows||[]).filter(r=>r&&r.data).map(r=>({id:r.path.split('/').slice(1).join('/'),name:(r.data.name||'').trim(),emo:r.data.emo||''}));
-  if(!ms.length){el.innerHTML='<p class="mut">אין בני משפחה רשומים עדיין.</p>';return}
-  el.innerHTML=ms.map(m=>`<div class="memrow" data-id="${esc(m.id)}" data-name="${esc(m.name)}">
-    <span class="mav" style="background:${m.emo?'var(--paper)':acol(m.name||m.id)}">${m.emo?esc(m.emo):esc([...(m.name||'?')].slice(0,2).join(''))}</span>
-    <b style="flex:1;min-width:0">${esc(m.name||'ללא שם')}</b>
-    <button class="ghost sm" data-a="rename">✏️ שם</button>
-    <button class="ghost sm" data-a="remove" style="color:#b3261e;border-color:#b3261e">הסרה</button></div>`).join('');
- }catch(e){el.innerHTML='<p class="mut">לא הצלחתי לטעון את בני המשפחה.</p>'}}
-$('memlist').addEventListener('click',async e=>{const btn=e.target.closest('[data-a]');if(!btn)return;const row=btn.closest('.memrow');if(!row)return;
- const id=row.dataset.id,name=row.dataset.name;
- if(btn.dataset.a==='rename'){const nn=prompt('שם חדש:',name);if(nn==null)return;const v=nn.trim().slice(0,40);if(!v)return;
-   try{const d=(await getDoc('members/'+id))||{};d.name=v;await putDoc('members/'+id,d);toast('השם עודכן');loadMembers()}catch(err){toast('עדכון השם נכשל')}return}
- if(btn.dataset.a==='remove'){if(!btn.dataset.arm){btn.dataset.arm='1';btn.textContent='בטוח? לחצו שוב';setTimeout(()=>{if(btn.isConnected){delete btn.dataset.arm;btn.textContent='הסרה'}},4000);return}
-   try{await rpc('shop_del',{code:CODE,p:'members/'+id});toast('בן המשפחה הוסר');loadMembers()}catch(err){toast('ההסרה נכשלה')}return}});
+  MEMBERS=(rows||[]).filter(r=>r&&r.data).map(r=>({id:r.path.split('/').slice(1).join('/'),
+   name:(r.data.name||'').trim(),emo:r.data.emo||''}));
+  renderMembers();
+ }catch(e){el.innerHTML='<p class="err">לא הצלחתי לטעון את בני המשפחה. <button class="ghost sm" id="memretry">ניסיון חוזר</button></p>';
+  const b=$('memretry');if(b)b.onclick=ev=>busy(ev.currentTarget,loadMembers)}}
+$('msearch').addEventListener('input',renderMembers);
+$('memlist').addEventListener('click',async e=>{const btn=e.target.closest('[data-a]');if(!btn||btn.disabled)return;
+ const row=btn.closest('.memrow');if(!row)return;
+ const id=row.dataset.id,name=row.dataset.name,label=(name||'ללא שם')+' ('+memSuffix(id)+')';
+ if(btn.dataset.a==='rename'){
+   row.innerHTML=`<span style="flex:1;min-width:0"><label style="margin:0">שם תצוגה חדש עבור ${esc(label)}
+     <input class="rn" maxlength="40" value="${esc(name)}"></label></span>
+    <button class="sm" data-a="save">שמירה</button>
+    <button class="ghost sm" data-a="cancel">ביטול</button>`;
+   const inp=row.querySelector('.rn');inp.focus();inp.select();return}
+ if(btn.dataset.a==='cancel'){renderMembers();return}
+ if(btn.dataset.a==='save'){const inp=row.querySelector('.rn'),v=inp.value.trim().slice(0,40);
+   if(!v){toast('הקלידו שם');inp.focus();return}
+   await busy(btn,async()=>{try{const d=(await getDoc('members/'+id))||{};d.name=v;
+     await putDoc('members/'+id,d);toast(`השם של ${label} עודכן ל״${v}״ ופורסם למשפחה`);await loadMembers()}
+    catch(err){toast('עדכון השם נכשל')}});return}
+ if(btn.dataset.a==='remove'){
+   if(!btn.dataset.arm){btn.dataset.arm='1';
+     btn.textContent=`להסיר את ${label}? זו לא חסימה — לחצו שוב לאישור`;
+     setTimeout(()=>{if(btn.isConnected){delete btn.dataset.arm;btn.textContent='הסרה'}},6000);return}
+   await busy(btn,async()=>{try{await rpc('shop_del',{code:CODE,p:'members/'+id});
+     toast(`${label} הוסר מהרשימה. עם קוד המשפחה הוא יוכל להצטרף שוב`);await loadMembers()}
+    catch(err){toast('ההסרה נכשלה')}});return}});
 
 /* theme */
 let TH='light';try{TH=localStorage.getItem('tg-adm-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){}
 function theme(t){TH=t;document.documentElement.dataset.theme=t;$('theme').textContent=t==='dark'?'☀️ בהיר':'🌙 כהה';try{localStorage.setItem('tg-adm-theme',t)}catch(e){}}
 $('theme').onclick=()=>theme(TH==='dark'?'light':'dark');theme(TH);
-function init(){$('chain').innerHTML=CHN.map(c=>`<option>${esc(c)}</option>`).join('');$('nc').innerHTML=aisleOpts(AISLES.length-1);
- loadPrices().catch(()=>toast('טעינת המחירים נכשלה'));loadCat().catch(()=>{});loadMsg().catch(()=>{})}
+function init(){$('chain').innerHTML=CHN.map(c=>`<option>${esc(c)}</option>`).join('');prevChain=chain();
+ $('nc').innerHTML='<option value="" selected>בחרו מחלקה…</option>'+aisleOpts(-1);
+ msgPreview();loadPricesUI();loadCatUI();loadMsgUI()}
 </script></body></html>
