@@ -89,7 +89,7 @@ h3{font-size:17px;margin:0 0 8px;font-weight:700}
 .note-l{display:block;font-size:13px;color:light-dark(#8a4b00,#f0b76a)!important}
 .edn{border:0;background:transparent;color:var(--mute);width:38px;min-height:44px;font-size:17px;flex:none;padding:0}
 .edn.has{color:light-dark(#8a4b00,#f0b76a)}
-.stp{flex-basis:100%;display:flex;gap:8px;align-items:center;font-size:14px;min-height:36px;cursor:pointer}.stp input{width:20px;height:20px;accent-color:var(--acc)}
+.stp{flex-basis:100%;display:flex;gap:8px;align-items:center;font-size:14px;min-height:36px;cursor:pointer}.stp input{width:20px;height:20px;flex:none;accent-color:var(--acc);margin:0}
 .star{color:#e0a100}
 .sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:25;display:flex;align-items:flex-end;justify-content:center}
 .sheet[hidden]{display:none}
@@ -276,6 +276,10 @@ li.done .name{text-decoration:line-through;color:var(--mute)}
 .del{border:0;background:transparent;color:var(--mute);width:42px;min-height:44px;font-size:22px;flex:none}
 .del:hover{color:var(--acc)}
 .empty{text-align:center;color:var(--mute);padding:34px 10px 10px}
+.empty .add{display:block;margin:14px auto 0;min-height:50px;padding:0 22px}
+.skel{height:52px;border-radius:12px;background:var(--line);opacity:.45;margin:10px 0;animation:skp 1.2s ease-in-out infinite}
+@keyframes skp{50%{opacity:.2}}
+.tools button:disabled{opacity:.4;cursor:default}
 .total{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-top:22px;padding-top:14px;border-top:2px dashed var(--line);flex-wrap:wrap}
 .total b{font-size:28px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .total span{color:var(--mute);font-size:14px}
@@ -302,7 +306,7 @@ a{color:var(--acc)}
 .cost{flex-wrap:wrap}
 .saveln{flex-basis:100%;order:5;margin-top:8px;padding-top:8px;border-top:1px solid light-dark(rgba(255,255,255,.16),rgba(0,0,0,.14));font-size:13px;font-weight:700;color:light-dark(#8bf0b0,#0c7a3f)}
 .saveln b{font-size:14px;font-weight:800;color:light-dark(#a6f5c4,#0a6835);margin:0}
-body{padding-bottom:84px}
+body{padding-bottom:118px}
 .toast{position:fixed;bottom:88px;left:50%;transform:translateX(-50%) translateY(140px);background:var(--ink);color:var(--paper);padding:10px 16px;border-radius:12px;display:flex;gap:14px;align-items:center;transition:transform .25s;font-size:15px;z-index:5;max-width:92vw}
 .toast{visibility:hidden}.toast.on{transform:translateX(-50%);visibility:visible}
 .toast button{background:transparent;border:0;color:#ff7a68;font-weight:700;min-height:32px}
@@ -537,12 +541,14 @@ function gate(){
  let JOIN='';try{const m=/[#&]join=([^&]*)/.exec(location.hash);if(m){JOIN=decodeURIComponent(m[1]).slice(0,60);history.replaceState(null,'',location.pathname+location.search)}}catch(e){}
  if(cfg.code&&cfg.name){const go=()=>start().catch(()=>setTimeout(go,5000));go();return}
  const g=document.createElement('div');g.className='gate';
- g.innerHTML=`<form class="gatein" id="gform"><div class="gicon">🛒</div><h2>תביא גם</h2><p style="font-weight:500;color:var(--ink)">רשימת הקניות של המשפחה</p>${(()=>{try{return new URLSearchParams(location.search).get('ref')||localStorage.getItem('shop-ref')}catch(e){return null}})()?'<p style="background:#e8f6ee;color:#1f8a4c;border-radius:12px;padding:10px;font-weight:700">🎁 חברים הזמינו אתכם! מקבלים חודש ניסיון במתנה</p>':''}
+ g.innerHTML=`<form class="gatein" id="gform" novalidate><div class="gicon">🛒</div><h2>תביא גם</h2><p style="font-weight:500;color:var(--ink)">רשימת הקניות של המשפחה</p>${(()=>{try{return new URLSearchParams(location.search).get('ref')||localStorage.getItem('shop-ref')}catch(e){return null}})()?'<p style="background:#e8f6ee;color:#1f8a4c;border-radius:12px;padding:10px;font-weight:700">🎁 חברים הזמינו אתכם! מקבלים חודש ניסיון במתנה</p>':''}
   <p>מקלידים פעם אחת את הקוד המשפחתי, וזהו. כל מי שמקליד את אותו קוד רואה ועורך את אותה רשימה.</p>
-  <label>השם שלך<input id="gname" required maxlength="30" placeholder="למשל: אבא" autocomplete="nickname"></label>
-  <label>קוד משפחתי<input id="gcode" required minlength="6" maxlength="60" placeholder="לפחות 6 תווים" autocomplete="off"></label>
-  <button class="add" type="submit">כניסה</button><p class="gerr" id="gerr"></p>
-  <p class="gnote">פעם ראשונה? המציאו קוד שקשה לנחש, ושלחו אותו רק לבני המשפחה. מי שיודע את הקוד יכול לערוך את הרשימה.</p>
+  <div class="gseg" role="tablist" aria-label="יצירה או הצטרפות"><button type="button" id="gModeNew" role="tab">✨ רשימה חדשה</button><button type="button" id="gModeJoin" role="tab">👨‍👩‍👧 הצטרפות עם קוד</button></div>
+  <label>השם שלך<input id="gname" maxlength="30" placeholder="למשל: אבא" autocomplete="nickname"></label>
+  <label>קוד משפחתי<span class="gcoderow"><input id="gcode" maxlength="60" placeholder="לפחות 6 תווים" autocomplete="off" dir="ltr" style="text-align:left"><button type="button" id="gShow" aria-label="הצגה או הסתרה של הקוד">הסתרה</button><button type="button" id="gCopy">📋 העתקה</button></span></label>
+  <button type="button" class="ggen" id="gGen">🎲 יצירת קוד חזק בשבילי</button>
+  <button class="add" type="submit" id="gsubmit">כניסה</button><p class="gerr" id="gerr" role="alert"></p>
+  <p class="gnote" id="gnote">פעם ראשונה? המציאו קוד שקשה לנחש, ושלחו אותו רק לבני המשפחה. מי שיודע את הקוד יכול לערוך את הרשימה.</p>
   <div class="gfeat"><h3>מה יש בתביא גם?</h3><ul>
    <li><b>👨‍👩‍👧 רשימה אחת לכל המשפחה</b><span>כל מה שמוסיפים או מסמנים, כולם רואים מיד</span></li>
    <li><b>💰 מחירים אמיתיים מהרשתות</b><span>מתעדכנים כל בוקר, ורואים באיזו רשת הרשימה הכי זולה</span></li>
@@ -553,14 +559,32 @@ function gate(){
    <video id="gvid" src="guide.mp4" controls playsinline preload="none" hidden></video>
    <p class="gnote">30 ימי ניסיון בחינם, בלי פרטי אשראי.</p></div></form>`;
  document.body.appendChild(g);
+ {const gc0=g.querySelector('#gcode'),gen=()=>{const cs='abcdefghjkmnpqrstuvwxyz23456789',a=new Uint8Array(12);crypto.getRandomValues(a);const t=[...a].map(x=>cs[x%cs.length]).join('');return t.slice(0,4)+'-'+t.slice(4,8)+'-'+t.slice(8)};
+  let mode=JOIN?'join':'new';const saved={new:'',join:JOIN||''};
+  const paint=()=>{g.querySelector('#gModeNew').classList.toggle('on',mode==='new');g.querySelector('#gModeJoin').classList.toggle('on',mode==='join');
+   g.querySelector('#gModeNew').setAttribute('aria-selected',mode==='new');g.querySelector('#gModeJoin').setAttribute('aria-selected',mode==='join');
+   g.querySelector('#gGen').hidden=mode!=='new';
+   g.querySelector('#gsubmit').textContent=mode==='new'?'יצירת הרשימה':'הצטרפות לרשימה';
+   g.querySelector('#gnote').textContent=mode==='new'?'הקוד הוא המפתח לרשימה: שלחו אותו רק לבני המשפחה. מי שיודע את הקוד יכול לערוך את הרשימה.':'הקלידו את הקוד שקיבלתם מבן המשפחה שהקים את הרשימה. אותו קוד = אותה רשימה.';
+   if(mode==='new'&&!gc0.value)gc0.value=gen()};
+  const setMode=m=>{saved[mode]=gc0.value;mode=m;gc0.value=saved[m]||'';paint();g.querySelector('#gerr').textContent=''};
+  g.querySelector('#gModeNew').onclick=()=>setMode('new');
+  g.querySelector('#gModeJoin').onclick=()=>setMode('join');
+  g.querySelector('#gGen').onclick=()=>{gc0.value=gen();saved.new=gc0.value;g.querySelector('#gerr').textContent='נוצר קוד חדש — העתיקו אותו ושלחו לבני המשפחה'};
+  g.querySelector('#gShow').onclick=e=>{const hide=gc0.type==='text';gc0.type=hide?'password':'text';e.target.textContent=hide?'הצגה':'הסתרה'};
+  g.querySelector('#gCopy').onclick=async()=>{const c=gc0.value.trim();if(!c){g.querySelector('#gerr').textContent='אין עדיין קוד להעתיק';return}
+   const url=location.origin+location.pathname+'#join='+encodeURIComponent(c);
+   try{if(navigator.share){await navigator.share({title:'תביא גם',text:'הצטרפו לרשימת הקניות שלנו',url});return}await navigator.clipboard.writeText(url);g.querySelector('#gerr').textContent='קישור ההזמנה הועתק 📋'}catch(e){try{await navigator.clipboard.writeText(c);g.querySelector('#gerr').textContent='הקוד הועתק 📋'}catch(_){g.querySelector('#gerr').textContent='ההעתקה נכשלה — סמנו את הקוד והעתיקו ידנית'}}};
+  paint()}
  if(JOIN){const gc=g.querySelector('#gcode'),gn=g.querySelector('#gname');gc.value=JOIN;const iv=document.createElement('p');iv.className='gnote';iv.style.cssText='font-weight:700;color:var(--ink)';iv.textContent='הוזמנתם להצטרף לרשימה המשפחתית 👋 רק תכתבו את השם שלכם';gn.closest('label').before(iv);setTimeout(()=>gn.focus(),50)}
  {const vb=g.querySelector('#gvidBtn'),gv=g.querySelector('#gvid');if(vb)vb.onclick=()=>{vb.hidden=true;gv.hidden=false;gv.play().catch(()=>{})}}
  g.querySelector('#gform').addEventListener('submit',async e=>{e.preventDefault();
   const name=g.querySelector('#gname').value.trim(),code=g.querySelector('#gcode').value.trim();
-  if(code.length<6){g.querySelector('#gerr').textContent='הקוד צריך להיות באורך 6 תווים לפחות';return}
-  g.querySelector('button').disabled=true;g.querySelector('#gerr').textContent='מתחבר…';
+  if(!name){g.querySelector('#gerr').textContent='כתבו את השם שלכם, כדי שכולם ידעו מי הוסיף מה';g.querySelector('#gname').focus();return}
+  if(code.length<6){g.querySelector('#gerr').textContent='הקוד צריך להיות באורך 6 תווים לפחות';g.querySelector('#gcode').focus();return}
+  g.querySelector('#gsubmit').disabled=true;g.querySelector('#gerr').textContent='מתחבר…';
   cfg.name=name;cfg.code=code;saveCfg();
-  try{await start();g.remove()}catch(err){g.querySelector('#gerr').textContent='אין חיבור לשרת. בדקו את האינטרנט ונסו שוב';g.querySelector('button').disabled=false;delete cfg.code;saveCfg()}
+  try{await start();g.remove()}catch(err){g.querySelector('#gerr').textContent='אין חיבור לשרת. בדקו את האינטרנט ונסו שוב';g.querySelector('#gsubmit').disabled=false;delete cfg.code;saveCfg()}
  });
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',gate);else gate();
@@ -574,6 +598,12 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 .gatein input{font:inherit;font-size:17px;min-height:50px;border:2px solid var(--line);border-radius:12px;padding:0 14px;background:transparent;color:inherit}
 .gatein input:focus{outline:none;border-color:var(--acc)}.gatein .add{min-height:52px;font-size:18px}
 .gerr{color:var(--acc)!important;min-height:1em}.gnote{font-size:13.5px!important}
+.gseg{display:flex;gap:6px;background:var(--bg);border-radius:14px;padding:5px}
+.gseg button{flex:1;min-height:48px;border:0;border-radius:10px;background:transparent;color:var(--mute);font:700 15px inherit;cursor:pointer}
+.gseg button.on{background:var(--paper);color:var(--ink);box-shadow:0 2px 8px rgba(0,0,0,.14)}
+.gcoderow{display:flex;gap:6px}.gcoderow input{flex:1;min-width:0}
+.gcoderow button{flex:none;border:2px solid var(--line);background:transparent;color:inherit;border-radius:12px;min-height:50px;padding:0 12px;font:600 14px inherit;cursor:pointer}
+.ggen{border:2px dashed var(--line);background:transparent;color:var(--ink);border-radius:12px;min-height:48px;font:700 15px inherit;cursor:pointer;width:100%}
 .bell{display:block;margin:8px 0 0;background:none;border:1.5px dashed var(--line);color:var(--ink);border-radius:10px;padding:8px 12px;font:inherit;font-size:14.5px;min-height:40px;cursor:pointer;text-align:start;width:100%}.bell.on{border-style:solid;border-color:var(--ok);color:var(--ok)}.bell.muted{color:var(--mute);cursor:default}
 .leave{background:none;border:0;color:var(--mute);text-decoration:underline;font-size:13px;min-height:32px;cursor:pointer}
 </style>
@@ -613,7 +643,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     <div id="catView">
     <div class="tabs scroll" id="tabs" role="tablist" aria-label="קטגוריות"></div>
     <form id="f" autocomplete="off">
-      <input type="text" id="inp" placeholder="חיפוש מוצר, או הקלדת מוצר שלא בקטלוג" data-i18n-ph="search" aria-label="חיפוש או הוספה" role="combobox" aria-expanded="false" aria-controls="sug">
+      <input type="text" id="inp" placeholder="חיפוש או הוספת מוצר" data-i18n-ph="search" aria-label="חיפוש או הוספה" role="combobox" aria-expanded="false" aria-controls="sug">
       <button class="add" type="submit" data-i18n="add">הוסף</button>
       <ul class="sug" id="sug" role="listbox"></ul>
     </form>
@@ -717,12 +747,14 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 </div>
 <input type="file" id="askFile" accept="image/*" capture="environment" multiple hidden>
 <div id="askv" hidden role="dialog" aria-modal="true" aria-labelledby="askT"><div class="in"><h3 id="askT" style="margin:0"></h3><div class="mut" id="askS"></div><div class="imgs" id="askI"></div><div class="ans" id="askA"></div><button type="button" class="ghost" id="askX" style="margin-top:10px;width:100%">סגירה</button></div></div>
-<div id="scan" hidden role="dialog" aria-modal="true" aria-label="סריקת ברקוד" style="position:fixed;inset:0;z-index:27;background:#000;color:#fff;flex-direction:column"><style>#scan:not([hidden]){display:flex}#scan[hidden]{display:none}</style>
+<div id="scan" hidden role="dialog" aria-modal="true" aria-label="סריקת ברקוד" style="position:fixed;inset:0;z-index:27;background:#000;color:#fff;flex-direction:column"><style>#scan:not([hidden]){display:flex}#scan[hidden]{display:none}#scanManual{display:flex}#scanManual[hidden]{display:none}</style>
  <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 16px;gap:10px"><b style="font-size:19px">📷 סורקים מוצר שלקחתם</b><button type="button" id="scanX" style="background:#fff;color:#000;border:0;border-radius:12px;min-height:44px;padding:0 16px;font-weight:700">סגירה</button></div>
  <div style="position:relative;flex:1;overflow:hidden"><video id="scanV" playsinline muted style="width:100%;height:100%;object-fit:cover"></video>
   <div aria-hidden="true" style="position:absolute;left:10%;right:10%;top:38%;height:24%;border:3px solid rgba(255,255,255,.9);border-radius:16px;box-shadow:0 0 0 9999px rgba(0,0,0,.35)"></div>
   <div id="scanMsg" role="status" style="position:absolute;left:12px;right:12px;bottom:16px;background:rgba(20,24,32,.9);border-radius:14px;padding:12px 14px;text-align:center;font-size:18px">מכוונים את המצלמה לברקוד של המוצר</div></div>
  <div id="scanPick" hidden style="background:var(--paper);color:var(--ink);max-height:55vh;overflow:auto;padding:14px 16px calc(14px + env(safe-area-inset-bottom));border-radius:18px 18px 0 0"></div>
+ <form id="scanManual" hidden style="gap:8px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:#111"><input id="scanCode" inputmode="numeric" autocomplete="off" placeholder="הקלדת ברקוד ידנית" aria-label="הקלדת ברקוד ידנית" style="flex:1;font:inherit;font-size:17px;min-height:50px;border:2px solid #555;border-radius:12px;padding:0 12px;background:#000;color:#fff"><button type="submit" style="background:#1f8a4c;color:#fff;border:0;border-radius:12px;min-height:50px;padding:0 18px;font-weight:700">אישור</button></form>
+ <button type="button" id="scanManualGo" style="background:transparent;border:0;color:#fff;text-decoration:underline;font:inherit;font-size:15px;min-height:44px;padding:0 16px calc(8px + env(safe-area-inset-bottom));text-align:center">המצלמה לא עובדת? הקלדת ברקוד ידנית</button>
 </div>
 <div class="cost" id="cost" aria-live="polite"></div>
 <div class="toast" id="toast" role="status"><span id="tmsg"></span><button id="undo" type="button">בטל</button></div>
@@ -816,6 +848,9 @@ let ITEMS={};            /* id -> {n,q,c,d,p,by} */
 let STAPLES=[],HIST=[],BUDGET=0,EDIT=null,CHAIN='רמי לוי',FREQ={},DB=null,ME='',USER=null,READONLY=false;
 let local=null;
 try{local=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+const HASCODE=(()=>{try{return !!((JSON.parse(localStorage.getItem('shop-standalone-v1'))||{}).code)}catch(e){return false}})();
+let LOADING=HASCODE,SEEDITEMS=null;
+try{if('scrollRestoration' in history)history.scrollRestoration='manual';window.scrollTo(0,0)}catch(e){}
 if(local&&local.memo)MEMO=local.memo;
 if(local&&local.mycat)try{applyCat(cleanCat(local.mycat))}catch(e){}
 if(local&&local.cp&&typeof local.cp==='object')CP=local.cp;
@@ -823,8 +858,8 @@ if(local&&+local.budget>0)BUDGET=+local.budget;
 if(local&&Array.isArray(local.staples))STAPLES=local.staples;
 if(local&&Array.isArray(local.hist))HIST=local.hist;
 const LOCALREC=local&&Array.isArray(local.myrec)?local.myrec:[];
-if(local&&local.items){ITEMS=local.items;CHAIN=local.chain||CHAIN;FREQ=local.freq||{}}
-else if(!(typeof cfg!=='undefined'&&cfg&&cfg.code)){
+if(local&&local.items){SEEDITEMS=local.items;CHAIN=local.chain||CHAIN;FREQ=local.freq||{};if(!HASCODE)ITEMS=local.items}
+else if(!HASCODE){
  [['חלב 3%',2,4],['עגבניות',1,0],['חלה',1,1],['ביצים L',1,4],['חזה עוף',1,3],['קפה טורקי',1,6],['נייר טואלט',1,10]]
   .forEach(([n,q,c])=>{const id=uid();ITEMS[id]={n,q,c,d:false,p:REF[n]?REF[n][0]:'',src:REF[n]?'ref':''}});
  FREQ={'קוטג׳':3,'בננות':3,'גבינה צהובה':2,'פיתות':2,'במבה':2};
@@ -891,6 +926,7 @@ const guess=n=>{const w=' '+norm(n)+' ';const w2=norm(n);if(IDX[n]!=null)return 
 let last=null,tt;
 const toast=(m,undo)=>{$('tmsg').textContent=(typeof LANG!=='undefined'&&LANG!=='he'&&typeof tr==='function')?tr(m):m;$('undo').style.display=undo?'':'none';last=undo||null;$('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('on'),4500)};
 const money=v=>'₪'+v.toLocaleString('he-IL',{minimumFractionDigits:2,maximumFractionDigits:2});
+const moneyEst=v=>'כ־₪'+Math.round(v).toLocaleString('he-IL');
 const list=()=>Object.entries(ITEMS).map(([id,x])=>({id,...x}));
 function status(t){
  const el=$('sync');
@@ -1074,10 +1110,10 @@ applyGreeting();loadGlobalCat();loadOff();loadHist();setInterval(()=>{if(documen
 offlineBar();setTimeout(flushPending,3500);
 /* ---------- language (phase 1: core UI) ---------- */
 const I18N={
- he:{name:'עברית',subtitle:'רשימת הקניות של המשפחה',buyAt:'קונה ב:',budget:'תקציב:',near:'סופרים פתוחים קרוב אליי',video:'סרטון: איך משתמשים',catalog:'קטלוג',list:'הרשימה',history:'היסטוריה',add:'הוסף',search:'חיפוש מוצר, או הקלדת מוצר שלא בקטלוג',pricesTitle:'מחירי הסופרים',langTitle:'בחירת שפה'},
- ar:{name:'العربية',subtitle:'قائمة تسوّق العائلة',buyAt:'الشراء من:',budget:'الميزانية:',near:'متاجر مفتوحة بالقرب مني',video:'فيديو: طريقة الاستخدام',catalog:'الكتالوج',list:'القائمة',history:'السجل',add:'إضافة',search:'ابحث عن منتج أو اكتب منتجًا غير موجود',pricesTitle:'أسعار المتاجر',langTitle:'اختيار اللغة'},
- ru:{name:'Русский',subtitle:'Семейный список покупок',buyAt:'Магазин:',budget:'Бюджет:',near:'Открытые магазины рядом',video:'Видео: как пользоваться',catalog:'Каталог',list:'Список',history:'История',add:'Добавить',search:'Найдите товар или введите новый',pricesTitle:'Цены магазинов',langTitle:'Выбор языка'},
- en:{name:'English',subtitle:'The family shopping list',buyAt:'Buy at:',budget:'Budget:',near:'Open stores near me',video:'Video: how it works',catalog:'Catalog',list:'List',history:'History',add:'Add',search:'Search a product, or type one not in the catalog',pricesTitle:'Store prices',langTitle:'Choose language'}
+ he:{name:'עברית',subtitle:'רשימת הקניות של המשפחה',buyAt:'קונה ב:',budget:'תקציב:',near:'סופרים פתוחים קרוב אליי',video:'סרטון: איך משתמשים',catalog:'קטלוג',list:'הרשימה',history:'היסטוריה',add:'הוסף',search:'חיפוש או הוספת מוצר',pricesTitle:'מחירי הסופרים',langTitle:'בחירת שפה'},
+ ar:{name:'العربية',subtitle:'قائمة تسوّق العائلة',buyAt:'الشراء من:',budget:'الميزانية:',near:'متاجر مفتوحة بالقرب مني',video:'فيديو: طريقة الاستخدام',catalog:'الكتالوج',list:'القائمة',history:'السجل',add:'إضافة',search:'بحث أو إضافة منتج',pricesTitle:'أسعار المتاجر',langTitle:'اختيار اللغة'},
+ ru:{name:'Русский',subtitle:'Семейный список покупок',buyAt:'Магазин:',budget:'Бюджет:',near:'Открытые магазины рядом',video:'Видео: как пользоваться',catalog:'Каталог',list:'Список',history:'История',add:'Добавить',search:'Поиск или новый товар',pricesTitle:'Цены магазинов',langTitle:'Выбор языка'},
+ en:{name:'English',subtitle:'The family shopping list',buyAt:'Buy at:',budget:'Budget:',near:'Open stores near me',video:'Video: how it works',catalog:'Catalog',list:'List',history:'History',add:'Add',search:'Search or add a product',pricesTitle:'Store prices',langTitle:'Choose language'}
 };
 let LANG='he';try{LANG=localStorage.getItem('shop-lang')||'he'}catch(e){}if(!I18N[LANG])LANG='he';
 /* small & warm: time-of-day greeting + subtle seasonal accent in the header */
@@ -1220,7 +1256,7 @@ function recSheet(){
  $('rbody').innerHTML=`<h3>${REC.icon} ${esc(REC.name)}</h3>
   <div class="serv"><span>כמה סועדים?</span><button type="button" data-s="-1" aria-label="פחות">−</button><b>${SERV}</b><button type="button" data-s="1" aria-label="יותר">+</button></div>
   <p class="hint">הורידו את הסימון ממה שכבר יש בבית.</p><div class="rlist">${rows}</div>
-  <div class="prow"><button class="add" type="button" id="radd" ${cnt?'':'disabled'}>הוספת ${cnt} מוצרים · כ־${money(sum)}</button><button type="button" class="ghost" id="rclose">סגירה</button></div>
+  <div class="prow"><button class="add" type="button" id="radd" ${cnt?'':'disabled'}>הוספת ${cnt===1?'מוצר אחד':cnt+' מוצרים'} · ${moneyEst(sum)}</button><button type="button" class="ghost" id="rclose">סגירה</button></div>
   ${REC.mine?`<div class="prow"><button type="button" class="ghost" id="redit">✎ עריכת המתכון</button><button type="button" class="ghost" id="rdel">מחיקה</button></div>`:`<div class="prow"><button type="button" class="ghost" id="rcopy">שמירה כמתכון שלנו לעריכה</button></div>`}`;
 }
 
@@ -1392,7 +1428,10 @@ function render(){try{applyGreeting()}catch(e){}try{quickBtn()}catch(e){}try{if(
  $('vCount').textContent=it.length-done||'';
  $('prog').style.width=it.length?(done/it.length*100)+'%':'0';
  let h='';
- if(!it.length)h='<div class="empty">הרשימה ריקה. עברו ל״קטלוג״ ולחצו על מוצר כדי להוסיף אותו.</div>';
+ if(!it.length)h=LOADING?'<div class="empty" role="status">טוען את הרשימה שלכם…<div class="skel"></div><div class="skel"></div><div class="skel"></div></div>'
+  :'<div class="empty">הרשימה ריקה. הוסיפו מוצר ראשון מהקטלוג.<button type="button" class="add" id="emptyGo">הוסיפו מוצר ראשון</button></div>';
+ const _dis=(id,v)=>{const b=$(id);if(b)b.disabled=v};
+ _dis('shopGo',!it.length||!it.some(x=>!x.d));_dis('finish',!done);_dis('copy',!it.some(x=>!x.d));_dis('clearDone',!done);_dis('clearAll',!it.length);
  const vis=LFILTER==='undone'?it.filter(x=>!x.d):LFILTER==='urgent'?it.filter(x=>x.u&&!x.d):LFILTER==='deals'?it.filter(x=>!x.d&&promoOf(x.n,CHAIN)):it;
  if(it.length){const F=[['all','הכול'],['undone','לא נקנו'],['urgent','דחופים'],['deals','מבצעים']];
   h+='<div class="lfilters">'+F.map(([k,l])=>`<button type="button" class="lf${LFILTER===k?' on':''}" data-f="${k}">${l}</button>`).join('')+'</div>';
@@ -1675,7 +1714,7 @@ function shopRender(){
  if(!SHOP)return;
  const left=list().filter(x=>!x.d);
  if(KNOWN){const nw=left.filter(x=>!KNOWN.has(x.id+':'+(x.bump||0))&&x.add!==ME);nw.forEach(x=>FRESH.add(x.id));if(nw.length)shopAlert(nw.map(x=>x.n));left.forEach(x=>KNOWN.add(x.id+':'+(x.bump||0)))}
- $('shopLeft').textContent=left.length?`נשארו ${left.length} מוצרים`:'הכול בעגלה!';
+ $('shopLeft').textContent=left.length?(left.length===1?'נשאר מוצר אחד':`נשארו ${left.length} מוצרים`):'הכול בעגלה!';
  $('shopCost').textContent=left.length?'בערך '+money(left.reduce((a,x)=>a+(+x.p||0)*x.q,0))+' לשאר':'';
  {const tot=list().length,done=tot-left.length;const bi=$('shopBarI'),bp=$('shopProg');if(bi)bi.style.width=(tot?Math.round(done/tot*100):0)+'%';if(bp)bp.textContent=tot?`${done}/${tot}`:'';}
  const row=(x,f)=>`<button type="button" class="srow${f?' fresh':''}${x.u?' urgent':''}" data-id="${esc(x.id)}"><span class="box"></span>${x.add&&DB?`<span class="av" data-uid="${esc(x.add)}"></span>`:''}${PHOTOS[x.n]?`<img class="ph" src="${esc(PHOTOS[x.n])}" alt="">`:''}<span class="sn">${esc(x.n)}${ASKS[x.id]&&ASKS[x.id].ans?`<span class="askans">${esc(ansTxt(ASKS[x.id]))}</span>`:ASKS[x.id]?'<span class="askans" style="color:var(--mute)">⏳ מחכה לתשובה…</span>':''}${f?'<small>נוסף עכשיו · '+esc(AISLES[x.c])+'</small>':''}${x.add&&DB&&x.add!==ME?`<small class="adder" data-uid="${esc(x.add)}"></small>`:''}${x.note?`<small>״${esc(x.note)}״</small>`:''}</span><span class="sq">×${x.q||1}</span>${x.oos&&x.oos<SHOP_T0?'<small class="pill amber" style="margin:3px 0 0">⚠️ אזל בפעם שעברה</small>':''}${DB?`<span class="askb" data-more="${esc(x.id)}" role="button" aria-label="אפשרויות: אין במלאי, משהו אחר, אחר כך">⋯</span>`:''}${DB?`<span class="askb" data-ask="${esc(x.id)}" role="button" aria-label="לשאול בבית אם זה המוצר הנכון">📸</span>`:''}</button>`;
@@ -1790,8 +1829,8 @@ function cmpBtn(){const b=$('cmpGo');if(!b)return;const{open,res}=cmpCalc();if(o
  b.textContent=cur&&best.ch!==cur.ch&&cur.sum-best.sum>=1?`💰 ב${best.ch} הרשימה זולה ב־${money(cur.sum-best.sum)} · להשוואה`:`💰 השוואת הרשימה בין ${res.length} רשתות`}
 $('cmpGo').addEventListener('click',()=>{const{open,res}=cmpCalc();let el=document.getElementById('cmpsheet');if(!el){el=document.createElement('div');el.id='cmpsheet';el.className='sheet';document.body.appendChild(el)}
  const max=res[res.length-1].sum,cur=OFFMAP[CHAIN]||CHAIN;
- el.innerHTML=`<div class="sheetin"><h3 style="margin:0 0 4px">💰 כמה הרשימה עולה בכל רשת</h3><p class="hint" style="margin:0 0 10px">${open.length} מוצרים · מחירים אמיתיים מקובצי השקיפות של הרשתות, סניף אחד לכל רשת${OFFT?' · עודכן '+new Date(OFFT*1000).toLocaleDateString('he-IL'):''}</p>`+
-  res.map((r,i)=>`<button type="button" data-ch="${esc(r.ch)}" style="display:block;width:100%;text-align:start;background:${r.ch===cur?'var(--acc2,#fde8e4)':'transparent'};border:0;border-top:1px solid var(--line);padding:10px 4px;font:inherit;color:inherit;cursor:pointer"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>${i===0&&!r.stale?'🏆 ':''}${esc(r.ch)}${r.ch===cur?' · שלכם':''}${r.stale?` <span class="stbadge">⚠️ לא עודכן ${r.date}</span>`:''}</b><b style="${r.stale?'opacity:.55':''}">${money(r.sum)}</b></div>
+ el.innerHTML=`<div class="sheetin"><h3 style="margin:0 0 4px">💰 כמה הרשימה עולה בכל רשת</h3><p class="hint" style="margin:0 0 10px">${open.length===1?'מוצר אחד':open.length+' מוצרים'} · מחירים אמיתיים מקובצי השקיפות של הרשתות, סניף אחד לכל רשת${OFFT?' · עודכן '+new Date(OFFT*1000).toLocaleDateString('he-IL'):''}</p>`+
+  res.map((r,i)=>`<button type="button" data-ch="${esc(r.ch)}" style="display:block;width:100%;text-align:start;background:${r.ch===cur?'var(--acc2,#fde8e4)':'transparent'};border:0;border-top:1px solid var(--line);padding:10px 4px;font:inherit;color:inherit;cursor:pointer"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>${i===0&&!r.stale?'🏆 ':''}${esc(r.ch)}${r.ch===cur?' · שלכם':''}${r.stale?` <span class="stbadge">⚠️ לא עודכן ${r.date}</span>`:''}</b><b style="${r.stale?'opacity:.55':''}">${r.got<open.length?moneyEst(r.sum):money(r.sum)}</b></div>
    <div style="height:8px;border-radius:4px;background:var(--line);margin:6px 0 4px;overflow:hidden"><i style="display:block;height:100%;width:${Math.max(8,Math.round(r.sum/max*100))}%;background:${i===0?'#1f8a4c':'#c9b9a3'}"></i></div>
    <span class="hint" style="font-size:12px">${r.got}/${open.length} מוצרים במחיר אמיתי${r.got<open.length?' · השאר לפי הערכה':''}</span></button>`).join('')+
   splitSecHTML(smartSplit())+
@@ -1871,17 +1910,23 @@ function scanHit(code){
 $('scanPick').addEventListener('click',e=>{const b=e.target.closest('[data-pick]');if(!b||!SCAN)return;const pk=$('scanPick'),id=b.dataset.pick,code=pk.dataset.code;
  pk.hidden=true;SCAN.busy=false;
  if(id&&ITEMS[id]){BC[code]=ITEMS[id].n;const ks=Object.keys(BC);if(ks.length>2000)delete BC[ks[0]];pushBC();const n=ITEMS[id].n;markDone(id);scanMsg(`✓ ${n} סומן, והברקוד נשמר`,true)}else scanMsg('מכוונים את המצלמה לברקוד של המוצר')});
+function scanManualShow(){$('scanManual').hidden=false;$('scanManualGo').hidden=true;setTimeout(()=>$('scanCode').focus(),60)}
 async function scanOpen(){
- $('scan').hidden=false;$('scanPick').hidden=true;scanMsg('פותחים מצלמה…');SCAN={busy:false};const me=SCAN;
- try{const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1280},height:{ideal:720}},audio:false});
+ $('scan').hidden=false;$('scanPick').hidden=true;$('scanManual').hidden=true;$('scanManualGo').hidden=false;scanMsg('פותחים מצלמה…');SCAN={busy:false};const me=SCAN;
+ try{const gum=navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1280},height:{ideal:720}},audio:false});
+  gum.then(st=>{if(SCAN!==me||me.timedOut)st.getTracks().forEach(t=>t.stop())}).catch(()=>{});
+  const st=await Promise.race([gum,new Promise((_,no)=>setTimeout(()=>{me.timedOut=true;no(new Error('timeout'))},12000))]);
   if(SCAN!==me){st.getTracks().forEach(t=>t.stop());return}me.stream=st;const v=$('scanV');v.srcObject=st;await v.play()}
- catch(e){scanMsg('אין גישה למצלמה. צריך לאשר גישה למצלמה בהגדרות הדפדפן',false);return}
- try{me.det=await detector()}catch(e){scanMsg('הטלפון הזה לא תומך בסריקה. אפשר לסמן בלחיצה ברשימה',false);return}
+ catch(e){scanMsg(e&&e.message==='timeout'?'המצלמה לא נפתחה. בדקו שאישרתם גישה למצלמה, או הקלידו את הברקוד ידנית':'אין גישה למצלמה. צריך לאשר גישה למצלמה בהגדרות הדפדפן, או הקלידו את הברקוד ידנית',false);scanManualShow();return}
+ try{me.det=await Promise.race([detector(),new Promise((_,no)=>setTimeout(()=>no(new Error('timeout')),10000))])}catch(e){scanMsg('הטלפון הזה לא תומך בסריקה. אפשר להקליד את הברקוד ידנית או לסמן בלחיצה ברשימה',false);scanManualShow();return}
  scanMsg('מכוונים את המצלמה לברקוד של המוצר');
  const loop=async()=>{if(SCAN!==me)return;if(!me.busy){try{const r=await me.det.detect($('scanV'));if(r&&r[0]&&r[0].rawValue)scanHit(r[0].rawValue)}catch(e){}}setTimeout(loop,220)};loop()}
 function scanClose(){if(SCAN&&SCAN.stream)SCAN.stream.getTracks().forEach(t=>t.stop());SCAN=null;$('scanV').srcObject=null;$('scan').hidden=true}
 window.__scanHit=c=>scanHit(c);
 $('scanGo').addEventListener('click',scanOpen);$('scanX').addEventListener('click',scanClose);
+$('scanManualGo').addEventListener('click',scanManualShow);
+$('scanManual').addEventListener('submit',e=>{e.preventDefault();const v=$('scanCode').value.trim();if(v.length<6){scanMsg('הברקוד קצר מדי — בדקו את הספרות ונסו שוב',false);return}$('scanCode').value='';scanHit(v)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('scan').hidden)scanClose()});
 function cost(){
  const left=list().filter(x=>!x.d);
  if(!left.length||VIEW==='hist'){$('cost').innerHTML='';return}
@@ -1895,7 +1940,7 @@ function cost(){
   bm+=pct>1?`<span class="bmsg">חריגה של ${r(mid-BUDGET)} מהתקציב</span>`:`<span class="bmsg">${pct>.9?'קרוב לתקציב · ':''}נשארו ${r(BUDGET-mid)} מתוך ${r(BUDGET)}</span>`}
  $('cost').className='cost '+cls;
  let sv='';try{const s=savingsCalc();if(s)sv=`<div class="saveln">💰 ${s.chain?`ב${s.chain} הרשימה זולה ב־<b>${r(s.save)}</b> מהרשת היקרה`:`חוסכים כאן <b>${r(s.save)}</b> לעומת הרשת היקרה`}</div>`}catch(e){}
- $('cost').innerHTML=bm+`<span>הקנייה תעלה בערך<br>${hi-lo>4?`בין ${r(lo)} ל־${r(hi)} · `:''}${left.length} מוצרים${rough?`, ${rough} לפי הערכה`:''}</span><b>${r(mid)}</b>${VIEW==='cat'?'<button type="button" id="toList">לרשימה</button>':''}`+sv;
+ $('cost').innerHTML=bm+`<span>הקנייה תעלה בערך<br>${hi-lo>4?`בין ${r(lo)} ל־${r(hi)} · `:''}${left.length===1?'מוצר אחד':left.length+' מוצרים'}${rough?`, ${rough} לפי הערכה`:''}</span><b>${r(mid)}</b>${VIEW==='cat'?'<button type="button" id="toList">לרשימה</button>':''}`+sv;
  if(BUDGET){const sp=$('cost').querySelector('span:not(.bmsg)');const m=$('cost').querySelector('.bmsg');if(sp&&m){sp.prepend(m,document.createElement('br'))}}
 }
 async function names(){
@@ -1903,7 +1948,7 @@ async function names(){
  if(!USER||!USER.profiles)return;
  const els=[...$('list').querySelectorAll('.who')];if(!els.length)return;
  try{const ps=await USER.profiles([...new Set(els.map(e=>e.dataset.by))]);
-  els.forEach(e=>{const p=ps[e.dataset.by];const nm=p&&p.isMe?'אני':(p&&p.name)||'';if(nm)e.textContent='נקנה ע״י '+nm})}catch(e){}
+  els.forEach(e=>{const p=ps[e.dataset.by];const nm=(p&&p.name)||(p&&p.isMe?'אני':'');if(nm)e.textContent='נקנה ע״י '+nm})}catch(e){}
 }
 const AVC=['#d8452e','#1f5fbf','#1f8a4c','#8a3fbf','#c27a00','#0f8a8a','#b8326e','#4d5b70'];
 const avColor=u=>{let h=0;for(const c of String(u))h=(h*31+c.charCodeAt(0))|0;return AVC[Math.abs(h)%AVC.length]};
@@ -1912,9 +1957,9 @@ async function adders(){
  if(!USER||!USER.profiles)return;
  const avs=[...document.querySelectorAll('.av[data-uid]')];
  if(avs.length){try{const ps=await USER.profiles([...new Set(avs.map(e=>e.dataset.uid))]);avs.forEach(e=>{const p=ps[e.dataset.uid];if(!p)return;PROF[e.dataset.uid]=p;
-  const nm=(p.name||'').trim();e.textContent=p.emo||(nm?[...nm.replace(/\s+/g,'')].slice(0,2).join(''):'?');e.style.fontSize=p.emo?'':'12px';e.style.background=avColor(e.dataset.uid);e.title=p.isMe?'אני':nm;e.setAttribute('aria-label','ביקש/ה: '+(p.isMe?'אני':nm||'מישהו מהבית'))})}catch(e){}}
+  const nm=(p.name||'').trim();e.textContent=p.emo||(nm?[...nm.replace(/\s+/g,'')].slice(0,2).join(''):'?');e.style.fontSize=p.emo?'':'12px';e.style.background=avColor(e.dataset.uid);e.title=nm||'מישהו מהבית';e.setAttribute('aria-label','ביקש/ה: '+(nm||'מישהו מהבית'))})}catch(e){}}
  const els=[...document.querySelectorAll('.adder[data-uid]')];if(!els.length)return;
- try{const ps=await USER.profiles([...new Set(els.map(e=>e.dataset.uid))]);els.forEach(e=>{const p=ps[e.dataset.uid];if(!p)return;e.textContent=p.isMe?'ביקשתי אני':'ביקש/ה: '+(p.name||'מישהו מהבית')})}catch(e){}
+ try{const ps=await USER.profiles([...new Set(els.map(e=>e.dataset.uid))]);els.forEach(e=>{const p=ps[e.dataset.uid];if(!p)return;e.textContent=p.isMe?('ביקשתי: '+(p.name||'אני')):'ביקש/ה: '+(p.name||'מישהו מהבית')})}catch(e){}
 }
 document.addEventListener('click',e=>{const a=e.target.closest('.av[data-uid]');if(!a)return;e.preventDefault();e.stopPropagation();const p=PROF[a.dataset.uid];
  toast(p?(p.isMe?`${p.emo||'🙋'} את/ה ביקשת את זה`:`${p.emo||'🙋'} ${p.name||'מישהו מהבית'} ביקש/ה את זה`):'🙋 מישהו מהבית ביקש את זה')},true);
@@ -1966,14 +2011,14 @@ function totals(){
  const it=list(),priced=it.filter(x=>+x.p>0),sum=priced.reduce((s,x)=>s+x.p*x.q,0);
  const left=it.filter(x=>!x.d&&+x.p>0).reduce((s,x)=>s+x.p*x.q,0);
  const ne=priced.filter(x=>x.src==='est').length;
- $('total').innerHTML=priced.length?`<span>סה״כ משוער (${priced.length} מתוך ${it.length} פריטים עם מחיר${ne?`, ${ne} מהם הערכה`:''})<br>נשאר לקנות: ${money(left)}</span><b>${money(sum)}</b>`
+ $('total').innerHTML=priced.length?`<span>סה״כ משוער (${priced.length} מתוך ${it.length} פריטים עם מחיר${ne?`, ${ne} מהם הערכה`:''})<br>נשאר לקנות: ${ne?moneyEst(left):money(left)}</span><b>${ne?moneyEst(sum):money(sum)}</b>`
   :`<span>הוסיפו מחיר ליד הפריטים כדי לראות סה״כ והשוואה בין רשתות.</span><b>—</b>`;
  let body;const{open,res}=cmpCalc();const myCh=(typeof OFFMAP!=='undefined'&&OFFMAP[CHAIN])||CHAIN;
  if(!Object.keys(OFF).length)body='<p>מחירי הרשתות עוד נטענים…</p>';
  else if(!open.length)body='<p>הוסיפו מוצרים לרשימה, ותראו כאן כמה הרשימה שלכם עולה בכל רשת לפי המחירים של היום.</p>';
  else if(!res.length)body='<p>לא מצאנו את המוצרים שברשימה בקובצי המחירים של הרשתות.</p>';
  else{const max=Math.max(...res.map(r=>r.sum)),gm=Math.max(...res.map(r=>r.got)),best=res.find(r=>r.got===gm);
-  body=`<p>לפי המחירים האמיתיים של היום, ככה הרשימה שלכם (${open.length} מוצרים) יוצאת בכל רשת:</p><div class="rows">`+res.map(r=>`<div class="row${r.ch===myCh?' me':''}"><span>${r.ch===best.ch?'🏆 ':''}${esc(r.ch)}${r.got<open.length?`<small style="opacity:.7"> (${r.got}/${open.length})</small>`:''}</span><span class="t"><i style="width:${(r.sum/max*100).toFixed(1)}%"></i></span><span class="v">${money(r.sum)}</span></div>`).join('')+'</div>';
+  body=`<p>לפי המחירים האמיתיים של היום, ככה הרשימה שלכם (${open.length===1?'מוצר אחד':open.length+' מוצרים'}) יוצאת בכל רשת:</p><div class="rows">`+res.map(r=>`<div class="row${r.ch===myCh?' me':''}"><span>${r.ch===best.ch?'🏆 ':''}${esc(r.ch)}${r.got<open.length?`<small style="opacity:.7"> (${r.got}/${open.length})</small>`:''}</span><span class="t"><i style="width:${(r.sum/max*100).toFixed(1)}%"></i></span><span class="v">${r.got<open.length?moneyEst(r.sum):money(r.sum)}</span></div>`).join('')+'</div>';
   const mine=res.find(r=>r.ch===myCh);if(mine&&mine.ch!==best.ch&&mine.sum-best.sum>1)body+=`<p class="src" style="color:var(--ink)">ב״${esc(best.ch)}״ הרשימה זולה ב־<b>${money(mine.sum-best.sum)}</b> מאשר ב״${esc(mine.ch)}״.</p>`}
  $('cmpBody').innerHTML=body;
  try{promoRender()}catch(e){}
@@ -2024,6 +2069,7 @@ $('chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)
   toast(`נוסף: ${b.dataset.pre}`,()=>{added.forEach(k=>{delete ITEMS[k];push(k)});render()})}
  else{add(b.dataset.n);render()}});
 $('list').addEventListener('click',e=>{
+ if(e.target.id==='emptyGo'){setView('cat');setTimeout(()=>$('inp').focus(),60);return}
  const sp=e.target.closest('[data-spark]');if(sp){e.stopPropagation();sparkOpen(sp.dataset.spark);return}
  const lf=e.target.closest('.lf');if(lf){LFILTER=lf.dataset.f;render();return}
  const ad=e.target.closest('.adone');if(ad){const ci=+ad.dataset.aisle;const ids=list().filter(x=>x.c===ci&&!x.d).map(x=>x.id);if(ids.length){ids.forEach(id=>{const t=ITEMS[id];if(t){t.d=true;t.by=ME}push(id)});try{navigator.vibrate&&navigator.vibrate(18)}catch(_e){}render();toast(`סומנו ${ids.length} פריטים ב${AISLES[ci]}`,()=>{ids.forEach(id=>{const t=ITEMS[id];if(t){t.d=false;t.by=''}push(id)});render()})}return}
@@ -2106,14 +2152,15 @@ render();status('מתחבר לרשימה המשותפת…');
  let db=null,user=null;
  try{db=await window.claude?.use?.('db')}catch(e){}
  try{user=await window.claude?.use?.('user')}catch(e){}
- if(!db){status();return}
+ if(!db){LOADING=false;status();render();return}
  USER=user;try{ME=(user&&await user.id())||''}catch(e){}try{meName().then(n=>{MENAME=n||MENAME;applyGreeting()})}catch(e){}try{setTimeout(()=>{try{checkPriceDrops()}catch(e){}},5000)}catch(e){}
  try{if(user&&user.can){const w=await user.can('data.write');if(w===false)READONLY=true}}catch(e){}
  DB=db;
- const seed=local&&local.items?ITEMS:null;  /* a list made before sharing was on */
+ const seed=SEEDITEMS;  /* a list made before sharing was on */
  let first=true;
  const timer=setTimeout(()=>status('הרשימה המשותפת עדיין לא נטענה. נסו שוב בעוד רגע'),10000);
  db.collection('items').onSnapshot(snap=>{
+  LOADING=false;
   if(!snap.metadata.fromCache)clearTimeout(timer);
   if(first&&!snap.metadata.fromCache){
    first=false;
@@ -2124,7 +2171,7 @@ render();status('מתחבר לרשימה המשותפת…');
    next[d.id]={n:v.n.slice(0,60),q:Math.max(1,Math.min(99,+v.q||1)),c:Number.isInteger(v.c)&&v.c>=0&&v.c<AISLES.length?v.c:AISLES.length-1,
     d:!!v.d,p:+v.p>0?+v.p:'',bump:+v.bump||0,src:['ref','memo','me','est','rough','official'].includes(v.src)?v.src:'',note:typeof v.note==='string'?v.note.slice(0,80):'',add:typeof v.add==='string'?v.add.slice(0,80):'',by:typeof v.by==='string'?v.by.slice(0,80):'',oos:+v.oos>0?+v.oos:0,sub:typeof v.sub==='string'?v.sub.slice(0,80):'',u:!!v.u}});
   ITEMS=next;status();render();
- },()=>{clearTimeout(timer);status('החיבור לרשימה המשותפת נותק. רעננו את הדף')});
+ },()=>{LOADING=false;clearTimeout(timer);status('החיבור לרשימה המשותפת נותק. רעננו את הדף');render()});
  db.doc('settings/main').onSnapshot(d=>{const v=d.exists?d.data():null;
   if(v&&+v.budget>=0&&+v.budget<100000){BUDGET=+v.budget;$('budget').value=BUDGET||''}
   if(v&&Array.isArray(v.staples))STAPLES=v.staples.filter(x=>typeof x==='string').map(x=>x.slice(0,60)).slice(0,80);
@@ -2162,7 +2209,7 @@ render();status('מתחבר לרשימה המשותפת…');
 <style>
 .onb{position:fixed;inset:0;z-index:28;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center}
 .onb[hidden]{display:none}
-.onb-in{background:var(--paper);color:var(--ink);width:min(520px,100%);border-radius:var(--r-lg) var(--r-lg) 0 0;padding:16px 22px calc(20px + env(safe-area-inset-bottom));text-align:center;animation:onbup .32s cubic-bezier(.2,.9,.3,1)}
+.onb-in{background:var(--paper);color:var(--ink);width:min(520px,100%);border-radius:var(--r-lg) var(--r-lg) 0 0;padding:16px 22px calc(64px + env(safe-area-inset-bottom));text-align:center;animation:onbup .32s cubic-bezier(.2,.9,.3,1)}
 @keyframes onbup{from{transform:translateY(26px);opacity:.6}to{transform:translateY(0);opacity:1}}
 .onb-in::before{content:"";display:block;width:42px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 20px}
 .onb-ic{font-size:56px;line-height:1;width:108px;height:108px;margin:2px auto 18px;display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle at 50% 32%,var(--acc2),light-dark(#f4ede0,#20262b));box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.4)}
@@ -2221,6 +2268,7 @@ render();status('מתחבר לרשימה המשותפת…');
  window.openGuide=only=>{P.length=0;if(only==='trial')P.push(TP);else P.push(...ALL);i=0;show();$('onb').hidden=false;setTimeout(()=>$('onbN').focus(),30)};
  $('onbN').addEventListener('click',()=>{if(i<P.length-1){i++;show()}else done()});
  $('onbS').addEventListener('click',done);
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('onb').hidden)done()});
  $('onbSnd').addEventListener('click',()=>{const v=$('onbV');v.muted=false;v.currentTime=0;v.play().catch(()=>{});$('onbSnd').style.display='none'});
  $('onbV').addEventListener('volumechange',()=>{if(!$('onbV').muted)$('onbSnd').style.display='none'});
  let seen=false;try{seen=!!localStorage.getItem(K)}catch(e){}
@@ -2230,13 +2278,13 @@ render();status('מתחבר לרשימה המשותפת…');
 </script>
 <!-- ---------- accessibility menu ---------- -->
 <style>
-.a11y-btn{position:fixed;left:12px;bottom:98px;z-index:9;width:44px;height:44px;border-radius:50%;border:0;background:#1f5fbf;color:#fff;font-size:24px;display:grid;place-items:center;box-shadow:0 4px 12px rgba(0,0,0,.25);padding:0;min-height:0;opacity:.6;transition:opacity .18s,transform .18s}
+.a11y-btn{position:fixed;left:10px;bottom:calc(92px + env(safe-area-inset-bottom));z-index:9;width:40px;height:40px;border-radius:50%;border:0;background:#1f5fbf;color:#fff;font-size:21px;display:grid;place-items:center;box-shadow:0 4px 12px rgba(0,0,0,.25);padding:0;min-height:0;opacity:.55;transition:opacity .18s,transform .18s}
 .a11y-btn:hover,.a11y-btn:focus-visible,.a11y-btn:active{opacity:1}
 .a11y-btn:focus-visible{outline:4px solid #f2c94c;outline-offset:3px}
 html.a11y-contrast .a11y-btn{opacity:1}
 .a11y-p{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center}
 .a11y-p[hidden]{display:none}
-.a11y-in{background:var(--paper);color:var(--ink);width:min(480px,100%);max-height:90vh;overflow-y:auto;border-radius:18px 18px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom))}
+.a11y-in{background:var(--paper);color:var(--ink);width:min(480px,100%);max-height:90vh;overflow-y:auto;border-radius:18px 18px 0 0;padding:18px 18px calc(64px + env(safe-area-inset-bottom))}
 .a11y-in h2{margin:0 0 4px;font-size:22px;display:flex;justify-content:space-between;align-items:center}
 .a11y-in h2 button{border:0;background:transparent;color:inherit;font-size:28px;width:44px;min-height:44px}
 .a11y-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
