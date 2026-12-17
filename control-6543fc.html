@@ -354,7 +354,8 @@ function bill(f){const st=f.state,pu=f.paid_until&&new Date(f.paid_until).getFul
  const pill=st==='paid'?`<span class="pill paid">✅ ${pu?'חינם לתמיד':'משלם/ת עד '+dd(f.paid_until)}</span>`:st==='trial'?`<span class="pill trial">⏳ ניסיון עד ${dd(f.trial_until)}</span>`:`<span class="pill exp">⛔ הניסיון נגמר ${dd(f.trial_until)}</span>`;
  const b=(a,d,t)=>`<button class="ghost" data-fid="${esc(f.fid)}" data-a="${a}" data-d="${d}">${t}</button>`;
  const rf=(f.ref_by?`<span class="pill">🎁 הוזמנה ע״י ${esc(f.ref_by)}</span>`:'')+(+f.ref_count?`<span class="pill">📣 הביאה ${f.ref_count} (${f.ref_paid||0} שילמו)</span>`:'');
- return `<div class="bill">${pill}${rf}<details class="actmenu"><summary aria-label="פעולות חיוב ומחיקה למשפחה">⋯ פעולות</summary><div class="acts">${b('paid',30,'💳 שילם · חודש')}${b('paid',365,'💳 שנה')}${b('trial',7,'⏳ +7 ימי ניסיון')}${pu?'':b('free',0,'🎁 חינם לתמיד')}${st==='expired'?'':b('stop',0,'⛔ עצירת מנוי')}<div class="dangerzone"><button class="ghost" data-del="${esc(f.fid)}" data-code="${esc(f.code||f.id)}" style="color:#b3261e;border-color:#b3261e">🗑️ מחיקת משפחה</button></div></div></details></div>`}
+ const nm=(f.members||[]).map(m=>m.name).filter(Boolean).slice(0,3).join(', ')||'משפחה ללא שמות';
+ return `<div class="bill">${pill}${rf}<details class="actmenu"><summary aria-label="פעולות חיוב ומחיקה למשפחה">⋯ פעולות</summary><div class="acts">${b('paid',30,'💳 שילם · חודש')}${b('paid',365,'💳 שנה')}${b('trial',7,'⏳ +7 ימי ניסיון')}${pu?'':b('free',0,'🎁 חינם לתמיד')}${st==='expired'?'':b('stop',0,'⛔ עצירת מנוי')}<button class="ghost" data-rotate="${esc(f.fid)}" data-code="${esc(f.code||'')}" data-name="${esc(nm)}">🔑 החלפת קוד משפחה</button><div class="dangerzone"><button class="ghost" data-del="${esc(f.fid)}" data-code="${esc(f.code||f.id)}" style="color:#b3261e;border-color:#b3261e">🗑️ מחיקת משפחה</button></div></div></details></div>`}
 const onDel=async e=>{const x=e.target.closest('[data-del]');if(!x)return;
  if(!x.dataset.arm){x.dataset.arm=1;x.textContent='🗑️ בטוח? לחצו שוב';setTimeout(()=>{if(x.isConnected){delete x.dataset.arm;x.textContent='🗑️ מחיקת משפחה'}},5000);return}
  if(!confirm(`למחוק לגמרי את המשפחה "${x.dataset.code}"?\nהרשימה, המחירים וכל הנתונים יימחקו ואי אפשר לשחזר.`))return;
@@ -362,6 +363,44 @@ const onDel=async e=>{const x=e.target.closest('[data-del]');if(!x)return;
  try{const r=await fetch(SB_URL+'/rest/v1/rpc/shop_super_delete',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({pass:PASS,fid:x.dataset.del})});
   if(await r.json()){toast('המשפחה נמחקה');if($('custCard'))$('custCard').hidden=true;CUST=null;load()}else{toast('המחיקה נכשלה');x.disabled=false}}catch(err){toast('אין חיבור');x.disabled=false}};
 $('fams').addEventListener('click',e=>{if(e.target.closest('[data-del]'))onDel(e)});
+/* Admin-assisted family-code rotation (sql/code_rotation.sql). Only the admin
+   rotates; the app itself can only request it via support. */
+let rotating=false;
+function showNewCode(code){
+ let el=document.getElementById('rotModal');
+ if(!el){el=document.createElement('div');el.id='rotModal';
+  el.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:99;display:grid;place-items:center;padding:16px';
+  document.body.appendChild(el)}
+ const url='https://tavi-gam.netlify.app/#join='+encodeURIComponent(code);
+ el.innerHTML=`<div role="dialog" aria-modal="true" aria-label="הקוד החדש" style="background:var(--paper);color:var(--ink);border-radius:20px;padding:22px;max-width:420px;width:100%;text-align:center">
+  <div style="font-size:40px" aria-hidden="true">🔑</div><h3 style="margin:4px 0">הקוד הוחלף!</h3>
+  <p class="mut" style="font-size:14px;line-height:1.6">זה הקוד המשפחתי החדש. שלחו אותו למשפחה — הקוד הישן כבר לא עובד, וכל בני המשפחה צריכים להיכנס עם החדש.</p>
+  <div style="background:var(--chip);border-radius:14px;padding:14px;font:700 26px ui-monospace,monospace;direction:ltr;letter-spacing:3px;margin:10px 0">${esc(code)}</div>
+  <div class="mut" style="font:600 12px ui-monospace,monospace;direction:ltr;word-break:break-all;margin:8px 0">${esc(url)}</div>
+  <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+   <button type="button" class="ghost" id="rotCpCode">📋 העתקת הקוד</button>
+   <button type="button" class="ghost" id="rotCpLink">📲 העתקת קישור הזמנה</button>
+   <button type="button" class="ghost" id="rotClose">סגירה</button></div></div>`;
+ el.hidden=false;
+ const cp=async(t,msg)=>{try{await navigator.clipboard.writeText(t);toast(msg)}catch(_){prompt('העתיקו:',t)}};
+ el.querySelector('#rotCpCode').onclick=()=>cp(code,'הקוד החדש הועתק');
+ el.querySelector('#rotCpLink').onclick=()=>cp(url,'קישור ההזמנה הועתק');
+ el.querySelector('#rotClose').onclick=()=>{el.hidden=true};
+ el.onclick=e=>{if(e.target===el)el.hidden=true};
+ el.querySelector('#rotClose').focus()}
+document.addEventListener('click',async e=>{
+ const x=e.target.closest('[data-rotate]');if(!x||x.disabled||rotating)return;
+ const nm=x.dataset.name||'המשפחה';
+ if(!confirm(`להחליף את קוד המשפחה של "${nm}"?\nהקוד הישן יפסיק לעבוד מיד, וכל בני המשפחה יצטרכו להיכנס עם הקוד החדש. הרשימה והנתונים נשמרים.`))return;
+ rotating=true;x.disabled=true;const ot=x.textContent;x.textContent='🔑 מחליף…';
+ try{
+  const r=await fetch(SB_URL+'/rest/v1/rpc/shop_super_rotate_code',{method:'POST',headers:H(),body:JSON.stringify({pass:PASS,p_family:x.dataset.rotate,p_old_code:x.dataset.code||null})});
+  if(r.status===404){toast('הפונקציה עוד לא הותקנה בשרת');return}
+  const j=await r.json().catch(()=>null);
+  if(j&&j.ok&&j.new_code){toast('הקוד הוחלף');showNewCode(j.new_code);load()}
+  else toast(j&&j.error==='already_rotated'?'הקוד של המשפחה הזו כבר הוחלף':j&&j.error==='not_found'?'המשפחה לא נמצאה בשרת':'ההחלפה נכשלה, הקוד הנוכחי ממשיך לעבוד');
+ }catch(err){toast('אין חיבור, הקוד הנוכחי ממשיך לעבוד')}
+ finally{rotating=false;if(x.isConnected){x.disabled=false;x.textContent=ot}}});
 const onBill=async e=>{const x=e.target.closest('[data-fid]');if(!x||x.disabled)return;
  if(x.dataset.a==='free'&&!confirm('להגדיר את המשפחה כחינם לתמיד? לא ייגבה תשלום עד לשינוי ידני.'))return;
  if(x.dataset.a==='stop'&&!x.dataset.arm){x.dataset.arm=1;const ot=x.textContent;x.textContent='בטוח? לחצו שוב';setTimeout(()=>{if(x.isConnected){delete x.dataset.arm;x.textContent=ot}},5000);return}
