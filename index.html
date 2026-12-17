@@ -11,35 +11,35 @@
 /* VOICE: friendly, quick, practical — a tool used in the aisle with one hand
    IDEA: a supermarket receipt torn from a pad, following the store's walking route
    PICTURE: the list itself, grouped by aisle in walking order, with a running total
-   COLOUR and TYPE: fresh white paper, deep ink, tomato-red accent; Rubik
+   COLOUR and TYPE: ocean teal on pale teal paper, deep teal ink, playful round cards; Rubik
    LAYOUT: one calm column: store picker, add bar, aisles, total, chain comparison */
 :root{color-scheme:light dark;
---bg:light-dark(#f3efe6,#14171a);--paper:light-dark(#fffdf8,#1e2226);
---ink:light-dark(#1d2327,#eef0ee);--mute:light-dark(#646b70,#9aa3a8);
---line:light-dark(#e6dfd1,#2d3338);--acc:#d93a28;--acc2:light-dark(#fde6e2,#3a1f1c);--ok:light-dark(#2f7d4f,#6fcf97);
---shadow:0 4px 14px -8px light-dark(rgba(30,25,15,.18),rgba(0,0,0,.42));--shadow-sm:0 1px 5px -3px light-dark(rgba(30,25,15,.14),rgba(0,0,0,.38));
---r-sm:10px;--r:14px;--r-lg:18px;--r-pill:999px;
+--bg:light-dark(#eef6f7,#0b1a1d);--paper:light-dark(#ffffff,#12262a);
+--ink:light-dark(#0f2e33,#e6f4f5);--mute:light-dark(#4d6f74,#9dbfc4);
+--line:light-dark(#cfe6e9,#21444a);--acc:light-dark(#0e7c86,#1aa3ad);--acc2:light-dark(#dcf0f2,#123a3f);--ok:light-dark(#0e7c86,#5fd0d8);
+--shadow:0 6px 18px -10px light-dark(rgba(15,46,51,.25),rgba(0,0,0,.5));--shadow-sm:0 3px 0 light-dark(#cfe6e9,#081416);
+--r-sm:14px;--r:20px;--r-lg:28px;--r-pill:999px;
 --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,Arial,sans-serif;overflow-x:clip}
 .wrap{max-width:640px;margin:0 auto;padding:clamp(16px,4vw,40px) 12px 60px}
-.pad{background:var(--paper);border-radius:6px;box-shadow:0 1px 0 var(--line),0 12px 30px -18px rgba(0,0,0,.35);padding:22px clamp(14px,4vw,28px) 26px;position:relative}
-.pad::after{content:"";position:absolute;left:0;right:0;bottom:-9px;height:10px;background:radial-gradient(circle at 8px 0,transparent 7px,var(--paper) 7.5px) 0 0/16px 10px repeat-x}
+.pad{background:var(--paper);border-radius:30px;box-shadow:0 3px 0 light-dark(#cfe6e9,#081416),0 16px 34px -20px light-dark(rgba(15,46,51,.35),rgba(0,0,0,.6));padding:22px clamp(14px,4vw,28px) 26px;position:relative}
+.pad::after{content:none}
 header{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
 h1{font-size:clamp(28px,6vw,40px);line-height:1.02;margin:0;font-weight:900;letter-spacing:-.025em}.h1s{display:block;font-size:14px;font-weight:500;color:var(--mute);margin-top:4px;letter-spacing:normal}
 h3{font-size:17px;margin:0 0 8px;font-weight:700}
 .sheetin h3,.onb-in h2,.a11y-in h2{font-weight:800;letter-spacing:-.015em}
-.sync{margin:8px 0 0;font-size:14px;color:var(--mute);display:flex;align-items:center;gap:8px}.sync::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--mute);flex:none}.sync.on::before{background:var(--ok);box-shadow:0 0 0 4px light-dark(#dcefe3,#1f3a2a)}.sync.off::before{background:#c9a227}
+.sync{margin:8px 0 0;font-size:14px;color:var(--mute);display:flex;align-items:center;gap:8px}.sync::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--mute);flex:none}.sync.on::before{background:var(--ok);box-shadow:0 0 0 4px light-dark(#dcf0f2,#123a3f)}.sync.off::before{background:#c9a227}
 .count{color:var(--mute);font-size:15px;white-space:nowrap}
 .store{display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap;font-size:15px}
 .store select{flex:1;min-width:140px}
 .setrow{display:flex;gap:10px 16px;flex-wrap:wrap;align-items:center}.setrow .store{margin-top:12px}.setrow .store:first-child{flex:1}
-.pupd{border:1px solid var(--line);border-radius:var(--r);padding:13px 15px;margin:var(--s3) 0;background:light-dark(#f7f9fc,#161b22);position:relative;overflow:hidden;box-shadow:var(--shadow)}
+.pupd{border:1px solid var(--line);border-radius:var(--r);padding:13px 15px;margin:var(--s3) 0;background:light-dark(#e8f4f5,#102529);position:relative;overflow:hidden;box-shadow:var(--shadow)}
 .pupd::after{content:"";position:absolute;top:0;bottom:0;width:45%;background:linear-gradient(100deg,transparent,light-dark(rgba(255,255,255,.65),rgba(255,255,255,.14)),transparent);transform:translateX(-160%) skewX(-18deg);pointer-events:none;opacity:0}
 .pupd.shine::after{animation:pshine 1.15s ease-out .15s}
 @keyframes pshine{0%{transform:translateX(-160%) skewX(-18deg);opacity:1}100%{transform:translateX(260%) skewX(-18deg);opacity:1}}
-@keyframes glowdn{0%,100%{text-shadow:none}50%{text-shadow:0 0 9px rgba(31,138,76,.85)}}
+@keyframes glowdn{0%,100%{text-shadow:none}50%{text-shadow:0 0 9px rgba(14,124,134,.85)}}
 @keyframes glowup{0%,100%{text-shadow:none}50%{text-shadow:0 0 9px rgba(179,38,30,.85)}}
 .pupd.shine .pupd-chg b.dn{animation:glowdn 1.5s ease-in-out .3s 2}
 .pupd.shine .pupd-chg b.upp{animation:glowup 1.5s ease-in-out .3s 2}
@@ -49,13 +49,13 @@ h3{font-size:17px;margin:0 0 8px;font-weight:700}
 @keyframes badgeBump{0%{transform:scale(1)}35%{transform:scale(1.6)}100%{transform:scale(1)}}
 #vCount.bump{animation:badgeBump .45s cubic-bezier(.3,1.4,.5,1)}
 .items li.jd{position:relative}
-.items li.jd .rowin::after{content:"";position:absolute;inset:0;background:light-dark(#dcefe3,#1f3a2a);opacity:0;animation:jdflash .5s ease-out forwards;pointer-events:none;z-index:2}
+.items li.jd .rowin::after{content:"";position:absolute;inset:0;background:light-dark(#dcf0f2,#123a3f);opacity:0;animation:jdflash .5s ease-out forwards;pointer-events:none;z-index:2}
 @keyframes jdflash{0%{opacity:.8}100%{opacity:0}}
 .items li.jd .tick span{animation:tickpop .4s cubic-bezier(.3,1.5,.5,1)}
 @keyframes tickpop{0%{transform:scale(.6)}60%{transform:scale(1.28)}100%{transform:scale(1)}}
 .pres .pav{position:relative;width:34px;height:34px;flex:none;display:grid;place-items:center;border-radius:50%;background:var(--acc2)}
 .pres .pav .pavemo{font-size:20px;line-height:1}
-.pres .pav .dot{position:absolute;bottom:-1px;inset-inline-end:-1px;width:12px;height:12px;border:2px solid light-dark(#e6f4ea,#173324)}
+.pres .pav .dot{position:absolute;bottom:-1px;inset-inline-end:-1px;width:12px;height:12px;border:2px solid light-dark(#e2f1f2,#14333a)}
 .pres .pav::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:2px solid var(--ok);opacity:.6;animation:pavring 1.8s ease-out infinite;pointer-events:none}
 @keyframes pavring{0%{transform:scale(.82);opacity:.6}100%{transform:scale(1.4);opacity:0}}
 @media(prefers-reduced-motion:reduce){.flyer,.items li.jd,.pres .pav::after,#vCount.bump{animation:none!important;transition:none!important}}
@@ -74,16 +74,16 @@ h3{font-size:17px;margin:0 0 8px;font-weight:700}
 .pupd-row{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px;padding:3px 0}
 .pupd-row.sm{font-size:13px;color:var(--mute)}
 .pupd-row .pupd-k{color:var(--mute)}
-.pupd-row .dn,.pupd-chg .dn{color:#1f8a4c;font-weight:700}.pupd-row .upp,.pupd-chg .upp{color:#b3261e;font-weight:700}
+.pupd-row .dn,.pupd-chg .dn{color:#0e7c86;font-weight:700}.pupd-row .upp,.pupd-chg .upp{color:#b3261e;font-weight:700}
 .pupd-chg{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13.5px;padding:7px 0;border-top:1px solid var(--line);width:100%;background:transparent;border-left:0;border-right:0;border-bottom:0;color:inherit;font-family:inherit;text-align:right;cursor:pointer;min-height:40px}
 .pupd-chg:active{opacity:.6}
 .pupd-chg.added{animation:ppop .3s}
-@keyframes ppop{0%{background:light-dark(#dcefe3,#1f3a2a)}100%{background:transparent}}
+@keyframes ppop{0%{background:light-dark(#dcf0f2,#123a3f)}100%{background:transparent}}
 .pupd-chg .pupd-cn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pupd-chg .pupd-cp{white-space:nowrap;flex:none;display:flex;align-items:center;gap:7px}.pupd-chg .pupd-cp s{color:var(--mute);font-size:12.5px}
 .pupd-add{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--acc);color:#fff;font-size:17px;line-height:1;flex:none}
 .budin{position:relative;display:inline-block}.budin input{width:110px;font:inherit;font-size:16px;min-height:44px;border:2px solid var(--line);border-radius:var(--r-sm);background:transparent;color:inherit;padding:0 30px 0 10px}.budin i{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-style:normal;color:var(--mute)}
-.cost .meter{position:absolute;top:0;left:0;right:0;height:4px;background:rgba(255,255,255,.15)}.cost .meter i{display:block;height:100%;background:#6fcf97}.cost.warn .meter i{background:#f2c94c}.cost.over .meter i{background:#ff6b5a}
+.cost .meter{position:absolute;top:0;left:0;right:0;height:4px;background:rgba(255,255,255,.15)}.cost .meter i{display:block;height:100%;background:#5fd0d8}.cost.warn .meter i{background:#f2c94c}.cost.over .meter i{background:#ff6b5a}
 .cost.over b{color:#ff8a7a}.cost .bmsg{font-weight:700}
 .name small{line-height:1.3}
 .note-l{display:block;font-size:13px;color:light-dark(#8a4b00,#f0b76a)!important}
@@ -98,11 +98,11 @@ h3{font-size:17px;margin:0 0 8px;font-weight:700}
 .prow{display:flex;gap:8px;align-items:center;margin-top:12px}
 .prow input{flex:1;font:inherit;font-size:28px;font-weight:700;border:2px solid var(--acc);border-radius:12px;padding:8px 14px;background:transparent;color:inherit;min-height:56px;text-align:left}
 .prow span{font-size:24px;color:var(--mute)}.prow .add{flex:1;min-height:50px}.ghost{border:2px solid var(--line);background:transparent;color:inherit;padding:0 18px;min-height:50px}
-.shopgo{background:var(--ink)!important;color:var(--paper)!important;border-color:var(--ink)!important;font-weight:500}
+.shopgo{background:linear-gradient(135deg,#0e7c86,#14a3ad)!important;color:#fff!important;border:0!important;border-radius:var(--r-pill);font-weight:800;box-shadow:0 3px 0 light-dark(#0a5c64,#081416)}
 .rsheet{max-height:88vh;overflow-y:auto}
 .plab{display:grid;gap:6px;margin-top:10px;font-weight:500}.pdate{font:inherit;font-size:17px;min-height:48px;border:2px solid var(--line);border-radius:12px;padding:0 12px;background:transparent;color:inherit}
-#ps{border-color:#e0a100}.tile .tp.sale{color:#c62828;font-weight:700;font-style:normal}
-.salep{color:#c62828!important;font-weight:500}
+#ps{border-color:#e0a100}.tile .tp.sale{color:var(--ok);font-weight:700;font-style:normal}
+.salep{color:var(--ok)!important;font-weight:500}
 #psheet .sheetin{max-height:92vh;overflow-y:auto}
 #nform,#pform{display:block;max-height:92vh;overflow-y:auto}#pform .prow input{flex:1;min-width:0}#pform .prow .add{flex:1}#pform>label.plab{display:block}#nform .prow input{flex:1;font:inherit;font-size:17px;min-height:48px;border:2px solid var(--line);border-radius:var(--r-sm);padding:0 12px;background:transparent;color:inherit}#nform .prow .add{flex:1}
 .serv{display:flex;align-items:center;gap:10px;margin:12px 0 4px}.serv span{flex:1}.serv b{font-size:22px;min-width:28px;text-align:center}
@@ -118,7 +118,7 @@ h3{font-size:17px;margin:0 0 8px;font-weight:700}
 .eicons{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.eicons button{width:44px;height:44px;min-height:44px;border:2px solid var(--line);background:transparent;font-size:22px;padding:0;border-radius:12px}.eicons button[aria-checked=true]{border-color:var(--acc);background:var(--acc2)}
 .elist{border-top:1px solid var(--line);margin-top:6px}.ering{display:flex;align-items:center;gap:8px;min-height:50px;border-bottom:1px solid var(--line)}.ering .ern{flex:1}
 .eadd{display:flex;gap:8px;margin-top:10px}.eadd .etext{flex:1}
-.rtile .em{font-size:46px!important}.rtile{background:light-dark(#fff8ef,#2a2620)}
+.rtile .em{font-size:46px!important}.rtile{background:light-dark(#e6f3f4,#16333a)}
 .adder{display:block;font-size:12.5px;color:var(--mute)}
 .av{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;font-size:17px;line-height:1;margin-inline-end:8px;vertical-align:middle;color:#fff;font-weight:700;background:var(--line);flex:none;cursor:pointer}.av:empty{display:none}
 .pill,.urg{display:inline-flex;align-items:center;gap:3px;white-space:nowrap;border-radius:99px;padding:2px 9px;font-size:11.5px;font-weight:800;margin-inline-start:6px;vertical-align:middle;line-height:1.5}
@@ -126,33 +126,33 @@ h3{font-size:17px;margin:0 0 8px;font-weight:700}
 .lfilters{display:flex;gap:8px;overflow-x:auto;padding:0 max(5vw,16px) 12px;scrollbar-width:none}
 .lfilters::-webkit-scrollbar{display:none}
 .lf{flex:none;border:1.5px solid var(--line);background:transparent;color:var(--mute);border-radius:var(--r-pill);min-height:38px;padding:0 16px;font-size:14px;font-weight:600}
-.lf.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.lf.on{background:var(--acc2);color:light-dark(#0a5c64,#6fd6de);border-color:var(--acc);font-weight:800}
 .aisle h2{position:relative;padding-inline-end:74px}
 .adone{position:absolute;inset-inline-end:0;top:50%;transform:translateY(-50%);border:1.5px solid var(--ok);background:var(--paper);color:var(--ok);border-radius:var(--r-pill);min-height:30px;height:30px;padding:0 12px;font-size:12.5px;font-weight:800}
 .adone:active{background:var(--ok);color:#fff}
 .pill.amber{background:#b5790d;color:#fff}
-.pill.green{background:#1f8a4c;color:#fff}
+.pill.green{background:light-dark(#dcf0f2,#123a3f);color:light-dark(#0a5c64,#6fd6de)}
 .pill.gold{background:#e7b100;color:#3a2e00}
-button.tpill{border:0;cursor:pointer;font-family:inherit;background:light-dark(#eef1f4,#2a2f36);color:light-dark(#4a5560,#c7cfd8)}
-button.tpill.dn{background:light-dark(#dff0e6,#1f3a2a);color:light-dark(#1f8a4c,#5fd08a)}
+button.tpill{border:0;cursor:pointer;font-family:inherit;background:light-dark(#e2f1f2,#173a40);color:light-dark(#4a5560,#c7cfd8)}
+button.tpill.dn{background:light-dark(#dcf0f2,#123a3f);color:light-dark(#0e7c86,#4fc3cc)}
 button.tpill.upp{background:light-dark(#fbe6e3,#3a2320);color:light-dark(#c2452e,#f0a79a)}
 button.tpill.green{cursor:pointer}
-.spark{background:light-dark(#f6f8fa,#1a1e24);border-radius:var(--r);padding:10px 12px 6px;margin-bottom:12px}
+.spark{background:light-dark(#e6f3f4,#102529);border-radius:var(--r);padding:10px 12px 6px;margin-bottom:12px}
 .sprows{display:flex;flex-direction:column;gap:2px;margin-bottom:6px}
 .sprow{display:flex;justify-content:space-between;padding:7px 2px;border-bottom:1px solid var(--line);font-size:15px}
 .sprow:last-child{border-bottom:0}.sprow b{font-weight:800}
-.aibtn{flex:none;border:0;cursor:pointer;background:linear-gradient(130deg,#8b5cf6,#d8452e);color:#fff;font-size:19px;border-radius:var(--r);padding:0 13px;line-height:1}
+.aibtn{flex:none;border:0;cursor:pointer;background:linear-gradient(130deg,#8b5cf6,#0e7c86);color:#fff;font-size:19px;border-radius:var(--r);padding:0 13px;line-height:1}
 .airow{display:flex;gap:8px;margin-bottom:4px}.airow input{flex:1}
 .airep{background:light-dark(#f3eefc,#241f33);border-radius:var(--r);padding:11px 13px;margin:6px 0 10px;font-size:15px;line-height:1.5}
 .ailist{list-style:none;margin:0 0 6px;padding:0;display:flex;flex-direction:column;gap:6px}
-.ailist li{display:flex;align-items:center;justify-content:space-between;gap:8px;background:light-dark(#f6f8fa,#1a1e24);border-radius:12px;padding:9px 12px;font-weight:600;font-size:15px}
+.ailist li{display:flex;align-items:center;justify-content:space-between;gap:8px;background:light-dark(#e6f3f4,#102529);border-radius:12px;padding:9px 12px;font-weight:600;font-size:15px}
 .ailx{flex:none;border:0;background:transparent;color:var(--mut,#8a93a0);font-size:16px;cursor:pointer;padding:0 4px}
 button.urgb{opacity:.45}button.urgb.on{opacity:1;color:#d8452e}
 .srow.urgent{border:2px solid #d8452e;background:#fff3f0}
 [data-theme=dark] .srow.urgent,body.dark .srow.urgent{background:#3a1f1b}
 .ph{width:34px;height:34px;border-radius:8px;object-fit:cover;vertical-align:middle;margin-inline-end:6px;border:1px solid var(--line);flex:none}
 .askb{display:inline-grid;place-items:center;min-width:40px;height:40px;border-radius:12px;border:2px solid var(--line);background:var(--paper);font-size:19px;margin-inline-start:6px;cursor:pointer;flex:none}
-.askans{display:block;font-size:13px;font-weight:700;color:var(--ok,#1f8a4c)}
+.askans{display:block;font-size:13px;font-weight:700;color:var(--ok,#0e7c86)}
 #askv{position:fixed;inset:0;z-index:29;background:rgba(15,18,25,.85);display:flex;align-items:center;justify-content:center;padding:14px}#askv[hidden]{display:none}
 #askv .in{background:var(--paper);color:var(--ink);border-radius:20px;max-width:480px;width:100%;padding:18px;text-align:center;max-height:94vh;overflow:auto}
 #askv .imgs{display:grid;gap:8px;margin:12px 0}#askv .imgs img{width:100%;border-radius:12px;max-height:42vh;object-fit:contain;background:#000}
@@ -160,13 +160,13 @@ button.urgb{opacity:.45}button.urgb.on{opacity:1;color:#d8452e}
 .emogrid{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:12px 0}.emogrid button{font-size:28px;min-height:54px;border:2px solid var(--line);border-radius:14px;background:transparent}.emogrid button.on{border-color:var(--acc);background:var(--acc2)}
 .shop{position:fixed;inset:0;background:var(--bg);z-index:7;overflow-y:auto;padding:0 0 40px}
 .shop[hidden]{display:none}
-.shophead{position:sticky;top:0;background:var(--ink);color:var(--paper);display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px max(5vw,16px);z-index:1}
+.shophead{position:sticky;top:0;background:light-dark(#0f2e33,#081416);color:#e6f4f5;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px max(5vw,16px);z-index:1}
 .shophead b{display:block;font-size:22px}.shophead span{font-size:14px;opacity:.85}
 .shophead button{background:var(--ok);color:#fff;border:0;padding:0 18px;font-size:17px;font-weight:700;min-height:48px}
-.pres[hidden]{display:none!important}.pres{display:flex;gap:12px;align-items:center;background:light-dark(#e6f4ea,#173324);border:2px solid var(--ok);border-radius:14px;padding:12px 14px;margin:0 0 14px}
-.pres.left{border-color:var(--line);background:light-dark(#f1f1ee,#22262a)}.pres.left .dot{background:var(--mute);animation:none}.pres[hidden]{display:none}.pres b{display:block;font-size:17px}.pres div{flex:1;min-width:0}.pres div span{display:block;font-size:14px;color:var(--mute)}
+.pres[hidden]{display:none!important}.pres{display:flex;gap:12px;align-items:center;background:light-dark(#e2f1f2,#14333a);border:2px solid var(--ok);border-radius:14px;padding:12px 14px;margin:0 0 14px}
+.pres.left{border-color:var(--line);background:light-dark(#e6f3f4,#122a2f)}.pres.left .dot{background:var(--mute);animation:none}.pres[hidden]{display:none}.pres b{display:block;font-size:17px}.pres div{flex:1;min-width:0}.pres div span{display:block;font-size:14px;color:var(--mute)}
 .pres .dot{width:14px;height:14px;border-radius:50%;background:var(--ok);flex:none;animation:pulse 1.6s infinite}
-@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(47,125,79,.55)}70%{box-shadow:0 0 0 12px rgba(47,125,79,0)}100%{box-shadow:0 0 0 0 rgba(47,125,79,0)}}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(14,124,134,.55)}70%{box-shadow:0 0 0 12px rgba(14,124,134,0)}100%{box-shadow:0 0 0 0 rgba(14,124,134,0)}}
 .shopnew{position:sticky;top:76px;z-index:1;margin:10px max(5vw,16px) 0;background:#f2c94c;color:#3a2a00;font-size:18px;font-weight:700;border-radius:14px;padding:14px 16px;box-shadow:0 8px 20px -8px rgba(0,0,0,.4)}
 .shopnew[hidden]{display:none}.shopnew.flash{animation:fl .5s 3}
 @keyframes fl{50%{transform:scale(1.03);background:#ffe08a}}
@@ -174,8 +174,8 @@ button.urgb{opacity:.45}button.urgb.on{opacity:1;color:#d8452e}
 .shop .hfresh{color:light-dark(#8a6500,#f2c94c);font-weight:700}
 @media(prefers-reduced-motion:reduce){.pres .dot,.shopnew.flash{animation:none}}
 .shop h2{font-size:15px;color:var(--mute);font-weight:500;margin:20px max(5vw,16px) 6px}
-.srow{display:flex;align-items:center;gap:14px;width:calc(100% - 2*max(5vw,16px));margin:0 max(5vw,16px) 10px;background:var(--paper);border:0;border-radius:var(--r);padding:14px 16px;min-height:72px;text-align:start;color:var(--ink);font-size:21px;box-shadow:var(--shadow-sm);transition:opacity .25s,transform .25s,box-shadow .2s}
-.srow .box{width:38px;height:38px;border:3px solid var(--mute);border-radius:11px;flex:none;position:relative;transition:background .15s,border-color .15s}
+.srow{display:flex;align-items:center;gap:14px;width:calc(100% - 2*max(5vw,16px));margin:0 max(5vw,16px) 10px;background:var(--paper);border:0;border-radius:22px;padding:14px 16px;min-height:72px;text-align:start;color:var(--ink);font-size:21px;box-shadow:var(--shadow-sm);transition:opacity .25s,transform .25s,box-shadow .2s}
+.srow .box{width:38px;height:38px;border:3px solid var(--acc);border-radius:12px;flex:none;position:relative;transition:background .15s,border-color .15s}
 .srow:active{transform:scale(.99)}
 .srow:active .box{background:var(--ok);border-color:var(--ok)}
 .srow:active .box::after{content:"✓";position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:22px;font-weight:900}
@@ -201,14 +201,14 @@ button.urgb{opacity:.45}button.urgb.on{opacity:1;color:#d8452e}
 .bar{height:6px;background:var(--line);border-radius:3px;margin:14px 0 18px;overflow:hidden}
 .bar i{display:block;height:100%;background:var(--ok);width:0;transition:width .3s}
 form{display:flex;gap:8px;position:relative}
-input[type=text]{flex:1;font:inherit;font-size:16px;padding:12px 14px;border:2px solid var(--line);border-radius:10px;background:transparent;color:inherit;min-height:48px}
-input:focus{outline:none;border-color:var(--acc)}
-select{font:inherit;font-size:15px;border:2px solid var(--line);border-radius:10px;background:var(--paper);color:inherit;padding:0 8px;min-height:44px}
-button{font:inherit;cursor:pointer;border-radius:var(--r);min-height:44px;transition:transform .08s ease,box-shadow .15s,background .15s,border-color .15s}
+input[type=text]{flex:1;font:inherit;font-size:16px;padding:12px 16px;border:2px dashed light-dark(#8fc3c9,#33565c);border-radius:var(--r-pill);background:light-dark(#f7fcfc,#102529);background:transparent;color:inherit;min-height:48px}
+input:focus{outline:none;border-color:var(--acc);border-style:solid}
+select{font:inherit;font-size:15px;border:2px solid var(--line);border-radius:var(--r-pill);background:var(--paper);color:inherit;padding:0 8px;min-height:44px}
+button{font:inherit;cursor:pointer;border-radius:var(--r-pill);min-height:44px;transition:transform .08s ease,box-shadow .15s,background .15s,border-color .15s}
 button:active{transform:scale(.97)}
 button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-.add{background:var(--acc);color:#fff;border:0;padding:0 18px;font-weight:700;font-size:16px;box-shadow:var(--shadow-sm)}
-.sug{position:absolute;top:52px;right:0;left:90px;background:var(--paper);border:2px solid var(--line);border-radius:10px;z-index:4;list-style:none;margin:0;padding:4px;max-height:260px;overflow:auto;box-shadow:0 10px 24px -12px rgba(0,0,0,.4)}
+.add{background:linear-gradient(135deg,#0e7c86,#14a3ad);color:#fff;border:0;padding:0 20px;font-weight:800;font-size:16px;border-radius:var(--r-pill);box-shadow:0 3px 0 light-dark(#0a5c64,#081416)}
+.sug{position:absolute;top:52px;right:0;left:90px;background:var(--paper);border:2px solid var(--line);border-radius:20px;z-index:4;list-style:none;margin:0;padding:4px;max-height:260px;overflow:auto;box-shadow:0 10px 24px -12px rgba(0,0,0,.4)}
 .sug:empty{display:none}
 .sug li{display:flex;justify-content:space-between;gap:10px;padding:10px;border-radius:8px;cursor:pointer;min-height:44px;align-items:center;border:0}
 .sug li.on,.sug li:hover{background:var(--acc2)}
@@ -219,23 +219,23 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .chip{border:1px solid var(--line);background:transparent;color:inherit;padding:0 12px;min-height:36px;border-radius:18px;font-size:14px}
 .chip:hover{background:var(--acc2);border-color:var(--acc)}
 .chip.pre{border-style:dashed}
-.views{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:var(--line);padding:4px;border-radius:12px;margin:0 0 16px}
+.views{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:var(--acc2);padding:4px;border-radius:var(--r-pill);margin:0 0 16px}
 .views button{border:0;background:transparent;color:var(--ink);font-size:16px;font-weight:500;min-height:44px}
-.views button[aria-selected=true]{background:var(--paper);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.views button[aria-selected=true]{background:var(--paper);color:light-dark(#0a5c64,#6fd6de);font-weight:800;box-shadow:0 2px 0 light-dark(#c3dde0,#081416)}
 #vCount{display:inline-grid;place-items:center;min-width:22px;height:22px;border-radius:11px;background:var(--acc);color:#fff;font-size:13px;padding:0 6px}
 #vCount:empty{display:none}
 .scroll{overflow-x:auto}
 .tabs{display:flex;gap:6px;padding-bottom:10px;margin-bottom:6px;scrollbar-width:thin}
 .tab{flex:none;border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:20px;padding:0 14px;min-height:40px;font-size:15px;display:flex;align-items:center;gap:6px;white-space:nowrap}
-.tab[aria-selected=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.tab[aria-selected=true]{background:linear-gradient(135deg,#0e7c86,#14a3ad);color:#fff;border-color:transparent;font-weight:800}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;margin-top:12px;max-height:min(62vh,560px);overflow-y:auto;padding:2px}
-.tile{--tilebg:light-dark(#fff,#24292e);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation;position:relative;border:1px solid var(--line);background:light-dark(#fff,#24292e);color:var(--ink);border-radius:var(--r);padding:12px 6px 10px;display:flex;flex-direction:column;align-items:center;gap:4px;min-height:118px;text-align:center;transition:transform .12s,border-color .12s,box-shadow .12s;box-shadow:var(--shadow-sm)}
+.tile{--tilebg:light-dark(#ffffff,#16333a);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation;position:relative;border:1px solid var(--line);background:light-dark(#ffffff,#16333a);color:var(--ink);border-radius:var(--r);padding:12px 6px 10px;display:flex;flex-direction:column;align-items:center;gap:4px;min-height:118px;text-align:center;transition:transform .12s,border-color .12s,box-shadow .12s;box-shadow:var(--shadow-sm)}
 #nearGo,#vidGo{box-shadow:var(--shadow-sm)}
 .sheetin,.onb-in{box-shadow:0 -10px 44px -12px light-dark(rgba(30,25,15,.35),rgba(0,0,0,.6))}
 .setrow{margin-top:4px}.setrow .store{margin-top:16px}
 .tile:hover{border-color:var(--acc)}
 .tile:active{transform:scale(.95)}
-.tile::before{content:"";position:absolute;top:0;inset-inline:0;height:3px;border-radius:14px 14px 0 0;background:var(--ac,transparent);opacity:.9}
+.tile::before{content:"";position:absolute;top:0;inset-inline:0;height:4px;border-radius:20px 20px 0 0;background:var(--ac,transparent);opacity:.9}
 .tile.in{border-color:var(--ac,var(--line))}
 .tile .art{width:76px;height:76px;margin:-6px 0 -4px;display:block}
 .tile .em{font-size:44px!important;filter:drop-shadow(0 3px 2px rgba(0,0,0,.18));font-size:38px;line-height:1.1;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
@@ -253,28 +253,28 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .aisle h2::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--ac,var(--line));flex:none}
 .aisle h2::after{content:"";flex:1;border-top:1px dashed var(--line)}
 .aisle ul.items>li>.rowin{border-inline-start:4px solid var(--ac,transparent)}
-ul.items{list-style:none;margin:0;padding:0}
-.items li{border-bottom:1px solid var(--line);position:relative;overflow:hidden;background:var(--paper)}
-.items li .rowin{display:flex;align-items:center;gap:6px;min-height:54px;flex-wrap:wrap;touch-action:pan-y;background:var(--paper);transition:transform .2s;position:relative;z-index:1;border-inline-start:4px solid var(--ac,transparent)}
+ul.items{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.items li{border:0;border-radius:20px;position:relative;overflow:hidden;background:light-dark(#f7fcfc,#16333a);box-shadow:0 3px 0 light-dark(#cfe6e9,#081416)}
+.items li .rowin{display:flex;align-items:center;gap:6px;min-height:56px;flex-wrap:wrap;touch-action:pan-y;background:light-dark(#f7fcfc,#16333a);border-radius:20px;padding-inline:6px;transition:transform .2s;position:relative;z-index:1;border-inline-start:4px solid var(--ac,transparent)}
 .swipebg{position:absolute;inset:0;display:flex;align-items:center;padding:0 22px;color:#fff;font-weight:800;font-size:15px;opacity:0;z-index:0}
 .items li.swiping .swipebg{opacity:1}
 .swipebg.done{background:var(--ok);justify-content:flex-start}
 .swipebg.del{background:#d8452e;justify-content:flex-end}
 .swipebg::after{content:attr(data-label)}
-.items li.sw-ok{box-shadow:inset 6px 0 0 var(--ok)}.items li.sw-del{box-shadow:inset -6px 0 0 var(--acc)}.srow{touch-action:pan-y}
+.items li.sw-ok{box-shadow:inset 6px 0 0 var(--ok)}.items li.sw-del{box-shadow:inset -6px 0 0 #d8452e}.srow{touch-action:pan-y}
 .tick{width:44px;height:44px;flex:none;border:0;background:transparent;display:grid;place-items:center;padding:0}
-.tick span{width:24px;height:24px;border:2px solid var(--mute);border-radius:7px;display:grid;place-items:center;transition:.15s}
+.tick span{width:25px;height:25px;border:2.5px solid var(--acc);border-radius:9px;background:light-dark(#fff,#12262a);display:grid;place-items:center;transition:.15s}
 li.done .tick span{background:var(--ok);border-color:var(--ok)}
 li.done .tick span::after{content:"";width:6px;height:11px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:rotate(45deg) translate(-1px,-1px)}
 .name{flex:1;font-size:17px;overflow-wrap:anywhere;cursor:pointer;min-width:0}
 .name small{display:block;font-size:13px;color:var(--mute)}
 li.done .name{text-decoration:line-through;color:var(--mute)}
 .qty{display:flex;align-items:center;gap:2px;flex:none}
-.qty button{width:34px;min-height:34px;border:1px solid var(--line);background:transparent;color:inherit;font-size:18px;line-height:1;padding:0}
+.qty button{width:34px;min-height:34px;border:1.5px solid var(--line);background:var(--acc2);color:light-dark(#0a5c64,#6fd6de);font-weight:800;color:inherit;font-size:18px;line-height:1;padding:0}
 .qty output{min-width:24px;text-align:center;font-variant-numeric:tabular-nums}
-.price{width:76px;flex:none;font:inherit;font-size:16px;border:1px solid var(--line);border-radius:8px;background:transparent;color:inherit;padding:6px 8px;text-align:left;min-height:38px}
+.price{width:76px;flex:none;font:inherit;font-size:16px;border:1.5px solid var(--line);border-radius:14px;background:transparent;color:inherit;padding:6px 8px;text-align:left;min-height:38px}
 .del{border:0;background:transparent;color:var(--mute);width:42px;min-height:44px;font-size:22px;flex:none}
-.del:hover{color:var(--acc)}
+.del:hover{color:#c62828}
 .empty{text-align:center;color:var(--mute);padding:34px 10px 10px}
 .empty .add{display:block;margin:14px auto 0;min-height:50px;padding:0 22px}
 .skel{height:52px;border-radius:12px;background:var(--line);opacity:.45;margin:10px 0;animation:skp 1.2s ease-in-out infinite}
@@ -286,7 +286,7 @@ li.done .name{text-decoration:line-through;color:var(--mute)}
 .tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
 .tools button{border:2px solid var(--line);background:transparent;color:inherit;padding:0 14px;font-size:15px}
 .tools button:hover{border-color:var(--ink)}
-.card{background:var(--paper);border-radius:6px;padding:20px clamp(14px,4vw,28px);margin-top:28px;box-shadow:0 1px 0 var(--line)}
+.card{background:var(--paper);border-radius:26px;padding:20px clamp(14px,4vw,28px);margin-top:28px;box-shadow:0 3px 0 light-dark(#cfe6e9,#081416)}
 .rows{display:grid;gap:7px;margin-top:10px}
 .row{display:grid;grid-template-columns:7.5em minmax(0,1fr) 5.5em;gap:10px;align-items:center;font-size:15px}
 .row .t{height:14px;background:var(--line);border-radius:7px;overflow:hidden}
@@ -298,18 +298,18 @@ li.done .name{text-decoration:line-through;color:var(--mute)}
 .tips{margin:6px 0 0;padding-inline-start:20px}
 .tips li{margin-bottom:6px}
 a{color:var(--acc)}
-.cost{position:fixed;bottom:0;left:0;right:0;z-index:4;background:var(--ink);color:var(--paper);padding:10px max(5vw,16px) calc(10px + env(safe-area-inset-bottom));display:flex;justify-content:space-between;align-items:center;gap:12px;box-shadow:0 -6px 20px rgba(0,0,0,.2)}
+.cost{position:fixed;bottom:0;left:0;right:0;z-index:4;background:light-dark(#0f2e33,#081416);color:#e6f4f5;border-top:3px solid #14a3ad;padding:10px max(5vw,16px) calc(10px + env(safe-area-inset-bottom));display:flex;justify-content:space-between;align-items:center;gap:12px;box-shadow:0 -6px 20px rgba(0,0,0,.2)}
 .cost:empty{display:none}
 .cost b{margin-inline-start:auto;font-size:26px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .cost span{font-size:13.5px;opacity:.85;line-height:1.35}
-.cost button{background:var(--acc);color:#fff;border:0;padding:0 14px;font-weight:500;flex:none}
+.cost button{background:linear-gradient(135deg,#0e7c86,#14a3ad);color:#fff;border-radius:var(--r-pill);font-weight:800;border:0;padding:0 14px;font-weight:500;flex:none}
 .cost{flex-wrap:wrap}
-.saveln{flex-basis:100%;order:5;margin-top:8px;padding-top:8px;border-top:1px solid light-dark(rgba(255,255,255,.16),rgba(0,0,0,.14));font-size:13px;font-weight:700;color:light-dark(#8bf0b0,#0c7a3f)}
-.saveln b{font-size:14px;font-weight:800;color:light-dark(#a6f5c4,#0a6835);margin:0}
+.saveln{flex-basis:100%;order:5;margin-top:8px;padding-top:8px;border-top:1px solid light-dark(rgba(255,255,255,.16),rgba(0,0,0,.14));font-size:13px;font-weight:700;color:light-dark(#7fd8de,#1aa3ad)}
+.saveln b{font-size:14px;font-weight:800;color:light-dark(#a8e6ea,#14a3ad);margin:0}
 body{padding-bottom:118px}
-.toast{position:fixed;bottom:88px;left:50%;transform:translateX(-50%) translateY(140px);background:var(--ink);color:var(--paper);padding:10px 16px;border-radius:12px;display:flex;gap:14px;align-items:center;transition:transform .25s;font-size:15px;z-index:5;max-width:92vw}
+.toast{position:fixed;bottom:88px;left:50%;transform:translateX(-50%) translateY(140px);background:light-dark(#0f2e33,#081416);color:#e6f4f5;padding:10px 18px;border-radius:var(--r-pill);display:flex;gap:14px;align-items:center;transition:transform .25s;font-size:15px;z-index:5;max-width:92vw}
 .toast{visibility:hidden}.toast.on{transform:translateX(-50%);visibility:visible}
-.toast button{background:transparent;border:0;color:#ff7a68;font-weight:700;min-height:32px}
+.toast button{background:transparent;border:0;color:#6fd6de;font-weight:700;min-height:32px}
 .note{font-size:13px;color:var(--mute);margin-top:18px;text-align:center}
 @media(max-width:600px){.sug{left:0}.tick{width:36px}.qty button{width:30px}.price{width:58px!important;padding:6px 5px}.del{width:40px}.edn{width:36px}.items li .rowin{gap:3px}.add{padding:0 14px}.row{grid-template-columns:6.5em minmax(0,1fr) 4.8em;font-size:14px}.price{width:68px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -512,7 +512,7 @@ const user={id:async()=>cfg.uid,isOwner:async()=>false,canEdit:async()=>true,can
 /* ---- start after joining ---- */
 /* ---- trial / subscription ---- */
 (()=>{const q=new URLSearchParams(location.search).get('paid');if(q==null)return;try{history.replaceState(null,'',location.pathname)}catch(e){}
- const t=document.createElement('div');t.style.cssText='position:fixed;left:12px;right:12px;bottom:18px;z-index:2147483600;background:'+(q==='1'?'#1f8a4c':'#555')+';color:#fff;border-radius:16px;padding:14px 16px;text-align:center;font:700 16px system-ui;box-shadow:0 10px 30px rgba(0,0,0,.3)';
+ const t=document.createElement('div');t.style.cssText='position:fixed;left:12px;right:12px;bottom:18px;z-index:2147483600;background:'+(q==='1'?'#0e7c86':'#555')+';color:#fff;border-radius:16px;padding:14px 16px;text-align:center;font:700 16px system-ui;box-shadow:0 10px 30px rgba(0,0,0,.3)';
  t.textContent=q==='1'?'✅ התשלום התקבל! המנוי נפתח תוך כמה שניות':'התשלום בוטל · אפשר לנסות שוב מתי שרוצים';const add=()=>document.body?document.body.appendChild(t):setTimeout(add,200);add();setTimeout(()=>t.remove(),7000);
  if(q==='1'){let n=0;const iv=setInterval(()=>{if(++n>8)return clearInterval(iv);try{cfg&&cfg.code&&billing()}catch(e){}},3000)}})();
 async function billing(){let b=null;try{b=await rpc('shop_billing',{code:cfg.code})}catch(e){if(window.__billState===undefined)window.__billState=null;return}
@@ -529,21 +529,21 @@ async function billing(){let b=null;try{b=await rpc('shop_billing',{code:cfg.cod
 function showPay(b,locked){const E=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  let pw=document.getElementById('paywall');if(!pw){pw=document.createElement('div');pw.id='paywall';document.body.appendChild(pw)}
  pw.style.cssText='position:fixed;inset:0;z-index:2147483000;background:rgba(20,24,32,.75);display:flex;align-items:center;justify-content:center;padding:18px';
- pw.innerHTML=`<style>#paywall [role=dialog]{color-scheme:light;forced-color-adjust:none}#paywall [role=dialog] h2,#paywall [role=dialog] p,#paywall [role=dialog] #planNote{color:#111827!important;font-weight:500}#paywall #noteTxt{color:#7a1d10!important}#paywall #payOut{color:#374151!important}</style><div role="dialog" aria-modal="true" style="background:#fffdf8;color:#111827;border-radius:22px;max-width:440px;width:100%;padding:26px 22px;text-align:center;font-family:system-ui">
+ pw.innerHTML=`<style>#paywall [role=dialog]{color-scheme:light;forced-color-adjust:none}#paywall [role=dialog] h2,#paywall [role=dialog] p,#paywall [role=dialog] #planNote{color:#111827!important;font-weight:500}#paywall #noteTxt{color:#7a1d10!important}#paywall #payOut{color:#374151!important}</style><div role="dialog" aria-modal="true" style="background:#ffffff;color:#0f2e33;border-radius:28px;max-width:440px;width:100%;padding:26px 22px;text-align:center;font-family:system-ui">
   <div style="font-size:60px">🛒</div><h2 style="margin:6px 0 8px;font-size:24px">${locked?'תקופת הניסיון הסתיימה':'ממשיכים עם תביא גם'}</h2>
   <p style="margin:0 0 14px;font-size:16px;line-height:1.5">${locked?'הרשימה שלכם שמורה ומחכה. כדי להמשיך להוסיף ולסמן מוצרים צריך להפעיל מנוי.':'אהבתם? אפשר להפעיל מנוי כבר עכשיו.'}</p>
   <div id="plans" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0">
-   <button type="button" data-plan="m" style="border:3px solid #d8452e;background:#d8452e;color:#fff;border-radius:16px;padding:12px 8px;font:inherit;cursor:pointer"><div style="font:700 15px system-ui">חודשי</div><div style="font:800 20px system-ui;color:inherit;margin-top:4px">${E(b.price)}</div></button>
-   <button type="button" data-plan="y" style="border:3px solid #bdb5a6;background:#fff;color:#222;border-radius:16px;padding:12px 8px;font:inherit;cursor:pointer;position:relative"><span style="position:absolute;top:-10px;left:50%;transform:translateX(-50%);background:#1f8a4c;color:#fff;border-radius:99px;padding:2px 10px;font:700 12px system-ui;white-space:nowrap">משתלם</span><div style="font:700 15px system-ui">שנתי</div><div style="font:800 20px system-ui;color:inherit;margin-top:4px">${E(b.price_year||'')}</div></button>
+   <button type="button" data-plan="m" style="border:3px solid #0e7c86;background:linear-gradient(135deg,#0e7c86,#14a3ad);color:#fff;border-radius:16px;padding:12px 8px;font:inherit;cursor:pointer"><div style="font:700 15px system-ui">חודשי</div><div style="font:800 20px system-ui;color:inherit;margin-top:4px">${E(b.price)}</div></button>
+   <button type="button" data-plan="y" style="border:3px solid #bdb5a6;background:#fff;color:#222;border-radius:16px;padding:12px 8px;font:inherit;cursor:pointer;position:relative"><span style="position:absolute;top:-10px;left:50%;transform:translateX(-50%);background:#0e7c86;color:#fff;border-radius:99px;padding:2px 10px;font:700 12px system-ui;white-space:nowrap">משתלם</span><div style="font:700 15px system-ui">שנתי</div><div style="font:800 20px system-ui;color:inherit;margin-top:4px">${E(b.price_year||'')}</div></button>
   </div>
   <p id="planNote" style="font-size:15px;margin:6px 0"></p>
   <button type="button" id="growPay" hidden style="width:100%;min-height:56px;margin:6px 0 2px;border:0;border-radius:14px;background:#1d2433;color:#fff;font:800 18px system-ui;cursor:pointer">💳 לתשלום מאובטח · ביט או אשראי</button><p id="growNote" hidden style="font-size:13px;margin:4px 0 8px;color:#374151!important">המנוי נפתח אוטומטית מיד אחרי התשלום</p><p id="growOr" hidden style="font-size:14px;margin:10px 0 0;color:#374151!important">או בהעברה ידנית:</p>
   <p style="background:#efe6d6;border:1px solid #d9cdb8;border-radius:14px;padding:12px;font-size:15px;line-height:1.5;white-space:pre-wrap;margin:12px 0">${E(b.payinfo)}</p>
   <p style="font-size:15px;margin:8px 0">כתבו בהערה של ההעברה: <b id="noteTxt" style="background:#fde8e4;border-radius:8px;padding:2px 8px;display:inline-block"></b></p>
-  <div style="display:flex;gap:10px;margin-top:14px"><button type="button" id="payChk" style="flex:1;min-height:50px;border:0;border-radius:14px;background:#1f8a4c;color:#fff;font:700 17px system-ui">שילמתי · לבדוק שוב</button>${locked?'':'<button type="button" id="payX" style="flex:1;min-height:50px;border:2px solid #e6dfd2;border-radius:14px;background:transparent;font:600 17px system-ui">אחר כך</button>'}</div>
-  <button type="button" id="payRef" style="margin-top:12px;width:100%;min-height:46px;border:2px dashed #1f8a4c;border-radius:14px;background:#e8f6ee;color:#1f8a4c;font:700 15px system-ui">🎁 או: הביאו משפחה חברה וקבלו חודש חינם</button>
+  <div style="display:flex;gap:10px;margin-top:14px"><button type="button" id="payChk" style="flex:1;min-height:50px;border:0;border-radius:14px;background:#0e7c86;color:#fff;font:700 17px system-ui">שילמתי · לבדוק שוב</button>${locked?'':'<button type="button" id="payX" style="flex:1;min-height:50px;border:2px solid #e6dfd2;border-radius:14px;background:transparent;font:600 17px system-ui">אחר כך</button>'}</div>
+  <button type="button" id="payRef" style="margin-top:12px;width:100%;min-height:46px;border:2px dashed #0e7c86;border-radius:14px;background:#e2f1f2;color:#0e7c86;font:700 15px system-ui">🎁 או: הביאו משפחה חברה וקבלו חודש חינם</button>
   ${locked?'<button type="button" id="payOut" style="margin-top:12px;background:none;border:0;color:#374151;text-decoration:underline;font:15px system-ui">יציאה / כניסה עם קוד אחר</button>':''}</div>`;
- const pick=pl=>{pw.querySelectorAll('[data-plan]').forEach(x=>{const on=x.dataset.plan===pl;x.style.borderColor=on?'#d8452e':'#bdb5a6';x.style.background=on?'#d8452e':'#fff';x.style.color=on?'#fff':'#222';x.style.boxShadow=on?'0 6px 16px rgba(216,69,46,.35)':'none'});
+ const pick=pl=>{pw.querySelectorAll('[data-plan]').forEach(x=>{const on=x.dataset.plan===pl;x.style.borderColor=on?'#0e7c86':'#c3dde0';x.style.background=on?'linear-gradient(135deg,#0e7c86,#14a3ad)':'#fff';x.style.color=on?'#fff':'#222';x.style.boxShadow=on?'0 6px 16px rgba(14,124,134,.35)':'none'});
   pw.querySelector('#planNote').textContent=pl==='y'?'תשלום אחד לשנה שלמה':'מתחדש כל חודש';pw.querySelector('#noteTxt').textContent=cfg.code+' '+(pl==='y'?'שנתי':'חודשי')};
  let PL='m';pw.querySelectorAll('[data-plan]').forEach(x=>x.onclick=()=>{PL=x.dataset.plan;pick(PL)});pick('m');
  const GURL=SB_URL+'/functions/v1/grow',gb=pw.querySelector('#growPay');
@@ -590,7 +590,7 @@ function gate(){
     setTimeout(go,w*1000)}
    else setTimeout(go,5000)});go();return}
  const g=document.createElement('div');g.className='gate';
- g.innerHTML=`<form class="gatein" id="gform" novalidate><div class="gicon">🛒</div><h2>תביא גם</h2><p style="font-weight:500;color:var(--ink)">רשימת הקניות של המשפחה</p>${(()=>{try{return new URLSearchParams(location.search).get('ref')||localStorage.getItem('shop-ref')}catch(e){return null}})()?'<p style="background:#e8f6ee;color:#1f8a4c;border-radius:12px;padding:10px;font-weight:700">🎁 חברים הזמינו אתכם! מקבלים חודש ניסיון במתנה</p>':''}
+ g.innerHTML=`<form class="gatein" id="gform" novalidate><div class="gicon">🛒</div><h2>תביא גם</h2><p style="font-weight:500;color:var(--ink)">רשימת הקניות של המשפחה</p>${(()=>{try{return new URLSearchParams(location.search).get('ref')||localStorage.getItem('shop-ref')}catch(e){return null}})()?'<p style="background:#e2f1f2;color:#0e7c86;border-radius:12px;padding:10px;font-weight:700">🎁 חברים הזמינו אתכם! מקבלים חודש ניסיון במתנה</p>':''}
   <p>מקלידים פעם אחת את הקוד המשפחתי, וזהו. כל מי שמקליד את אותו קוד רואה ועורך את אותה רשימה.</p>
   <div class="gseg" role="tablist" aria-label="יצירה או הצטרפות"><button type="button" id="gModeNew" role="tab">✨ רשימה חדשה</button><button type="button" id="gModeJoin" role="tab">👨‍👩‍👧 הצטרפות עם קוד</button></div>
   <label>השם שלך<input id="gname" maxlength="30" placeholder="למשל: אבא" autocomplete="nickname"></label>
@@ -656,11 +656,11 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 </script>
 <style>
-.gate{position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;align-items:flex-start;justify-content:center;padding:20px;overflow-y:auto}.gatein{margin:auto!important}.gfeat{border-top:1px solid var(--line);margin-top:6px;padding-top:12px;text-align:start}.gfeat h3{margin:0 0 8px;font-size:17px;text-align:center}.gfeat ul{list-style:none;margin:0;padding:0;display:grid;gap:9px}.gfeat li{display:grid;gap:1px}.gfeat li b{font-size:15px;color:var(--ink)}.gfeat li span{font-size:13.5px;color:var(--mute)}.gvid{margin-top:12px;width:100%;min-height:48px;border:2px solid var(--line);border-radius:14px;background:transparent;color:var(--ink);font:700 15px system-ui;cursor:pointer}#gvid{width:100%;max-height:60vh;border-radius:14px;margin-top:10px;background:#000}
-.gatein{background:var(--paper);border-radius:18px;padding:26px 22px;width:min(420px,100%);box-shadow:0 20px 50px -20px rgba(0,0,0,.35);display:grid;gap:12px;margin:0}
+.gate{position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;align-items:flex-start;justify-content:center;padding:20px;overflow-y:auto}.gatein{margin:auto!important}.gfeat{border-top:1px solid var(--line);margin-top:6px;padding-top:12px;text-align:start}.gfeat h3{margin:0 0 8px;font-size:17px;text-align:center}.gfeat ul{list-style:none;margin:0;padding:0;display:grid;gap:9px}.gfeat li{display:grid;gap:1px}.gfeat li b{font-size:15px;color:var(--ink)}.gfeat li span{font-size:13.5px;color:var(--mute)}.gvid{margin-top:12px;width:100%;min-height:48px;border:2px solid var(--line);border-radius:var(--r-pill);background:transparent;color:var(--ink);font:700 15px system-ui;cursor:pointer}#gvid{width:100%;max-height:60vh;border-radius:14px;margin-top:10px;background:#000}
+.gatein{background:var(--paper);border-radius:28px;box-shadow:0 3px 0 light-dark(#cfe6e9,#081416),0 20px 50px -20px rgba(15,46,51,.4);padding:26px 22px;width:min(420px,100%);display:grid;gap:12px;margin:0}
 .gatein h2{margin:0;font-size:26px;line-height:1.15}.gatein p{margin:0;color:var(--mute);font-size:15px}
 .gicon{font-size:44px}.gatein label{display:grid;gap:6px;font-weight:500}
-.gatein input{font:inherit;font-size:17px;min-height:50px;border:2px solid var(--line);border-radius:12px;padding:0 14px;background:transparent;color:inherit}
+.gatein input{font:inherit;font-size:17px;min-height:52px;border:2px dashed light-dark(#8fc3c9,#33565c);border-radius:var(--r-pill);background:light-dark(#f7fcfc,#102529);padding:0 14px;background:transparent;color:inherit}
 .gatein input:focus{outline:none;border-color:var(--acc)}.gatein .add{min-height:52px;font-size:18px}
 .gerr{color:var(--acc)!important;min-height:1em}.gnote{font-size:13.5px!important}
 .gseg{display:flex;gap:6px;background:var(--bg);border-radius:14px;padding:5px}
@@ -676,7 +676,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="תביא גם"><meta name="theme-color" content="#1d2327">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="תביא גם"><meta name="theme-color" content="#0f2e33">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="gShine" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".35" stop-color="#fff" stop-opacity=".05"/><stop offset=".7" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".16"/></linearGradient><radialGradient id="gRound" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".25"/><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".28"/></radialGradient></defs></svg>
@@ -700,7 +700,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     <button type="button" id="vidGo" onclick="window.openGuide&&openGuide()" style="display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:-4px 0 10px;min-height:46px;border:1px solid var(--line);border-radius:var(--r);background:transparent;color:inherit;font:600 15px Rubik,system-ui;cursor:pointer"><svg class="bic" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9l5 3-5 3V9Z" fill="currentColor" stroke="none"/></svg><span data-i18n="video">סרטון: איך משתמשים</span></button>
     <div class="bar"><i id="prog"></i></div>
     <div class="pres" id="pres" hidden role="status"><span class="pav" id="presAv" aria-hidden="true"><span class="dot"></span></span><div><b></b><span></span></div></div>
-    <div id="dealbar" hidden role="status" style="background:#e8f6ee;border:1.5px solid #1f8a4c;border-radius:14px;padding:10px 12px;margin:0 0 10px;font-size:15px"></div>
+    <div id="dealbar" hidden role="status" style="background:#e2f1f2;border:1.5px solid #0e7c86;border-radius:14px;padding:10px 12px;margin:0 0 10px;font-size:15px"></div>
     <div class="views" role="tablist">
       <button type="button" role="tab" id="vCat" aria-selected="true" data-i18n="catalog">קטלוג</button>
       <button type="button" role="tab" id="vList" aria-selected="false"><span data-i18n="list">הרשימה</span> <span id="vCount"></span></button>
@@ -721,7 +721,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     <div id="listView" hidden>
     <div id="list"></div>
     <div class="total" id="total"></div>
-    <button type="button" id="cmpGo" hidden style="width:100%;margin:10px 0 0;min-height:52px;border:2px solid #1f8a4c;border-radius:16px;background:#eaf7ef;color:#156b3a;font:700 16px system-ui;cursor:pointer"></button>
+    <button type="button" id="cmpGo" hidden style="width:100%;margin:10px 0 0;min-height:52px;border:2px solid #0e7c86;border-radius:16px;background:#e6f4f5;color:#0a5c64;font:700 16px system-ui;cursor:pointer"></button>
     <button type="button" id="quickGo" hidden style="width:100%;margin:10px 0 0;min-height:56px;border:2px dashed #c27a00;border-radius:16px;background:#fff7e6;color:#8a5a00;font:700 17px system-ui;cursor:pointer"></button>
     <div class="tools">
       <button id="shopGo" type="button" class="shopgo">🛒 נכנסתי לסופר</button>
@@ -784,7 +784,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 <div class="sheet" id="rsheet" hidden><div class="sheetin rsheet" id="rbody" role="dialog" aria-modal="true"></div></div>
 <style>
 .fambox{margin:10px 0 0;font-size:14px;color:var(--mute);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.fambox b{font:700 15px ui-monospace,monospace;color:var(--ink);background:var(--bg,#f4efe6);border-radius:8px;padding:3px 10px;letter-spacing:.5px}
+.fambox b{font:700 15px ui-monospace,monospace;color:var(--ink);background:var(--bg,#eef6f7);border-radius:8px;padding:3px 10px;letter-spacing:.5px}
 .fambox button{background:none;border:0;color:var(--acc);text-decoration:underline;font:inherit;font-size:13.5px;min-height:32px;cursor:pointer}
 .repbtn{display:block;width:100%;margin:12px 0 0;background:transparent;border:1.5px dashed var(--line);color:var(--ink);border-radius:12px;padding:10px 12px;font:600 15px inherit;min-height:46px;cursor:pointer}
 .repbtn:active{transform:scale(.99)}
@@ -821,7 +821,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   <div aria-hidden="true" style="position:absolute;left:10%;right:10%;top:38%;height:24%;border:3px solid rgba(255,255,255,.9);border-radius:16px;box-shadow:0 0 0 9999px rgba(0,0,0,.35)"></div>
   <div id="scanMsg" role="status" style="position:absolute;left:12px;right:12px;bottom:16px;background:rgba(20,24,32,.9);border-radius:14px;padding:12px 14px;text-align:center;font-size:18px">מכוונים את המצלמה לברקוד של המוצר</div></div>
  <div id="scanPick" hidden style="background:var(--paper);color:var(--ink);max-height:55vh;overflow:auto;padding:14px 16px calc(14px + env(safe-area-inset-bottom));border-radius:18px 18px 0 0"></div>
- <form id="scanManual" hidden style="gap:8px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:#111"><input id="scanCode" inputmode="numeric" autocomplete="off" placeholder="הקלדת ברקוד ידנית" aria-label="הקלדת ברקוד ידנית" style="flex:1;font:inherit;font-size:17px;min-height:50px;border:2px solid #555;border-radius:12px;padding:0 12px;background:#000;color:#fff"><button type="submit" style="background:#1f8a4c;color:#fff;border:0;border-radius:12px;min-height:50px;padding:0 18px;font-weight:700">אישור</button></form>
+ <form id="scanManual" hidden style="gap:8px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:#111"><input id="scanCode" inputmode="numeric" autocomplete="off" placeholder="הקלדת ברקוד ידנית" aria-label="הקלדת ברקוד ידנית" style="flex:1;font:inherit;font-size:17px;min-height:50px;border:2px solid #555;border-radius:12px;padding:0 12px;background:#000;color:#fff"><button type="submit" style="background:#0e7c86;color:#fff;border:0;border-radius:12px;min-height:50px;padding:0 18px;font-weight:700">אישור</button></form>
  <button type="button" id="scanManualGo" style="background:transparent;border:0;color:#fff;text-decoration:underline;font:inherit;font-size:15px;min-height:44px;padding:0 16px calc(8px + env(safe-area-inset-bottom));text-align:center">המצלמה לא עובדת? הקלדת ברקוד ידנית</button>
 </div>
 <div class="cost" id="cost" aria-live="polite"></div>
@@ -1755,8 +1755,8 @@ function dealBanner(){
    +deals.slice(0,3).map(x=>esc(x.n)+' — '+esc(x.s.d)).join(' · ')
    +(deals.length>3?' · ועוד '+(deals.length-3):'')
    +'<span style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">'
-   +'<button type="button" id="dealX" style="background:#1f8a4c;color:#fff;border:0;border-radius:10px;min-height:40px;padding:0 14px;font-weight:700;cursor:pointer">סגירה</button>'
-   +'<button type="button" id="dealOff" style="background:transparent;color:inherit;border:1.5px solid #1f8a4c;border-radius:10px;min-height:40px;padding:0 14px;font-weight:600;cursor:pointer">לא להציג שוב</button></span>';
+   +'<button type="button" id="dealX" style="background:#0e7c86;color:#fff;border:0;border-radius:10px;min-height:40px;padding:0 14px;font-weight:700;cursor:pointer">סגירה</button>'
+   +'<button type="button" id="dealOff" style="background:transparent;color:inherit;border:1.5px solid #0e7c86;border-radius:10px;min-height:40px;padding:0 14px;font-weight:600;cursor:pointer">לא להציג שוב</button></span>';
   bar.hidden=false;
   _dealShownSig=sig;_dealDismissed=false;
   dealSave({...st,date:today,sig});
@@ -1780,7 +1780,7 @@ function dealBanner(){
 function promoRender(){const card=$('promoCard');if(!card)return;if(isDemo()){card.hidden=false;$('promoBody').innerHTML=lockBtn('deals','🏷️ מבצעים על מה שברשימה');try{dealBanner()}catch(e){}return}const open=list().filter(x=>!x.d);const myCh=OFFMAP[CHAIN]||CHAIN;const rows=[];
  open.forEach(x=>{const hits=Object.keys(OFF).map(ch=>({ch,s:promoOf(x.n,ch)})).filter(h=>h.s);if(!hits.length)return;
   hits.sort((a,b)=>(a.ch===myCh?-1:b.ch===myCh?1:a.s.p/a.s.q-b.s.p/b.s.q));
-  rows.push(`<div style="padding:8px 0;border-top:1px solid var(--line)"><b>${esc(x.n)}</b>`+hits.slice(0,4).map(h=>`<div style="font-size:14px;margin-top:3px${h.ch===myCh?';font-weight:700;color:#1f8a4c':''}">${esc(h.ch)}: ${h.s.cl?'👑 ':''}${esc(h.s.d)}${h.s.e?` <span style="opacity:.7">· עד ${pdate(h.s.e)}</span>`:''}</div>`).join('')+'</div>')});
+  rows.push(`<div style="padding:8px 0;border-top:1px solid var(--line)"><b>${esc(x.n)}</b>`+hits.slice(0,4).map(h=>`<div style="font-size:14px;margin-top:3px${h.ch===myCh?';font-weight:700;color:#0e7c86':''}">${esc(h.ch)}: ${h.s.cl?'👑 ':''}${esc(h.s.d)}${h.s.e?` <span style="opacity:.7">· עד ${pdate(h.s.e)}</span>`:''}</div>`).join('')+'</div>')});
  card.hidden=!rows.length;$('promoBody').innerHTML=rows.join('');try{dealBanner()}catch(e){}}
 function sub(x){
  const r=REF[x.n],bits=[];
@@ -1797,7 +1797,7 @@ function sub(x){
  else if(x.src==='est'&&EST[x.n])bits.push('הערכה · '+EST[x.n][1]);
  else if(!x.p&&r)bits.push(r[1]);
  if(perW&&!bits.join(' ').includes(U))bits.unshift(U);
- const cg=x.src==='official'?chgOf(x.n):null,cgs=cg&&Math.abs(cg.new-cg.old)>=.3?`<small style="font-weight:700;color:${cg.new>cg.old?'#b3261e':'#1f8a4c'}">${cg.new>cg.old?'▲ התייקר':'▼ הוזל'} מ־${esc(money(cg.old))} השבוע</small>`:'';
+ const cg=x.src==='official'?chgOf(x.n):null,cgs=cg&&Math.abs(cg.new-cg.old)>=.3?`<small style="font-weight:700;color:${cg.new>cg.old?'#b3261e':'#0e7c86'}">${cg.new>cg.old?'▲ התייקר':'▼ הוזל'} מ־${esc(money(cg.old))} השבוע</small>`:'';
  return (bits.length?`<small${x.src==='sale'?' class="salep"':x.src==='ref'?' class="refp"':(x.src==='est'||x.src==='rough')?' class="estp"':''}>${esc(bits.join(' · '))}</small>`:'')+cgs;
 }
 function hist(){
@@ -2068,8 +2068,8 @@ function smartSplit(){
 function splitSecHTML(ss){
  if(!ss||ss.savings<2||ss.usedChains.length<2)return'';
  const ord=ss.usedChains.map(ch=>({ch,items:ss.groups[ch],sub:ss.groups[ch].reduce((a,x)=>a+x.best*x.q,0)})).sort((a,b)=>b.sub-a.sub);
- return `<div style="border-top:2px solid #1f8a4c;margin-top:14px;padding-top:11px"><h4 style="margin:0 0 2px;font-size:16px">🧠 קנייה חכמה — פיצול בין רשתות</h4>`+
-  `<p class="hint" style="margin:0 0 9px">מפצלים את הקנייה וחוסכים עוד <b style="color:#1f8a4c">${money(ss.savings)}</b> לעומת הרשת הזולה ביותר (${esc(ss.singleCh)}).</p>`+
+ return `<div style="border-top:2px solid #0e7c86;margin-top:14px;padding-top:11px"><h4 style="margin:0 0 2px;font-size:16px">🧠 קנייה חכמה — פיצול בין רשתות</h4>`+
+  `<p class="hint" style="margin:0 0 9px">מפצלים את הקנייה וחוסכים עוד <b style="color:#0e7c86">${money(ss.savings)}</b> לעומת הרשת הזולה ביותר (${esc(ss.singleCh)}).</p>`+
   ord.map(g=>`<div style="padding:7px 0;border-top:1px solid var(--line)"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(g.ch)}</b><b>${money(g.sub)}</b></div><div class="hint" style="font-size:12.5px;margin-top:2px">${g.items.map(x=>esc(x.n)+(x.q>1?' ×'+x.q:'')).join(' · ')}</div></div>`).join('')+
   `<p class="hint" style="font-size:12.5px;margin-top:8px">סה״כ בפיצול: <b>${money(ss.splitTotal)}</b> · במקום ${money(ss.singleBest)} ברשת אחת`
   +(ss.items.length<ss.openCount?` · החישוב על ${ss.items.length} מתוך ${ss.openCount} מוצרים שיש להם מחיר ברשתות`:'')
@@ -2082,7 +2082,7 @@ $('cmpGo').addEventListener('click',()=>{if(demoLock('compare'))return;const{ope
  const max=res[res.length-1].sum,cur=OFFMAP[CHAIN]||CHAIN;
  el.innerHTML=`<div class="sheetin"><h3 style="margin:0 0 4px">💰 כמה הרשימה עולה בכל רשת</h3><p class="hint" style="margin:0 0 10px">${open.length===1?'מוצר אחד':open.length+' מוצרים'} · מחירים אמיתיים מקובצי השקיפות של הרשתות, סניף אחד לכל רשת${OFFT?' · עודכן '+new Date(OFFT*1000).toLocaleDateString('he-IL'):''}</p>`+
   res.map((r,i)=>`<button type="button" data-ch="${esc(r.ch)}" style="display:block;width:100%;text-align:start;background:${r.ch===cur?'var(--acc2,#fde8e4)':'transparent'};border:0;border-top:1px solid var(--line);padding:10px 4px;font:inherit;color:inherit;cursor:pointer"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>${i===0&&!r.stale?'🏆 ':''}${esc(r.ch)}${r.ch===cur?' · שלכם':''}${r.stale?` <span class="stbadge">⚠️ לא עודכן ${r.date}</span>`:''}</b><b style="${r.stale?'opacity:.55':''}">${r.got<open.length?moneyEst(r.sum):money(r.sum)}</b></div>
-   <div style="height:8px;border-radius:4px;background:var(--line);margin:6px 0 4px;overflow:hidden"><i style="display:block;height:100%;width:${Math.max(8,Math.round(r.sum/max*100))}%;background:${i===0?'#1f8a4c':'#c9b9a3'}"></i></div>
+   <div style="height:8px;border-radius:4px;background:var(--line);margin:6px 0 4px;overflow:hidden"><i style="display:block;height:100%;width:${Math.max(8,Math.round(r.sum/max*100))}%;background:${i===0?'#0e7c86':'#c9b9a3'}"></i></div>
    <span class="hint" style="font-size:12px">${r.got}/${open.length} מוצרים במחיר אמיתי${r.got<open.length?' · השאר לפי הערכה':''}</span></button>`).join('')+
   splitSecHTML(smartSplit())+
   `<p class="hint" style="font-size:12px;margin-top:10px">לחיצה על רשת מעבירה אליה את המחירים ברשימה. ההתאמה בין המוצרים לקטלוג נעשית לפי השם, ולכן לפעמים היא לא מדויקת.</p><button type="button" class="ghost" id="cmpX" style="width:100%">סגירה</button></div>`;
@@ -2102,7 +2102,7 @@ $('quickGo').addEventListener('click',()=>{if(!navigator.geolocation){toast('ה�
   const ALLR=rows;let showAll=false;const mine=x=>x.chain&&(CHAIN.includes(x.chain)||x.chain.includes(CHAIN.split(' ')[0]));
   const draw=()=>{let rs=ALLR.filter(o=>showAll||o.chain);if(!rs.length&&!showAll)rs=ALLR;
    rs=rs.slice().sort((a,b)=>((b.oh&&b.oh.open)?1:0)-((a.oh&&a.oh.open)?1:0)||(mine(b)?1:0)-(mine(a)?1:0)||a.km-b.km).slice(0,showAll?12:10);rows=rs;paint()};
-  const st=o=>!o.oh?'<span style="color:var(--mute)">שעות לא ידועות</span>':o.oh.h24?'<b style="color:#1f8a4c">פתוח 24 שעות</b>':o.oh.open?`<b style="color:#1f8a4c">פתוח עד ${o.oh.until}</b>`:`<b style="color:#b3261e">סגור${o.oh.opens?' · נפתח ב־'+o.oh.opens:''}</b>`;
+  const st=o=>!o.oh?'<span style="color:var(--mute)">שעות לא ידועות</span>':o.oh.h24?'<b style="color:#0e7c86">פתוח 24 שעות</b>':o.oh.open?`<b style="color:#0e7c86">פתוח עד ${o.oh.until}</b>`:`<b style="color:#b3261e">סגור${o.oh.opens?' · נפתח ב־'+o.oh.opens:''}</b>`;
   const n=list().filter(x=>!x.d).length;
   const paint=()=>{el.innerHTML=`<div class="sheetin"><h3 style="margin:0 0 4px">${n>=1&&n<=5?`⚡ קנייה מהירה · ${n} ${n===1?'מוצר':'מוצרים'}`:'📍 סופרים קרובים אליכם'}</h3><p class="hint" style="margin:0 0 10px">${showAll?'כל הסופרים והמכולות עד 5 ק״מ':'הרשתות המרכזיות עד 5 ק״מ'}, הפתוחים קודם</p>`+rows.map(o=>`<div style="display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line)"><div style="min-width:0">${mine(o)?'⭐ ':''}<b>${esc(o.name)}</b>${o.chain&&!o.name.includes(o.chain)?` <span class="hint">· ${esc(o.chain)}</span>`:''}<div style="font-size:14px">${o.km<1?Math.round(o.km*1000)+' מ׳':o.km.toFixed(1)+' ק״מ'} · ${st(o)}</div></div><a href="https://waze.com/ul?ll=${o.lat},${o.lon}&navigate=yes" target="_blank" rel="noopener" style="flex:none;background:#33ccff;color:#04324a;border-radius:12px;padding:10px 12px;font-weight:700;text-decoration:none">🚗 Waze</a></div>`).join('')+
    `<button type="button" class="ghost" id="nearAll" style="width:100%;margin-top:10px">${showAll?'רק רשתות מרכזיות':'להציג גם מכולות וחנויות קטנות'}</button><p class="hint" style="font-size:12px;margin-top:8px">⭐ = הרשת שבחרתם · נתונים: OpenStreetMap. כדאי לוודא שעות לפני שיוצאים.</p><button type="button" class="ghost" data-x="1" style="width:100%">סגירה</button></div>`;
@@ -2143,7 +2143,7 @@ async function detector(){
  if(!('BarcodeDetector' in window))await loadJS('https://cdn.jsdelivr.net/npm/barcode-detector@3/dist/iife/polyfill.min.js');
  const F=['ean_13','ean_8','upc_a','upc_e','code_128','itf'];
  try{const sup=await BarcodeDetector.getSupportedFormats();const f=F.filter(x=>sup.includes(x));return new BarcodeDetector(f.length?{formats:f}:undefined)}catch(e){return new BarcodeDetector()}}
-function scanMsg(t,ok){const m=$('scanMsg');m.textContent=t;m.style.background=ok===true?'rgba(31,138,76,.95)':ok===false?'rgba(216,69,46,.95)':'rgba(20,24,32,.9)'}
+function scanMsg(t,ok){const m=$('scanMsg');m.textContent=t;m.style.background=ok===true?'rgba(14,124,134,.95)':ok===false?'rgba(216,69,46,.95)':'rgba(20,24,32,.9)'}
 function markDone(id){const x=ITEMS[id];if(!x)return;sessRec(x);FRESH.delete(id);x.d=true;x.by=ME;push(id);render();shopRender();
  toast(`✓ ${x.n}`,()=>{if(ITEMS[id]){ITEMS[id].d=false;ITEMS[id].by='';push(id);render();shopRender()}})}
 function scanHit(code){
@@ -2219,7 +2219,7 @@ window.openRef=()=>{const b=window.__bill;let el=document.getElementById('refshe
  const link=location.origin+location.pathname+'?ref='+b.ref,msg=`אנחנו משתמשים ב"תביא גם" לרשימת הקניות של המשפחה, זה ממש נוח 🛒\nמי שנכנס דרך הקישור הזה מקבל חודש ניסיון במתנה:\n${link}`;
  el.innerHTML=`<div class="sheetin" role="dialog" aria-modal="true" aria-label="הזמנת חברים" style="text-align:center"><div style="font-size:54px">🎁</div><h3 style="margin:4px 0">הביאו חברים, קבלו חודש חינם</h3>
   <p class="hint" style="font-size:15px;line-height:1.6">משפחה שנכנסת דרך הקישור שלכם מקבלת <b>חודש ניסיון</b> במקום שבועיים.<br>כשהיא מצטרפת כמנויה, אתם מקבלים <b>חודש חינם</b>.</p>
-  <div style="background:var(--bg,#f4efe6);border-radius:12px;padding:10px;font:600 14px ui-monospace,monospace;direction:ltr;word-break:break-all;margin:10px 0">${esc(link)}</div>
+  <div style="background:var(--bg,#eef6f7);border-radius:12px;padding:10px;font:600 14px ui-monospace,monospace;direction:ltr;word-break:break-all;margin:10px 0">${esc(link)}</div>
   <div class="prow"><button type="button" class="add" id="refWa" style="background:#25d366">📲 שליחה בוואטסאפ</button><button type="button" class="ghost" id="refCp">📋 העתקה</button></div>
   <p class="hint" style="margin-top:12px">הצטרפו דרככם: <b>${+b.ref_joined||0}</b> · הפכו למנויים: <b>${+b.ref_paid||0}</b></p>
   <button type="button" class="ghost" id="refX" style="width:100%;margin-top:6px">סגירה</button></div>`;
@@ -2323,7 +2323,7 @@ function qrSVG(text,px){
  el.innerHTML=`<div class="sheetin" role="dialog" aria-modal="true" aria-label="קוד QR להזמנה" style="text-align:center"><h3 style="margin:4px 0">📷 סרקו כדי להצטרף</h3>
   <p class="hint" style="font-size:15px;line-height:1.6">בן משפחה סורק את הקוד עם המצלמה ומצטרף ישר לרשימה שלכם.<br>הקוד נוצר במכשיר הזה בלבד ולא נשלח לשום שירות חיצוני.</p>
   <div style="margin:12px auto;width:fit-content">${qrSVG(url,240)}</div>
-  <div style="background:var(--bg,#f4efe6);border-radius:12px;padding:10px;font:600 13px ui-monospace,monospace;direction:ltr;word-break:break-all;margin:10px 0">${esc(url)}</div>
+  <div style="background:var(--bg,#eef6f7);border-radius:12px;padding:10px;font:600 13px ui-monospace,monospace;direction:ltr;word-break:break-all;margin:10px 0">${esc(url)}</div>
   <div class="prow"><button type="button" class="add" id="qrShare">📲 שיתוף הקישור</button><button type="button" class="ghost" id="qrCp">📋 העתקה</button></div>
   <button type="button" class="ghost" id="qrX" style="width:100%;margin-top:8px">סגירה</button></div>`;
  el.hidden=false;el.onclick=e=>{if(e.target===el)el.hidden=true};
@@ -2359,7 +2359,7 @@ function qrSVG(text,px){
   el.innerHTML=`<div class="sheetin" role="dialog" aria-modal="true" aria-label="הקוד החדש" style="text-align:center">
   <div style="font-size:44px" aria-hidden="true">✅</div><h3 style="margin:4px 0">הקוד הוחלף!</h3>
   <p class="hint" style="font-size:15px;line-height:1.6">זה הקוד המשפחתי החדש. שלחו אותו לבני המשפחה — הקוד הישן כבר לא עובד.</p>
-  <div style="background:var(--bg,#f4efe6);border-radius:12px;padding:12px;font:700 20px ui-monospace,monospace;direction:ltr;word-break:break-all;margin:10px 0">${esc(code)}</div>
+  <div style="background:var(--bg,#eef6f7);border-radius:12px;padding:12px;font:700 20px ui-monospace,monospace;direction:ltr;word-break:break-all;margin:10px 0">${esc(code)}</div>
   <div style="margin:12px auto;width:fit-content">${qrSVG(url,220)}</div>
   <div class="prow"><button type="button" class="add" id="rotShare">📲 שיתוף הקישור</button><button type="button" class="ghost" id="rotCp">📋 העתקה</button></div>
   <button type="button" class="ghost" id="rotDone" style="width:100%;margin-top:8px">סגירה וחיבור מחדש</button></div>`;
@@ -2572,7 +2572,7 @@ function maybeInstallPrompt(){
  el.innerHTML='<b>📲 להתקין את ״תביא גם״ במסך הבית?</b><div style="margin-top:4px;font-weight:500">ככה הרשימה נפתחת בלחיצה אחת, כמו אפליקציה רגילה — גם בלי קליטה בסופר.</div>'
   +(window.__bip?'':'<div style="margin-top:6px;font-weight:500">באייפון: לוחצים על כפתור השיתוף ⬆️ בדפדפן, ואז ״הוספה למסך הבית״.</div>')
   +'<span style="display:flex;gap:8px;margin-top:10px">'
-  +(window.__bip?'<button type="button" id="instGo" style="background:#1f8a4c;color:#fff;border:0;border-radius:10px;min-height:44px;padding:0 16px;font-weight:800;cursor:pointer">התקנה</button>':'')
+  +(window.__bip?'<button type="button" id="instGo" style="background:#0e7c86;color:#fff;border:0;border-radius:10px;min-height:44px;padding:0 16px;font-weight:800;cursor:pointer">התקנה</button>':'')
   +'<button type="button" id="instX" style="background:transparent;color:inherit;border:1.5px solid var(--line);border-radius:10px;min-height:44px;padding:0 16px;font-weight:600;cursor:pointer">לא עכשיו</button></span>';
  el.hidden=false;
  const save=o=>{try{localStorage.setItem(K,JSON.stringify({...st,...o}))}catch(e){}};
@@ -2666,22 +2666,22 @@ render();status('מתחבר לרשימה המשותפת…');
 .onb-in{background:var(--paper);color:var(--ink);width:min(520px,100%);border-radius:var(--r-lg) var(--r-lg) 0 0;padding:16px 22px calc(64px + env(safe-area-inset-bottom));text-align:center;animation:onbup .32s cubic-bezier(.2,.9,.3,1)}
 @keyframes onbup{from{transform:translateY(26px);opacity:.6}to{transform:translateY(0);opacity:1}}
 .onb-in::before{content:"";display:block;width:42px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 20px}
-.onb-ic{font-size:56px;line-height:1;width:108px;height:108px;margin:2px auto 18px;display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle at 50% 32%,var(--acc2),light-dark(#f4ede0,#20262b));box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.4)}
+.onb-ic{font-size:56px;line-height:1;width:108px;height:108px;margin:2px auto 18px;display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle at 50% 32%,var(--acc2),light-dark(#e6f3f4,#102529));box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.4)}
 .onb-in h2{margin:0 0 14px;font-size:24px;font-weight:900;letter-spacing:-.02em}
 .onb-in ul{text-align:start;margin:0 auto 6px;padding:0;line-height:1.5;font-size:16px;max-width:420px;list-style:none}
 .onb-in ul li{position:relative;padding-inline-start:34px;margin-bottom:13px}
-.onb-in ul li::before{content:"✓";position:absolute;inset-inline-start:0;top:1px;width:22px;height:22px;border-radius:50%;background:light-dark(#dcefe3,#1f3a2a);color:var(--ok);display:grid;place-items:center;font-size:13px;font-weight:900}
+.onb-in ul li::before{content:"✓";position:absolute;inset-inline-start:0;top:1px;width:22px;height:22px;border-radius:50%;background:light-dark(#dcf0f2,#123a3f);color:var(--ok);display:grid;place-items:center;font-size:13px;font-weight:900}
 .onb-dots i{transition:width .25s,background .25s}
 .onb-dots{display:flex;gap:7px;justify-content:center;margin:16px 0}
 .onb-dots i{width:9px;height:9px;border-radius:50%;background:var(--line)}
-.onb-dots i.on{background:var(--acc,#d8452e);width:22px;border-radius:5px}
+.onb-dots i.on{background:var(--acc,#0e7c86);width:22px;border-radius:5px}
 .onb-row{display:flex;gap:10px}.onb-row button{flex:1;min-height:52px;font-size:17px}
-.recapbtn{width:100%;margin:0 0 14px;min-height:52px;border:0;border-radius:var(--r);font-size:17px;font-weight:800;color:#fff;cursor:pointer;background:linear-gradient(120deg,#d8452e,#e0813f 55%,#e0b347);box-shadow:var(--shadow)}
-.savebar{background:light-dark(#e4f6ea,#17311f);color:light-dark(#0f7a40,#7be8a6);border-radius:var(--r);padding:13px 16px;margin:0 0 12px;font-size:16px;font-weight:700;text-align:center}
+.recapbtn{width:100%;margin:0 0 14px;min-height:52px;border:0;border-radius:var(--r);font-size:17px;font-weight:800;color:#fff;cursor:pointer;background:linear-gradient(120deg,#0e7c86,#14a3ad 55%,#2bb3ba);box-shadow:var(--shadow)}
+.savebar{background:light-dark(#dcf0f2,#123a3f);color:light-dark(#0a6b74,#6fd6de);border-radius:var(--r);padding:13px 16px;margin:0 0 12px;font-size:16px;font-weight:700;text-align:center}
 .savebar b{font-size:21px;font-weight:900;margin:0 4px}.savebar span{display:block;font-size:12.5px;font-weight:500;opacity:.9;margin-top:2px}
 .recap{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px}
 .recap[hidden]{display:none}
-.recap-card{width:min(440px,100%);max-height:92vh;overflow-y:auto;border-radius:24px;padding:26px 22px calc(24px + env(safe-area-inset-bottom));color:#fff;text-align:center;background:linear-gradient(160deg,#c9372a,#d9642f 45%,#e0a93f);box-shadow:0 20px 60px -15px rgba(0,0,0,.6);animation:onbup .35s cubic-bezier(.2,.9,.3,1)}
+.recap-card{width:min(440px,100%);max-height:92vh;overflow-y:auto;border-radius:30px;padding:26px 22px calc(24px + env(safe-area-inset-bottom));color:#fff;text-align:center;background:linear-gradient(160deg,#0a5c64,#0e7c86 45%,#14a3ad);box-shadow:0 20px 60px -15px rgba(0,0,0,.6);animation:onbup .35s cubic-bezier(.2,.9,.3,1)}
 .recap-card h2{margin:0 0 4px;font-size:15px;font-weight:700;opacity:.9;letter-spacing:.02em}
 .recap-persona{font-size:27px;font-weight:900;margin:2px 0 20px;letter-spacing:-.02em}
 .recap-hero{font-size:52px;font-weight:900;line-height:1;letter-spacing:-.03em}
@@ -2696,7 +2696,7 @@ render();status('מתחבר לרשימה המשותפת…');
 .recap-top span{font-size:12.5px;opacity:.9}.recap-top ol{margin:8px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px}
 .recap-top li{display:flex;gap:8px;align-items:center;font-weight:700;font-size:16px}.recap-top li i{font-style:normal;opacity:.85;font-weight:900}
 .recap-row{display:flex;gap:10px}.recap-row button{flex:1;min-height:50px;font-size:16px;font-weight:800;border:0;border-radius:14px;cursor:pointer}
-.recap-share{background:#fff;color:#c9372a}.recap-close{background:rgba(255,255,255,.2);color:#fff}
+.recap-share{background:#fff;color:#0a5c64}.recap-close{background:rgba(255,255,255,.2);color:#fff}
 </style>
 <div class="onb" id="onb" hidden role="dialog" aria-modal="true" aria-labelledby="onbT"><div class="onb-in">
  <video id="onbV" src="guide.mp4" muted playsinline controls preload="metadata" style="display:none;width:auto;max-width:100%;max-height:58vh;border-radius:16px;margin:0 auto 12px;background:#000;aspect-ratio:1/2"></video><button type="button" id="onbSnd" class="add" style="display:none;margin:0 auto 12px;min-height:46px;padding:0 20px">🔊 צפייה עם קול</button><div class="onb-ic" id="onbI" aria-hidden="true"></div><h2 id="onbT"></h2><ul id="onbB"></ul>
