@@ -859,6 +859,35 @@ let local=null;
 try{local=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 const HASCODE=(()=>{try{return !!((JSON.parse(localStorage.getItem('shop-standalone-v1'))||{}).code)}catch(e){return false}})();
 const isDemo=()=>window.__demo===true;
+/* demo locks: advanced features stay visible with 🔒; tapping opens an upsell sheet.
+   Basics (catalog, add/check/remove, shop mode) stay open. Real users never see locks. */
+const DEMOLOCK={
+ scan:['סריקת ברקוד','מסמנים מוצר כנקנה בסריקה מהירה בסופר, בלי לחפש אותו ברשימה.'],
+ compare:['השוואת מחירים בין רשתות','רואים באיזו רשת הרשימה שלכם הכי זולה היום, לפי מחירים אמיתיים מהרשתות.'],
+ deals:['מבצעים','מבצעים אמיתיים על המוצרים שברשימה, ישירות מקובצי הרשתות.'],
+ recipes:['מתכונים','לחיצה אחת וכל מצרכי המתכון נכנסים לרשימה.'],
+ baskets:['סלים מוכנים','מוסיפים סל שלם בלחיצה אחת — שבועי, ארוחת שישי, ארוחות בוקר.'],
+ invite:['הזמנת בני משפחה','משתפים קישור או קוד QR, וכולם רואים ועורכים אותה רשימה בזמן אמת.'],
+ history:['היסטוריית קניות','סכומים, ממוצעים חודשיים ומוצרים שחוזרים — מכל קנייה שסיימתם.'],
+ phist:['היסטוריית מחירים','גרף מחיר לכל מוצר, מה הכי זול עכשיו ובאיזו רשת.']};
+function demoLock(k){if(!isDemo())return false;const f=DEMOLOCK[k];if(!f)return false;
+ let el=document.getElementById('demolock');
+ if(!el){el=document.createElement('div');el.id='demolock';el.className='sheet';el.style.zIndex='31';document.body.appendChild(el);
+  el.onclick=e=>{if(e.target===el||e.target.id==='dlStay')el.hidden=true;else if(e.target.id==='dlJoin'){window.__demo=false;location.reload()}};
+  el.addEventListener('keydown',e=>{if(e.key==='Escape')el.hidden=true})}
+ el.innerHTML='<div class="sheetin" role="dialog" aria-modal="true" aria-label="🔒 '+esc(f[0])+'" style="text-align:center"><div style="font-size:44px" aria-hidden="true">🔒</div><h3 style="margin:4px 0">'+esc(f[0])+'</h3><p class="hint" style="font-size:15px;margin:0 0 6px">'+esc(f[1])+'</p><p style="font-weight:700;margin:0 0 14px">זמין ברשימה אמיתית</p><button type="button" class="add" id="dlJoin" style="width:100%;min-height:52px;font-size:17px">✨ יצירת רשימה אמיתית</button><button type="button" class="ghost" id="dlStay" style="width:100%;margin-top:8px;min-height:48px">המשך בדמו</button></div>';
+ el.hidden=false;const b=el.querySelector('#dlStay');if(b)b.focus();return true}
+const lockBadge=()=>isDemo()?' <span aria-hidden="true">🔒</span>':'';
+const lockBtn=(k,label)=>'<button type="button" data-demolock="'+k+'" aria-label="'+esc(label)+' — נעול בדמו, זמין ברשימה אמיתית" style="display:block;width:100%;text-align:center;background:transparent;border:2px dashed var(--line);border-radius:14px;padding:16px 12px;font:700 16px system-ui;color:var(--ink);cursor:pointer">🔒 '+esc(label)+'<span style="display:block;font-size:13.5px;font-weight:600;color:var(--mute);margin-top:4px">זמין ברשימה אמיתית</span></button>';
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-demolock]');if(b&&demoLock(b.dataset.demolock)){e.preventDefault();e.stopPropagation()}},true);
+/* 🔒 badges on static entry points (demo only; called from __demoSeed) */
+function paintDemoLocks(){if(!isDemo())return;
+ const badge=(el,label)=>{if(el&&!el.dataset.dlock){el.dataset.dlock='1';el.insertAdjacentHTML('beforeend',' <span aria-hidden="true">🔒</span>');el.setAttribute('aria-label',label+' — נעול בדמו, זמין ברשימה אמיתית')}};
+ badge(document.querySelector('#tabs .tab[data-c="-2"]'),'מתכונים');
+ badge(document.querySelector('#tabs .tab[data-c="-3"]'),'מבצעים');
+ badge(document.getElementById('vHist'),'היסטוריה');
+ badge(document.getElementById('scanGo'),'סריקה');
+ try{updateFam()}catch(e){}}
 let LOADING=HASCODE,SEEDITEMS=null;
 try{if('scrollRestoration' in history)history.scrollRestoration='manual';window.scrollTo(0,0)}catch(e){}
 if(local&&local.memo)MEMO=local.memo;
@@ -880,7 +909,7 @@ window.__demoSeed=()=>{ITEMS={};LOADING=false;
  [['חלב 3%',2,4,false],['עגבניות',1,0,false],['חלה',1,1,false],['ביצים L',1,4,true],['חזה עוף',1,3,false],['קפה טורקי',1,6,false],['נייר טואלט',1,10,false],['במבה',2,7,false]]
   .forEach(([n,q,c,d])=>{const id=uid();ITEMS[id]={n,q,c,d,p:'',src:''}});
  FREQ={'קוטג׳':3,'בננות':3,'גבינה צהובה':2,'פיתות':2};
- render();status();try{setView('list')}catch(e){}};
+ render();status();try{paintDemoLocks()}catch(e){}try{setView('list')}catch(e){}};
 /* ---------- writes (shared when db is available) ---------- */
 const queue={};
 let OFFLINE=false;const PENDING=new Set();
@@ -1169,6 +1198,9 @@ TX.en=EN;TX.ru=RU;TX.ar=AR;
 Object.assign(TX.en,{'נסו דמו בלי קוד':'Try the demo, no code needed','דמו — רשימת דוגמה':'Demo — sample list','יצירת רשימה אמיתית':'Create a real list','יציאה מהדמו':'Exit demo','קוד QR להזמנה':'Invite QR code','סרקו כדי להצטרף':'Scan to join','שיתוף הקישור':'Share the link','היסטוריית מחירים':'Price history','המחיר הנוכחי':'Current price','הכי זול עכשיו':'Cheapest right now','מחיר אחרון':'Latest price','מול לפני שבוע':'Vs a week ago','אין עדיין היסטוריית מחירים למוצר הזה':'No price history for this product yet','הפעלת התראות כשמוסיפים מוצר':'Enable alerts when a product is added','נגמר לי':'Running out','מתכונים':'Recipes','מבצעים':'Deals','לרשימה':'To the list','חדש':'New','אין שינויים':'No changes','דחוף':'Urgent','כל אחד מוסיף מה שחסר':'Everyone adds what\'s missing','מתעדכנת אצל כולם בזמן אמת':'updates for everyone in real time','סומן כנקנה':'Marked as bought','הערה למוצר':'Note for the product','סמן':'Mark','פחות':'Less','יותר':'More','בחינם':'Free','בלי הורדה':'No download','🎯 דחוף':'🎯 Urgent','🏷️ מבצע':'🏷️ Deal','★ קבוע':'★ Staple','⚠️ אזל בפעם שעברה':'⚠️ Was out last time'});
 Object.assign(TX.ru,{'נסו דמו בלי קוד':'Попробовать демо без кода','דמו — רשימת דוגמה':'Демо — пример списка','יצירת רשימה אמיתית':'Создать настоящий список','יציאה מהדמו':'Выйти из демо','קוד QR להזמנה':'QR-код приглашения','סרקו כדי להצטרף':'Сканируйте, чтобы присоединиться','שיתוף הקישור':'Поделиться ссылкой','היסטוריית מחירים':'История цен','המחיר הנוכחי':'Текущая цена','הכי זול עכשיו':'Сейчас дешевле всего','מחיר אחרון':'Последняя цена','מול לפני שבוע':'По сравнению с неделей назад','אין עדיין היסטוריית מחירים למוצר הזה':'Истории цен для этого товара пока нет','הפעלת התראות כשמוסיפים מוצר':'Включить уведомления о добавлении','נגמר לי':'Заканчивается','מתכונים':'Рецепты','מבצעים':'Акции','לרשימה':'К списку','חדש':'Новое','אין שינויים':'Без изменений','דחוף':'Срочно','בחינם':'Бесплатно','בלי הורדה':'Без установки','🎯 דחוף':'🎯 Срочно','🏷️ מבצע':'🏷️ Акция','★ קבוע':'★ Постоянный','⚠️ אזל בפעם שעברה':'⚠️ Не было в прошлый раз'});
 Object.assign(TX.ar,{'נסו דמו בלי קוד':'جرّبوا العرض بدون رمز','דמו — רשימת דוגמה':'عرض — قائمة نموذجية','יצירת רשימה אמיתית':'إنشاء قائمة حقيقية','יציאה מהדמו':'الخروج من العرض','קוד QR להזמנה':'رمز QR للدعوة','סרקו כדי להצטרף':'امسحوا للانضمام','שיתוף הקישור':'مشاركة الرابط','היסטוריית מחירים':'سجل الأسعار','המחיר הנוכחי':'السعر الحالي','הכי זול עכשיו':'الأرخص الآن','מחיר אחרון':'آخر سعر','מול לפני שבוע':'مقارنة قبل أسبوع','אין עדיין היסטוריית מחירים למוצר הזה':'لا يوجد سجل أسعار لهذا المنتج بعد','הפעלת התראות כשמוסיפים מוצר':'تفعيل التنبيهات عند إضافة منتج','נגמר לי':'على وشك النفاد','מתכונים':'وصفات','מבצעים':'عروض','לרשימה':'إلى القائمة','חדש':'جديد','אין שינויים':'لا تغييرات','דחוף':'عاجل','בחינם':'مجانًا','בלי הורדה':'بدون تنزيل','🎯 דחוף':'🎯 عاجل','🏷️ מבצע':'🏷️ عرض','★ קבוע':'★ أساسي','⚠️ אזל בפעם שעברה':'⚠️ نفد آخر مرة'});
+Object.assign(TX.en,{'זמין ברשימה אמיתית':'Available in a real list','המשך בדמו':'Continue in demo','✨ יצירת רשימה אמיתית':'✨ Create a real list','סריקת ברקוד':'Barcode scanning','מסמנים מוצר כנקנה בסריקה מהירה בסופר, בלי לחפש אותו ברשימה.':'Mark items as bought with a quick scan at the store, no searching the list.','השוואת מחירים בין רשתות':'Price comparison between chains','רואים באיזו רשת הרשימה שלכם הכי זולה היום, לפי מחירים אמיתיים מהרשתות.':'See which chain is cheapest for your list today, with real chain prices.','מבצעים אמיתיים על המוצרים שברשימה, ישירות מקובצי הרשתות.':'Real deals on the products in your list, straight from the chains.','לחיצה אחת וכל מצרכי המתכון נכנסים לרשימה.':'One tap adds all the recipe ingredients to your list.','סלים מוכנים':'Ready baskets','מוסיפים סל שלם בלחיצה אחת — שבועי, ארוחת שישי, ארוחות בוקר.':'Add a whole basket in one tap — weekly, Friday dinner, breakfasts.','הזמנת בני משפחה':'Invite family members','משתפים קישור או קוד QR, וכולם רואים ועורכים אותה רשימה בזמן אמת.':'Share a link or QR code and everyone sees and edits the same list in real time.','היסטוריית קניות':'Shopping history','סכומים, ממוצעים חודשיים ומוצרים שחוזרים — מכל קנייה שסיימתם.':'Totals, monthly averages and repeat products from every finished shop.','גרף מחיר לכל מוצר, מה הכי זול עכשיו ובאיזו רשת.':'A price graph per product, what is cheapest now and where.','🏷️ מבצעים על מה שברשימה':'🏷️ Deals on your list','💰 השוואת מחירים בין רשתות':'💰 Price comparison between chains','📈 היסטוריית מחירים':'📈 Price history'});
+Object.assign(TX.ru,{'זמין ברשימה אמיתית':'Доступно в настоящем списке','המשך בדמו':'Продолжить в демо','✨ יצירת רשימה אמיתית':'✨ Создать настоящий список','סריקת ברקוד':'Сканирование штрихкода','מסמנים מוצר כנקנה בסריקה מהירה בסופר, בלי לחפש אותו ברשימה.':'Отмечайте покупки быстрым сканированием в магазине, без поиска в списке.','השוואת מחירים בין רשתות':'Сравнение цен между сетями','רואים באיזו רשת הרשימה שלכם הכי זולה היום, לפי מחירים אמיתיים מהרשתות.':'Видно, в какой сети ваш список сегодня дешевле, по настоящим ценам сетей.','מבצעים אמיתיים על המוצרים שברשימה, ישירות מקובצי הרשתות.':'Настоящие акции на товары из списка, напрямую от сетей.','לחיצה אחת וכל מצרכי המתכון נכנסים לרשימה.':'Один тап — и все ингредиенты рецепта в списке.','סלים מוכנים':'Готовые корзины','מוסיפים סל שלם בלחיצה אחת — שבועי, ארוחת שישי, ארוחות בוקר.':'Добавляйте целую корзину одним тапом — недельную, на пятницу, завтраки.','הזמנת בני משפחה':'Пригласить членов семьи','משתפים קישור או קוד QR, וכולם רואים ועורכים אותה רשימה בזמן אמת.':'Поделитесь ссылкой или QR-кодом — все видят и редактируют один список в реальном времени.','היסטוריית קניות':'История покупок','סכומים, ממוצעים חודשיים ומוצרים שחוזרים — מכל קנייה שסיימתם.':'Суммы, месячные средние и повторяющиеся товары из каждой покупки.','גרף מחיר לכל מוצר, מה הכי זול עכשיו ובאיזו רשת.':'График цены каждого товара, что сейчас дешевле и где.','🏷️ מבצעים על מה שברשימה':'🏷️ Акции на ваш список','💰 השוואת מחירים בין רשתות':'💰 Сравнение цен между сетями','📈 היסטוריית מחירים':'📈 История цен'});
+Object.assign(TX.ar,{'זמין ברשימה אמיתית':'متاح في قائمة حقيقية','המשך בדמו':'المتابعة في العرض','✨ יצירת רשימה אמיתית':'✨ إنشاء قائمة حقيقية','סריקת ברקוד':'مسح الباركود','מסמנים מוצר כנקנה בסריקה מהירה בסופר, בלי לחפש אותו ברשימה.':'علّموا المنتجات كمُشتراة بمسح سريع في المتجر، بدون بحث في القائمة.','השוואת מחירים בין רשתות':'مقارنة الأسعار بين الشبكات','רואים באיזו רשת הרשימה שלכם הכי זולה היום, לפי מחירים אמיתיים מהרשתות.':'شاهدوا أي شبكة هي الأرخص لقائمتكم اليوم، بأسعار حقيقية من الشبكات.','מבצעים אמיתיים על המוצרים שברשימה, ישירות מקובצי הרשתות.':'عروض حقيقية على منتجات القائمة، مباشرة من الشبكات.','לחיצה אחת וכל מצרכי המתכון נכנסים לרשימה.':'نقرة واحدة وكل مكونات الوصفة تدخل القائمة.','סלים מוכנים':'سلال جاهزة','מוסיפים סל שלם בלחיצה אחת — שבועי, ארוחת שישי, ארוחות בוקר.':'أضيفوا سلة كاملة بنقرة واحدة — أسبوعية، عشاء الجمعة، فطور.','הזמנת בני משפחה':'دعوة أفراد العائلة','משתפים קישור או קוד QR, וכולם רואים ועורכים אותה רשימה בזמן אמת.':'شاركوا رابطًا أو رمز QR، والجميع يرى ويحرر نفس القائمة في الوقت الحقيقي.','היסטוריית קניות':'سجل المشتريات','סכומים, ממוצעים חודשיים ומוצרים שחוזרים — מכל קנייה שסיימתם.':'المبالغ والمعدلات الشهرية والمنتجات المتكررة من كل عملية شراء.','גרף מחיר לכל מוצר, מה הכי זול עכשיו ובאיזו רשת.':'رسم بياني لسعر كل منتج، ما الأرخص الآن وأين.','🏷️ מבצעים על מה שברשימה':'🏷️ عروض على قائمتكم','💰 השוואת מחירים בין רשתות':'💰 مقارنة الأسعار بين الشبكات','📈 היסטוריית מחירים':'📈 سجل الأسعار'});
 })();
 const TXPAT=[
  [/^נשארו (\d+) מוצרים$/,(m,d)=>d==TX.en?`${m[1]} items left`:d==TX.ru?`Осталось ${m[1]}`:`بقي ${m[1]} منتجًا`],
@@ -1348,8 +1380,8 @@ function setView(v){VIEW=v;setTimeout(cost);$('catView').hidden=v!=='cat';$('lis
 $('vCat').addEventListener('click',()=>setView('cat'));
 $('cost').addEventListener('click',e=>{if(e.target.id==='toList')setView('list')});
 $('vList').addEventListener('click',()=>setView('list'));
-$('vHist').addEventListener('click',()=>setView('hist'));
-$('tabs').addEventListener('click',e=>{const b=e.target.closest('.tab');if(!b)return;CUR=+b.dataset.c;
+$('vHist').addEventListener('click',()=>{if(demoLock('history'))return;setView('hist')});
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('.tab');if(!b)return;if(b.dataset.c==='-2'&&demoLock('recipes'))return;if(b.dataset.c==='-3'&&demoLock('deals'))return;CUR=+b.dataset.c;
  [...$('tabs').children].forEach(t=>t.setAttribute('aria-selected',t===b));$('inp').value='';grid();$('grid').scrollTop=0});
 let lpT=null,lpFired=false;
 $('grid').addEventListener('pointerdown',e=>{const t=e.target.closest('.tile');if(!t||t.dataset.r!=null||t.dataset.newrec||t.dataset.newprod!=null)return;lpFired=false;clearTimeout(lpT);lpT=setTimeout(()=>{lpFired=true;openPrice(t.dataset.n)},550)});
@@ -1407,7 +1439,7 @@ $('rsheet').addEventListener('click',e=>{
   $('rsheet').hidden=true;render();toast(`נוספו ${n} מצרכים ל${REC.name}`)}});
 $('rsheet').addEventListener('change',e=>{const i=e.target.dataset.i;if(i==null)return;e.target.checked?RSKIP.delete(+i):RSKIP.add(+i);recSheet()});
 $('psheet').addEventListener('click',e=>{if(e.target.id==='psheet')closePrice()});
-$('grid').addEventListener('click',e=>{const t=e.target.closest('.tile');if(!t)return;if(lpFired){lpFired=false;return}if(t.dataset.newprod!=null){openNew(t.dataset.newprod);return}if(t.dataset.newrec){openEditor(null);return}if(t.dataset.r!=null){openRecipe(t.dataset.r);return}const n=t.dataset.n;
+$('grid').addEventListener('click',e=>{const t=e.target.closest('.tile');if(!t)return;if(lpFired){lpFired=false;return}if(t.dataset.newprod!=null){openNew(t.dataset.newprod);return}if(t.dataset.newrec){if(demoLock('recipes'))return;openEditor(null);return}if(t.dataset.r!=null){if(demoLock('recipes'))return;openRecipe(t.dataset.r);return}const n=t.dataset.n;
  try{flyToList(t,n)}catch(_e){}
  add(n);render();const nt=$('grid').querySelector(`.tile[data-n="${CSS.escape(n)}"]`);if(nt){nt.classList.add('pop')}
  toast(`נוסף: ${n}`)});
@@ -1451,7 +1483,7 @@ function render(){try{applyGreeting()}catch(e){}try{quickBtn()}catch(e){}try{if(
  const _dis=(id,v)=>{const b=$(id);if(b)b.disabled=v};
  _dis('shopGo',!it.length||!it.some(x=>!x.d));_dis('finish',!done);_dis('copy',!it.some(x=>!x.d));_dis('clearDone',!done);_dis('clearAll',!it.length);
  const vis=LFILTER==='undone'?it.filter(x=>!x.d):LFILTER==='urgent'?it.filter(x=>x.u&&!x.d):LFILTER==='deals'?it.filter(x=>!x.d&&promoOf(x.n,CHAIN)):it;
- if(it.length){const F=[['all','הכול'],['undone','לא נקנו'],['urgent','דחופים'],['deals','מבצעים']];
+ if(it.length){const F=[['all','הכול'],['undone','לא נקנו'],['urgent','דחופים'],['deals','מבצעים'+(isDemo()?' 🔒':'')]];
   h+='<div class="lfilters">'+F.map(([k,l])=>`<button type="button" class="lf${LFILTER===k?' on':''}" data-f="${k}">${l}</button>`).join('')+'</div>';
   if(!vis.length)h+='<div class="empty" style="padding:20px 0">אין פריטים שתואמים לסינון.</div>';}
  let stop=0;
@@ -1476,7 +1508,7 @@ function render(){try{applyGreeting()}catch(e){}try{quickBtn()}catch(e){}try{if(
  if(keep){const p=$('list').querySelector(`li[data-id="${CSS.escape(keep)}"] .price`);if(p)p.focus()}
  const have=new Set(it.map(x=>x.n));
  const fr=Object.entries(FREQ).filter(([n])=>!have.has(n)).sort((a,b)=>b[1]-a[1]).slice(0,8);
- $('chips').innerHTML='<b>סלים מוכנים:</b>'+Object.keys(PRESETS).map(k=>`<button class="chip pre" type="button" data-pre="${esc(k)}">+ ${esc(k)}</button>`).join('')
+ $('chips').innerHTML='<b>סלים מוכנים:'+lockBadge()+'</b>'+Object.keys(PRESETS).map(k=>`<button class="chip pre" type="button" data-pre="${esc(k)}"${isDemo()?` aria-label="${esc(k)} — נעול בדמו, זמין ברשימה אמיתית"`:''}>+ ${esc(k)}${lockBadge()}</button>`).join('')
   +(fr.length?'<b style="margin-top:6px">קונים בדרך כלל:</b>'+fr.map(([n])=>`<button class="chip" type="button" data-n="${esc(n)}">+ ${esc(n)}</button>`).join(''):'');
  if($('chain').value!==CHAIN)$('chain').value=CHAIN;
  totals();grid();shopRender();presBanner();try{pupdRender()}catch(e){}
@@ -1497,9 +1529,9 @@ function trendOf(n){const s=histOf(n);if(!s)return null;
  let dir='';if(Math.abs(diff)>=0.3&&Math.abs(pct)>=0.03)dir=diff<0?'down':'up';
  return{cur,base,min,max,diff,pct,dir,isMin,s}}
 function trendPill(n){const t=trendOf(n);if(!t)return '';
- if(t.isMin)return '<button type="button" class="pill green tpill" data-spark="'+esc(n)+'" title="המחיר הנמוך ביותר מהחודש">📉 הכי זול מהחודש</button>';
- if(t.dir==='down')return '<button type="button" class="pill tpill dn" data-spark="'+esc(n)+'" title="ירד לאחרונה">▼ ירד '+money(Math.abs(t.diff))+'</button>';
- if(t.dir==='up')return '<button type="button" class="pill tpill upp" data-spark="'+esc(n)+'" title="התייקר לאחרונה">▲ עלה '+money(Math.abs(t.diff))+'</button>';
+ if(t.isMin)return '<button type="button" class="pill green tpill" data-spark="'+esc(n)+'" title="המחיר הנמוך ביותר מהחודש">📉 הכי זול מהחודש'+lockBadge()+'</button>';
+ if(t.dir==='down')return '<button type="button" class="pill tpill dn" data-spark="'+esc(n)+'" title="ירד לאחרונה">▼ ירד '+money(Math.abs(t.diff))+lockBadge()+'</button>';
+ if(t.dir==='up')return '<button type="button" class="pill tpill upp" data-spark="'+esc(n)+'" title="התייקר לאחרונה">▲ עלה '+money(Math.abs(t.diff))+lockBadge()+'</button>';
  return '';}
 function sparkSVG(s){const ps=s.map(e=>e[1]);const mn=Math.min(...ps),mx=Math.max(...ps),rng=mx-mn||1;
  const W=240,H=56,n=s.length;const x=i=>n<2?W/2:i/(n-1)*W;const y=v=>H-4-((v-mn)/rng)*(H-12);
@@ -1512,6 +1544,7 @@ function sparkSVG(s){const ps=s.map(e=>e[1]);const mn=Math.min(...ps),mx=Math.ma
 let _phistLoading=false;
 function phistRender(n,v,k,sl){
  const el=$('phist');if(!el)return;
+ if(isDemo()){el.innerHTML='<div style="margin-top:10px">'+lockBtn('phist','📈 היסטוריית מחירים')+'</div>';return}
  const SRC={sale:'מחיר מבצע שהזנתם',memo:'מחיר שהזנתם ושמור אצלכם',official:'מחיר אמיתי מקובץ הרשת',ref:'מחיר מסקר או בפיקוח',other:'מחיר מרשת אחרת',est:'הערכה בלבד',rough:'הערכה גסה בלבד'};
  let h='<p class="hint" style="margin:6px 0 0">המחיר הנוכחי: <b>'+(k==='est'||k==='rough'?moneyEst(v):money(v))+'</b> · '+(SRC[k]||'הערכה')+(sl?' · במבצע עד '+dshort(sl.u):'')+'</p>';
  let bestCh='',bestP=0;
@@ -1537,7 +1570,7 @@ function phistRender(n,v,k,sl){
   +'<div class="sprows">'+rows.map(r=>'<div class="sprow"><span>'+esc(r[0])+'</span><b>'+r[1]+'</b></div>').join('')+'</div></div>';
  el.innerHTML=h;
 }
-function sparkOpen(n){const t=trendOf(n);if(!t)return;
+function sparkOpen(n){if(demoLock('phist'))return;const t=trendOf(n);if(!t)return;
  let el=document.getElementById('sparksheet');if(!el){el=document.createElement('div');el.id='sparksheet';el.className='sheet';document.body.appendChild(el);el.onclick=e=>{if(e.target===el||e.target.dataset.x)el.hidden=true}}
  const s=t.s;const dd=d=>{const p=d.split('-');return p[2]+'/'+p[1]};
  const rows=[['מחיר היום',money(t.cur)],['הכי זול ('+dd(s.reduce((a,b)=>b[1]<a[1]?b:a)[0])+')',money(t.min)],['הכי יקר',money(t.max)]];
@@ -1576,7 +1609,7 @@ async function aiSend(msg){
 }
 
 function pdate(e){const p=String(e).split('-');return p.length===3?(+p[2])+'/'+(+p[1]):e}
-function promoRender(){const card=$('promoCard');if(!card)return;const open=list().filter(x=>!x.d);const myCh=OFFMAP[CHAIN]||CHAIN;const rows=[];
+function promoRender(){const card=$('promoCard');if(!card)return;if(isDemo()){card.hidden=false;$('promoBody').innerHTML=lockBtn('deals','🏷️ מבצעים על מה שברשימה');return}const open=list().filter(x=>!x.d);const myCh=OFFMAP[CHAIN]||CHAIN;const rows=[];
  open.forEach(x=>{const hits=Object.keys(OFF).map(ch=>({ch,s:promoOf(x.n,ch)})).filter(h=>h.s);if(!hits.length)return;
   hits.sort((a,b)=>(a.ch===myCh?-1:b.ch===myCh?1:a.s.p/a.s.q-b.s.p/b.s.q));
   rows.push(`<div style="padding:8px 0;border-top:1px solid var(--line)"><b>${esc(x.n)}</b>`+hits.slice(0,4).map(h=>`<div style="font-size:14px;margin-top:3px${h.ch===myCh?';font-weight:700;color:#1f8a4c':''}">${esc(h.ch)}: ${h.s.cl?'👑 ':''}${esc(h.s.d)}${h.s.e?` <span style="opacity:.7">· עד ${pdate(h.s.e)}</span>`:''}</div>`).join('')+'</div>')});
@@ -1874,8 +1907,8 @@ function splitSecHTML(ss){
 }
 function cmpBtn(){const b=$('cmpGo');if(!b)return;const{open,res}=cmpCalc();if(open.length<2||res.length<2){b.hidden=true;return}
  b.hidden=false;const cur=res.find(r=>r.ch===(OFFMAP[CHAIN]||CHAIN)),best=res[0];
- b.textContent=cur&&best.ch!==cur.ch&&cur.sum-best.sum>=1?`💰 ב${best.ch} הרשימה זולה ב־${money(cur.sum-best.sum)} · להשוואה`:`💰 השוואת הרשימה בין ${res.length} רשתות`}
-$('cmpGo').addEventListener('click',()=>{const{open,res}=cmpCalc();let el=document.getElementById('cmpsheet');if(!el){el=document.createElement('div');el.id='cmpsheet';el.className='sheet';document.body.appendChild(el)}
+ b.textContent=(cur&&best.ch!==cur.ch&&cur.sum-best.sum>=1?`💰 ב${best.ch} הרשימה זולה ב־${money(cur.sum-best.sum)} · להשוואה`:`💰 השוואת הרשימה בין ${res.length} רשתות`)+(isDemo()?' 🔒':'');if(isDemo())b.setAttribute('aria-label','השוואת מחירים בין רשתות — נעול בדמו, זמין ברשימה אמיתית')}
+$('cmpGo').addEventListener('click',()=>{if(demoLock('compare'))return;const{open,res}=cmpCalc();let el=document.getElementById('cmpsheet');if(!el){el=document.createElement('div');el.id='cmpsheet';el.className='sheet';document.body.appendChild(el)}
  const max=res[res.length-1].sum,cur=OFFMAP[CHAIN]||CHAIN;
  el.innerHTML=`<div class="sheetin"><h3 style="margin:0 0 4px">💰 כמה הרשימה עולה בכל רשת</h3><p class="hint" style="margin:0 0 10px">${open.length===1?'מוצר אחד':open.length+' מוצרים'} · מחירים אמיתיים מקובצי השקיפות של הרשתות, סניף אחד לכל רשת${OFFT?' · עודכן '+new Date(OFFT*1000).toLocaleDateString('he-IL'):''}</p>`+
   res.map((r,i)=>`<button type="button" data-ch="${esc(r.ch)}" style="display:block;width:100%;text-align:start;background:${r.ch===cur?'var(--acc2,#fde8e4)':'transparent'};border:0;border-top:1px solid var(--line);padding:10px 4px;font:inherit;color:inherit;cursor:pointer"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>${i===0&&!r.stale?'🏆 ':''}${esc(r.ch)}${r.ch===cur?' · שלכם':''}${r.stale?` <span class="stbadge">⚠️ לא עודכן ${r.date}</span>`:''}</b><b style="${r.stale?'opacity:.55':''}">${r.got<open.length?moneyEst(r.sum):money(r.sum)}</b></div>
@@ -1959,7 +1992,7 @@ $('scanPick').addEventListener('click',e=>{const b=e.target.closest('[data-pick]
  pk.hidden=true;SCAN.busy=false;
  if(id&&ITEMS[id]){BC[code]=ITEMS[id].n;const ks=Object.keys(BC);if(ks.length>2000)delete BC[ks[0]];pushBC();const n=ITEMS[id].n;markDone(id);scanMsg(`✓ ${n} סומן, והברקוד נשמר`,true)}else scanMsg('מכוונים את המצלמה לברקוד של המוצר')});
 function scanManualShow(){$('scanManual').hidden=false;$('scanManualGo').hidden=true;setTimeout(()=>$('scanCode').focus(),60)}
-async function scanOpen(){
+async function scanOpen(){if(demoLock('scan'))return;
  $('scan').hidden=false;$('scanPick').hidden=true;$('scanManual').hidden=true;$('scanManualGo').hidden=false;scanMsg('פותחים מצלמה…');SCAN={busy:false};const me=SCAN;
  try{const gum=navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1280},height:{ideal:720}},audio:false});
   gum.then(st=>{if(SCAN!==me||me.timedOut)st.getTracks().forEach(t=>t.stop())}).catch(()=>{});
@@ -2028,11 +2061,17 @@ window.openEmo=()=>{if(!window.__emos)return;const cur=window.__myEmo();let el=d
  el.innerHTML=`<div class="sheetin" role="dialog" aria-modal="true" aria-label="בחירת סמל"><h3 style="margin:0">😀 הסמל שלי</h3><p class="hint">הסמל יופיע ליד כל מוצר שתוסיפו, כדי שכולם ידעו מי ביקש מה</p><div class="emogrid">${window.__emos.map(x=>`<button type="button" data-e="${x}" class="${x===cur?'on':''}">${x}</button>`).join('')}</div><div class="prow"><button type="button" class="ghost" data-e="">בלי סמל (האות הראשונה)</button><button type="button" class="ghost" data-x="1">סגירה</button></div></div>`;
  el.hidden=false;el.onclick=ev=>{if(ev.target===el||ev.target.dataset.x){el.hidden=true;return}const b=ev.target.closest('[data-e]');if(!b)return;window.__setEmo(b.dataset.e);el.hidden=true;toast(b.dataset.e?`הסמל שלך: ${b.dataset.e}`:'הסמל הוסר');setTimeout(()=>{render();if(SHOP)shopRender()},100)}};
 /* ---------- family code display + problem/idea reporting ---------- */
-function updateFam(){try{const c=window.__fam&&window.__fam();const bx=$('fambox'),cd=$('famcode');if(!bx||!cd)return;if(c){cd.textContent=c;bx.hidden=false}else{bx.hidden=true}}catch(e){}}
+function updateFam(){try{const bx=$('fambox'),cd=$('famcode');if(!bx||!cd)return;
+ if(isDemo()){bx.hidden=false;cd.textContent='🔒';const fc=$('famcopy'),fi=$('faminv'),fq=$('famqr'),fw=$('famwa');
+  if(fc)fc.hidden=true;if(fw)fw.hidden=true;
+  if(fi&&!fi.dataset.dlock){fi.dataset.dlock='1';fi.insertAdjacentHTML('beforeend',' <span aria-hidden="true">🔒</span>');fi.setAttribute('aria-label','הזמנת בן משפחה — נעול בדמו, זמין ברשימה אמיתית')}
+  if(fq&&!fq.dataset.dlock){fq.dataset.dlock='1';fq.insertAdjacentHTML('beforeend',' <span aria-hidden="true">🔒</span>');fq.setAttribute('aria-label','קוד QR להזמנה — נעול בדמו, זמין ברשימה אמיתית')}
+  return}
+ const c=window.__fam&&window.__fam();if(c){cd.textContent=c;bx.hidden=false}else{bx.hidden=true}}catch(e){}}
 updateFam();setTimeout(updateFam,1500);document.addEventListener('visibilitychange',updateFam);
 {const fc=$('famcopy');if(fc)fc.onclick=async()=>{const c=(window.__fam&&window.__fam())||'';if(!c)return;try{await navigator.clipboard.writeText(c);toast('הקוד הועתק')}catch(e){try{await navigator.share({text:c})}catch(_){}}};}
 {const fw=$('famwa');if(fw){if(!WA_BOT_NUMBER)fw.hidden=true;else{fw.hidden=false;fw.onclick=()=>{const fc=$('famcode');const code=((fc&&fc.textContent)||(window.__fam&&window.__fam())||'').trim();if(!code){toast('לא הצלחנו למצוא קוד משפחה, נסו שוב');return}openWA(WA_BOT_NUMBER,'חיבור '+code)}}}}
-{const fi=$('faminv');if(fi)fi.onclick=async()=>{const c=(window.__fam&&window.__fam())||'';if(!c)return;const url=location.origin+location.pathname+'#join='+encodeURIComponent(c);if(navigator.share){try{await navigator.share({title:'תביא גם',text:'הצטרפו לרשימת הקניות שלנו',url});return}catch(e){if(e&&e.name==='AbortError')return}}try{await navigator.clipboard.writeText(url);toast('קישור ההזמנה הועתק')}catch(e){prompt('העתיקו את הקישור:',url)}}}
+{const fi=$('faminv');if(fi)fi.onclick=async()=>{if(demoLock('invite'))return;const c=(window.__fam&&window.__fam())||'';if(!c)return;const url=location.origin+location.pathname+'#join='+encodeURIComponent(c);if(navigator.share){try{await navigator.share({title:'תביא גם',text:'הצטרפו לרשימת הקניות שלנו',url});return}catch(e){if(e&&e.name==='AbortError')return}}try{await navigator.clipboard.writeText(url);toast('קישור ההזמנה הועתק')}catch(e){prompt('העתיקו את הקישור:',url)}}}
 /* compact QR encoder (byte mode, ECC M, versions 1-8) — generated locally so the family code never leaves the device */
 function qrMatrix(text){
  const bytes=[...new TextEncoder().encode(text)];
@@ -2106,7 +2145,7 @@ function qrSVG(text,px){
  m.forEach((row,r)=>row.forEach((v,c)=>{if(v)d+='M'+(c+q)+' '+(r+q)+'h1v1h-1z'}));
  return '<svg viewBox="0 0 '+S+' '+S+'" width="'+px+'" height="'+px+'" role="img" aria-label="קוד QR להזמנה" style="background:#fff;border-radius:12px;max-width:100%"><path d="'+d+'" fill="#111"/></svg>';
 }
-{const fq=$('famqr');if(fq)fq.onclick=()=>{const c=(window.__fam&&window.__fam())||'';if(!c){toast('אין קוד משפחה כרגע');return}
+{const fq=$('famqr');if(fq)fq.onclick=()=>{if(demoLock('invite'))return;const c=(window.__fam&&window.__fam())||'';if(!c){toast('אין קוד משפחה כרגע');return}
  const url=location.origin+location.pathname+'#join='+encodeURIComponent(c);
  let el=document.getElementById('qrsheet');if(!el){el=document.createElement('div');el.id='qrsheet';el.className='sheet';document.body.appendChild(el)}
  el.innerHTML=`<div class="sheetin" role="dialog" aria-modal="true" aria-label="קוד QR להזמנה" style="text-align:center"><h3 style="margin:4px 0">📷 סרקו כדי להצטרף</h3>
@@ -2154,7 +2193,7 @@ function totals(){
  else{const max=Math.max(...res.map(r=>r.sum)),gm=Math.max(...res.map(r=>r.got)),best=res.find(r=>r.got===gm);
   body=`<p>לפי המחירים האמיתיים של היום, ככה הרשימה שלכם (${open.length===1?'מוצר אחד':open.length+' מוצרים'}) יוצאת בכל רשת:</p><div class="rows">`+res.map(r=>`<div class="row${r.ch===myCh?' me':''}"><span>${r.ch===best.ch?'🏆 ':''}${esc(r.ch)}${r.got<open.length?`<small style="opacity:.7"> (${r.got}/${open.length})</small>`:''}</span><span class="t"><i style="width:${(r.sum/max*100).toFixed(1)}%"></i></span><span class="v">${r.got<open.length?moneyEst(r.sum):money(r.sum)}</span></div>`).join('')+'</div>';
   const mine=res.find(r=>r.ch===myCh);if(mine&&mine.ch!==best.ch&&mine.sum-best.sum>1)body+=`<p class="src" style="color:var(--ink)">ב״${esc(best.ch)}״ הרשימה זולה ב־<b>${money(mine.sum-best.sum)}</b> מאשר ב״${esc(mine.ch)}״.</p>`}
- $('cmpBody').innerHTML=body;
+ $('cmpBody').innerHTML=isDemo()?lockBtn('compare','💰 השוואת מחירים בין רשתות'):body;
  try{promoRender()}catch(e){}
  cost();
 }
@@ -2198,14 +2237,14 @@ $('budget').addEventListener('change',()=>{const v=parseInt($('budget').value.re
 $('chain').addEventListener('change',()=>{CHAIN=$('chain').value;render();pushChain();toast('מציג מחירים של '+CHAIN)});
 {const pb=document.getElementById('pupdBody');if(pb)pb.addEventListener('click',e=>{const b=e.target.closest('.pupd-chg');if(!b)return;const n=b.dataset.padd;if(!n)return;add(n);render();toast('✓ '+n+' נוסף לרשימה')})}
 $('chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;
- if(b.dataset.pre){const before=new Set(Object.keys(ITEMS));PRESETS[b.dataset.pre].forEach(n=>{if(!list().some(x=>x.n===n))add(n)});render();
+ if(b.dataset.pre){if(demoLock('baskets'))return;const before=new Set(Object.keys(ITEMS));PRESETS[b.dataset.pre].forEach(n=>{if(!list().some(x=>x.n===n))add(n)});render();
   const added=Object.keys(ITEMS).filter(k=>!before.has(k));
   toast(`נוסף: ${b.dataset.pre}`,()=>{added.forEach(k=>{delete ITEMS[k];push(k)});render()})}
  else{add(b.dataset.n);render()}});
 $('list').addEventListener('click',e=>{
  if(e.target.id==='emptyGo'){setView('cat');setTimeout(()=>$('inp').focus(),60);return}
  const sp=e.target.closest('[data-spark]');if(sp){e.stopPropagation();sparkOpen(sp.dataset.spark);return}
- const lf=e.target.closest('.lf');if(lf){LFILTER=lf.dataset.f;render();return}
+ const lf=e.target.closest('.lf');if(lf){if(lf.dataset.f==='deals'&&demoLock('deals'))return;LFILTER=lf.dataset.f;render();return}
  const ad=e.target.closest('.adone');if(ad){const ci=+ad.dataset.aisle;const ids=list().filter(x=>x.c===ci&&!x.d).map(x=>x.id);if(ids.length){ids.forEach(id=>{const t=ITEMS[id];if(t){t.d=true;t.by=ME}push(id)});try{navigator.vibrate&&navigator.vibrate(18)}catch(_e){}render();toast(`סומנו ${ids.length} פריטים ב${AISLES[ci]}`,()=>{ids.forEach(id=>{const t=ITEMS[id];if(t){t.d=false;t.by=''}push(id)});render()})}return}
  const a=e.target.closest('[data-a]');if(!a)return;
  const id=a.closest('li').dataset.id,x=ITEMS[id];if(!x)return;
