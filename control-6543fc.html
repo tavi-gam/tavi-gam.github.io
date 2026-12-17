@@ -523,8 +523,10 @@ async function loadReports(){const el=$('repBody');if(!el)return;el.innerHTML='<
    const shotSafe=/^https?:\/\//i.test(String(x.screenshot_url||''))?x.screenshot_url:'';
    const shot=shotSafe?`<a href="${esc(shotSafe)}" target="_blank" rel="noopener" class="pill" style="background:var(--blue);color:#fff;text-decoration:none">🖼️ צילום מסך</a>`:'';
    const email=x.email?`<a href="mailto:${esc(x.email)}" class="pill" style="text-decoration:none">✉️ ${esc(x.email)}</a>`:'';
+   const isCodeReq=x.category==='החלפת קוד משפחתי';
    return `<div class="catrow" data-id="${esc(x.id)}" style="align-items:flex-start">
     <div style="flex:1;min-width:200px">
+     ${isCodeReq?`<div style="border:1.5px solid #c27a00;color:#c27a00;border-radius:10px;padding:6px 10px;margin-bottom:6px;font-weight:700;font-size:13.5px">🔑 בקשת החלפת קוד משפחתי</div>`:''}
      <div>${x.ticket_no?`<b style="direction:ltr">#${esc(x.ticket_no)}</b> `:''}<span class="pill">${esc(RKIND[x.kind]||x.kind)}</span>${x.category?` <span class="pill">${esc(x.category)}</span>`:''} ${urgPill(x.urgency)} <span class="mut" style="font-size:12px">${esc(ago(x.created_at))}</span></div>
      <div style="margin:6px 0;white-space:pre-wrap;line-height:1.5">${esc(x.message)}</div>
      ${(email||shot)?`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px">${email}${shot}</div>`:''}
@@ -539,6 +541,7 @@ async function loadReports(){const el=$('repBody');if(!el)return;el.innerHTML='<
      <button class="ghost rAI" style="border-color:#7c3aed;color:#7c3aed;font-size:14px">🤖 נתח</button>
      <button class="ghost rHist" style="font-size:14px">📜 היסטוריה</button>
      ${x.family?`<button class="ghost rCust" data-fam="${esc(x.family)}" style="border-color:var(--acc);color:var(--acc);font-size:14px">👤 כרטיס לקוח</button>`:''}
+     ${(isCodeReq&&x.family&&!['done','closed'].includes(x.status))?`<button class="ghost rSendCode" style="border-color:#c27a00;color:#c27a00;font-size:14px;font-weight:700">🔑 שלח קוד חדש</button>`:''}
      ${['done','closed'].includes(x.status)?'<button class="ghost rDel" style="border-color:#b3261e;color:#b3261e;font-size:14px">🗑️ מחק</button>':''}
     </div></div>`}).join('');
  }catch(e){el.innerHTML='<div class="mut">לא הצלחתי לטעון כרטיסים</div>'}}
@@ -549,6 +552,16 @@ $('repBody').addEventListener('click',e=>{
   if(f){showView('crm');openCust(f.fid,true)}else toast('לא נמצאה משפחה תואמת');return}
 });
 $('repBody').addEventListener('click',async e=>{
+ const sc=e.target.closest('.rSendCode');
+ if(sc){const row=sc.closest('.catrow');if(!row)return;
+  if(!confirm('לשלוח למשפחה קוד משפחתי חדש?\nהקוד יוחלף אוטומטית (הרשימה והנתונים נשמרים), הקוד החדש יישלח אליהם בתוך הפנייה ובהתראת פוש, ויוצג גם לך להעברה ידנית. הקוד הישן יפסיק לעבוד מיד.'))return;
+  sc.disabled=true;const ot=sc.textContent;sc.textContent='🔑 מחליף…';
+  try{const r=await fetch(SB_URL+'/rest/v1/rpc/shop_super_report_send_code',{method:'POST',headers:H(),body:JSON.stringify({pass:PASS,p_id:row.dataset.id})});
+   const j=await r.json().catch(()=>null);
+   if(j&&j.ok&&j.new_code){toast('הקוד הוחלף ונשלח למשפחה');showNewCode(j.new_code);loadReports()}
+   else{toast(j&&j.error==='already_rotated'?'הקוד של המשפחה הזו כבר הוחלף':j&&j.error==='report_not_found'?'הפנייה לא נמצאה':j&&j.error==='not_found'?'המשפחה לא נמצאה בשרת':'השליחה נכשלה, הקוד הנוכחי ממשיך לעבוד');
+    sc.disabled=false;sc.textContent=ot}}
+  catch(_){toast('אין חיבור');sc.disabled=false;sc.textContent=ot}return}
  const db=e.target.closest('.rDel');
  if(db){const row=db.closest('.catrow');if(!row)return;
   if(!confirm('למחוק את הפנייה לצמיתות? לא ניתן לשחזר.'))return;
