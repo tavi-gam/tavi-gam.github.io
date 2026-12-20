@@ -363,6 +363,19 @@ h3{font-size:19px;font-weight:800;letter-spacing:-.015em}
 .dealcard .dp s{display:block;font-size:13px;opacity:.75;font-variant-numeric:tabular-nums}
 .dealcard .dp .dsv{display:inline-block;margin-top:3px;background:#fff;color:#0a5c64;border-radius:99px;padding:1px 9px;font-size:12.5px;font-weight:800}
 
+/* v115 layout fix: never squeeze the product name into a letter column.
+   The row is flex+wrap and .name was flex:1 (basis 0) with
+   overflow-wrap:anywhere, so on phones the fixed controls (qty/price/
+   edit/delete) stole the width and the name collapsed instead of the
+   controls wrapping to a second line. Give the name a real basis and
+   minimum, break only between words, and push controls to the end. */
+.items li .rowin{align-content:center}
+.name{flex:1 1 160px;min-width:min(160px,62%);overflow-wrap:break-word;word-break:normal;line-height:1.3}
+.name small{overflow-wrap:break-word;word-break:normal}
+.qty{margin-inline-start:auto}
+.srow .sn{flex:1 1 auto;min-width:0;overflow-wrap:break-word;word-break:normal}
+.tile .tn{overflow-wrap:break-word;word-break:normal}
+
 /* Loading splash: products jumping into the basket (design option 2) */
 #splash{position:fixed;inset:0;z-index:60;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:30px 22px;text-align:center;transition:opacity .45s ease}
 #splash.hide{opacity:0;pointer-events:none}
@@ -866,7 +879,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   <button type="button" class="repbtn" id="repbtn">🐞 דיווח על תקלה או הצעת שיפור</button>
   <button type="button" class="famleave" onclick="window.__shopLeave(this)">יציאה מהרשימה במכשיר הזה</button>
   <p class="note">תמונות המוצרים: Open Food Facts ו־Open Products Facts ו־Wikimedia Commons, ברישיון CC BY-SA (לבן: Biegel; חוואייג׳: Myigamel; חלב בשקית: Ilan Costica).</p>
-  <p class="note" dir="ltr">v114</p>
+  <p class="note" dir="ltr">v115</p>
   </section>
 </div>
 <div class="sheet" id="psheet" hidden><form class="sheetin" id="pform" role="dialog" aria-modal="true" aria-labelledby="pn">
