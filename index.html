@@ -335,6 +335,23 @@ body{padding-bottom:118px}
 .srow.justdone{animation:donePulse .3s ease-out}
 .srow.doneRow .box{animation:tickpop .4s cubic-bezier(.3,1.5,.5,1)}
 @media(prefers-reduced-motion:reduce){.viewin,.tile.pop,.tile.pop .badge,.srow.justdone,.srow.doneRow .box{animation:none!important}}
+/* v117: filling basket */
+.basketcard{display:flex;align-items:center;gap:14px;background:var(--acc2);border:1px solid var(--line);border-radius:24px;padding:8px 16px;margin:0 0 14px}
+.basketcard .bsvg{width:88px;height:66px;flex:none;color:var(--acc)}
+.basketcard .btext{flex:1;min-width:150px}
+.basketcard .btext b{display:block;font-size:18px;font-weight:800;line-height:1.25}
+.basketcard .btext span{display:block;font-size:14px;color:var(--mute);line-height:1.35}
+.basketcard .bcount{font-size:32px;font-weight:900;color:light-dark(#0a5c64,#2fd4de);font-variant-numeric:tabular-nums;flex:none}
+.bsvg .bfill{transform-box:fill-box;transform-origin:50% 100%;transition:transform .65s cubic-bezier(.3,.8,.3,1)}
+.bsvg .bprod{transform-box:fill-box;transform-origin:center;transition:opacity .45s ease,transform .45s cubic-bezier(.3,1.4,.5,1)}
+.bsvg .bprod.off{opacity:0;transform:translateY(7px) scale(.55)}
+@keyframes basketBump{0%{transform:scale(1) rotate(0)}35%{transform:scale(1.09) rotate(-2.5deg)}65%{transform:scale(1.04) rotate(2deg)}100%{transform:scale(1) rotate(0)}}
+.basketcard.bump .bsvg,#shopBasket.bump .bsvg{animation:basketBump .5s cubic-bezier(.3,1.4,.5,1)}
+#shopBasket{display:inline-flex;flex:none;color:#2fd4de}
+#shopBasket .bsvg{width:54px;height:41px}
+@media(max-width:380px){.basketcard{gap:10px;padding:8px 12px}.basketcard .bsvg{width:68px;height:51px}.basketcard .btext{min-width:110px}.basketcard .bcount{font-size:26px}}
+@media(prefers-reduced-motion:reduce){.bsvg .bfill,.bsvg .bprod{transition:none!important}.basketcard.bump .bsvg,#shopBasket.bump .bsvg{animation:none!important}}
+
 h3{font-size:19px;font-weight:800;letter-spacing:-.015em}
 .views button{font-size:17px}
 .aisle h2{font-size:17px;font-weight:800;color:var(--ink)}
@@ -824,6 +841,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     </div>
     <div id="histView" hidden></div>
     <div id="listView" hidden>
+    <div class="basketcard" id="basketCard" role="status"></div>
     <div id="list"></div>
     <div class="total" id="total"></div>
     <button type="button" id="cmpGo" hidden style="width:100%;margin:10px 0 0;min-height:52px;border:2px solid #0e7c86;border-radius:16px;background:#e6f4f5;color:#0a5c64;font:700 16px system-ui;cursor:pointer"></button>
@@ -879,7 +897,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   <button type="button" class="repbtn" id="repbtn">🐞 דיווח על תקלה או הצעת שיפור</button>
   <button type="button" class="famleave" onclick="window.__shopLeave(this)">יציאה מהרשימה במכשיר הזה</button>
   <p class="note">תמונות המוצרים: Open Food Facts ו־Open Products Facts ו־Wikimedia Commons, ברישיון CC BY-SA (לבן: Biegel; חוואייג׳: Myigamel; חלב בשקית: Ilan Costica).</p>
-  <p class="note" dir="ltr">v116</p>
+  <p class="note" dir="ltr">v117</p>
   </section>
 </div>
 <div class="sheet" id="psheet" hidden><form class="sheetin" id="pform" role="dialog" aria-modal="true" aria-labelledby="pn">
@@ -942,7 +960,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   <button type="button" class="wabtn" id="wacont">💬 המשך בוואטסאפ</button>
   <div class="prow"><button type="button" id="repdoneclose" class="ghost" style="flex:1">סגירה</button></div></div></div>
 <div class="shop" id="shop" hidden role="dialog" aria-modal="true" aria-label="מצב קנייה">
-  <div class="shophead"><div><b id="shopLeft"></b><span id="shopCost"></span><button type="button" id="shopRoute" style="display:block;background:transparent;border:0;color:inherit;opacity:.85;font-size:13px;padding:2px 0 0;min-height:0;text-align:start;text-decoration:underline dotted"></button></div><div style="display:flex;gap:8px"><button type="button" id="scanGo" style="background:#1f5fbf">📷 סריקה</button><button type="button" id="shopExit">✅ יצאתי מהסופר</button></div><div class="shopbar"><span class="trk"><i id="shopBarI"></i></span><b id="shopProg"></b></div></div>
+  <div class="shophead"><div><b id="shopLeft"></b><span id="shopCost"></span><button type="button" id="shopRoute" style="display:block;background:transparent;border:0;color:inherit;opacity:.85;font-size:13px;padding:2px 0 0;min-height:0;text-align:start;text-decoration:underline dotted"></button></div><div style="display:flex;gap:8px"><button type="button" id="scanGo" style="background:#1f5fbf">📷 סריקה</button><button type="button" id="shopExit">✅ יצאתי מהסופר</button></div><div class="shopbar"><span id="shopBasket" aria-hidden="true"></span><span class="trk"><i id="shopBarI"></i></span><b id="shopProg"></b></div></div>
   <div class="shopnew" id="shopNew" hidden role="alert"></div>
   <div id="shopList"></div>
 </div>
@@ -1463,6 +1481,9 @@ Object.assign(TX.en,{'זמין ברשימה אמיתית':'Available in a real l
 Object.assign(TX.ru,{'זמין ברשימה אמיתית':'Доступно в настоящем списке','המשך בדמו':'Продолжить в демо','✨ יצירת רשימה אמיתית':'✨ Создать настоящий список','סריקת ברקוד':'Сканирование штрихкода','מסמנים מוצר כנקנה בסריקה מהירה בסופר, בלי לחפש אותו ברשימה.':'Отмечайте покупки быстрым сканированием в магазине, без поиска в списке.','השוואת מחירים בין רשתות':'Сравнение цен между сетями','רואים באיזו רשת הרשימה שלכם הכי זולה היום, לפי מחירים אמיתיים מהרשתות.':'Видно, в какой сети ваш список сегодня дешевле, по настоящим ценам сетей.','מבצעים אמיתיים על המוצרים שברשימה, ישירות מקובצי הרשתות.':'Настоящие акции на товары из списка, напрямую от сетей.','לחיצה אחת וכל מצרכי המתכון נכנסים לרשימה.':'Один тап — и все ингредиенты рецепта в списке.','סלים מוכנים':'Готовые корзины','מוסיפים סל שלם בלחיצה אחת — שבועי, ארוחת שישי, ארוחות בוקר.':'Добавляйте целую корзину одним тапом — недельную, на пятницу, завтраки.','הזמנת בני משפחה':'Пригласить членов семьи','משתפים קישור או קוד QR, וכולם רואים ועורכים אותה רשימה בזמן אמת.':'Поделитесь ссылкой или QR-кодом — все видят и редактируют один список в реальном времени.','היסטוריית קניות':'История покупок','סכומים, ממוצעים חודשיים ומוצרים שחוזרים — מכל קנייה שסיימתם.':'Суммы, месячные средние и повторяющиеся товары из каждой покупки.','גרף מחיר לכל מוצר, מה הכי זול עכשיו ובאיזו רשת.':'График цены каждого товара, что сейчас дешевле и где.','🏷️ מבצעים על מה שברשימה':'🏷️ Акции на ваш список','💰 השוואת מחירים בין רשתות':'💰 Сравнение цен между сетями','📈 היסטוריית מחירים':'📈 История цен'});
 Object.assign(TX.ar,{'זמין ברשימה אמיתית':'متاح في قائمة حقيقية','המשך בדמו':'المتابعة في العرض','✨ יצירת רשימה אמיתית':'✨ إنشاء قائمة حقيقية','סריקת ברקוד':'مسح الباركود','מסמנים מוצר כנקנה בסריקה מהירה בסופר, בלי לחפש אותו ברשימה.':'علّموا المنتجات كمُشتراة بمسح سريع في المتجر، بدون بحث في القائمة.','השוואת מחירים בין רשתות':'مقارنة الأسعار بين الشبكات','רואים באיזו רשת הרשימה שלכם הכי זולה היום, לפי מחירים אמיתיים מהרשתות.':'شاهدوا أي شبكة هي الأرخص لقائمتكم اليوم، بأسعار حقيقية من الشبكات.','מבצעים אמיתיים על המוצרים שברשימה, ישירות מקובצי הרשתות.':'عروض حقيقية على منتجات القائمة، مباشرة من الشبكات.','לחיצה אחת וכל מצרכי המתכון נכנסים לרשימה.':'نقرة واحدة وكل مكونات الوصفة تدخل القائمة.','סלים מוכנים':'سلال جاهزة','מוסיפים סל שלם בלחיצה אחת — שבועי, ארוחת שישי, ארוחות בוקר.':'أضيفوا سلة كاملة بنقرة واحدة — أسبوعية، عشاء الجمعة، فطور.','הזמנת בני משפחה':'دعوة أفراد العائلة','משתפים קישור או קוד QR, וכולם רואים ועורכים אותה רשימה בזמן אמת.':'شاركوا رابطًا أو رمز QR، والجميع يرى ويحرر نفس القائمة في الوقت الحقيقي.','היסטוריית קניות':'سجل المشتريات','סכומים, ממוצעים חודשיים ומוצרים שחוזרים — מכל קנייה שסיימתם.':'المبالغ والمعدلات الشهرية والمنتجات المتكررة من كل عملية شراء.','גרף מחיר לכל מוצר, מה הכי זול עכשיו ובאיזו רשת.':'رسم بياني لسعر كل منتج، ما الأرخص الآن وأين.','🏷️ מבצעים על מה שברשימה':'🏷️ عروض على قائمتكم','💰 השוואת מחירים בין רשתות':'💰 مقارنة الأسعار بين الشبكات','📈 היסטוריית מחירים':'📈 سجل الأسعار'});
 })();
+Object.assign(TX.en,{'הסל ריק':'The basket is empty','הוסיפו מוצר ראשון מהקטלוג':'Add your first product from the catalog','פריט אחד בסל':'1 item in the basket','הסל מלא!':'The basket is full!','עוד משהו חסר בבית?':'Anything else missing at home?'});
+Object.assign(TX.ru,{'הסל ריק':'Корзина пуста','הוסיפו מוצר ראשון מהקטלוג':'Добавьте первый товар из каталога','פריט אחד בסל':'1 товар в корзине','הסל מלא!':'Корзина полная!','עוד משהו חסר בבית?':'Что ещё закончилось дома?'});
+Object.assign(TX.ar,{'הסל ריק':'السلة فارغة','הוסיפו מוצר ראשון מהקטלוג':'أضيفوا أول منتج من الكتالوج','פריט אחד בסל':'منتج واحد في السلة','הסל מלא!':'السلة ممتلئة!','עוד משהו חסר בבית?':'هل ينقص شيء آخر في البيت؟'});
 Object.assign(TX.en,{'הזמנת בני בית':'Invite household members','המשפחה שלי':'My family','ניהול וגיבוי':'Manage & backup','הקוד המשפחתי שלכם:':'Your family code:','החלפת קוד משפחתי':'Change family code','גיבוי ושיתוף:':'Backup & share:','⬇️ גיבוי הרשימה (JSON)':'⬇️ List backup (JSON)','📲 שיתוף הרשימה בוואטסאפ':'📲 Share list on WhatsApp','התראות על מבצעים ברשימה':'Deal alerts for your list','לא להציג שוב':"Don't show again",'אפשר לנסות שוב עכשיו':'You can try again now','⚠️ מחירי הרשתות לא נטענו. בדקו את החיבור ונסו שוב.':"⚠️ Store prices didn't load. Check your connection and try again.",'🔄 ניסיון נוסף לטעון מחירים':'🔄 Try loading prices again','⚠️ מחירי הרשתות לא נטענו. בדקו את החיבור — ננסה שוב אוטומטית, או רעננו את הדף.':"⚠️ Store prices didn't load. Check your connection — we'll retry automatically, or refresh the page.",'📈 היסטוריית המחירים לא נטענה. בדקו את החיבור ונסו שוב.':"📈 Price history didn't load. Check your connection and try again.",'🔄 ניסיון נוסף':'🔄 Try again','החלפת הקוד':'Change the code','ביטול':'Cancel','מחליף…':'Changing…','החלפת קוד תהיה זמינה בקרוב. בינתיים הקוד הנוכחי ממשיך לעבוד כרגיל, ולא השתנה כלום.':'Code changing will be available soon. Meanwhile your current code keeps working as usual, and nothing has changed.','ההחלפה נכשלה, והקוד הנוכחי ממשיך לעבוד כרגיל. נסו שוב בעוד רגע.':'The change failed, and your current code keeps working as usual. Try again in a moment.','הקוד הוחלף!':'Code changed!','סגירה וחיבור מחדש':'Close and reconnect','הגיבוי הורד (בלי הקוד המשפחתי)':'Backup downloaded (without the family code)','ההורדה נכשלה, נסו שוב':'Download failed, try again','אין מה לשתף':'Nothing to share','📲 להתקין את ״תביא גם״ במסך הבית?':'📲 Install "Tavi Gam" on your home screen?','ככה הרשימה נפתחת בלחיצה אחת, כמו אפליקציה רגילה — גם בלי קליטה בסופר.':'Your list opens in one tap, like a regular app — even with no signal at the store.','באייפון: לוחצים על כפתור השיתוף ⬆️ בדפדפן, ואז ״הוספה למסך הבית״.':'On iPhone: tap the share button ⬆️ in the browser, then "Add to Home Screen".','התקנה':'Install','לא עכשיו':'Not now','🚗 שווה רק אם ממילא עוברים ליד שתי הרשתות — נסיעה נוספת עלולה למחוק את החיסכון.':'🚗 Only worth it if you pass both stores anyway — an extra trip can wipe out the saving.'});
 Object.assign(TX.ru,{'הזמנת בני בית':'Пригласить домашних','המשפחה שלי':'Моя семья','ניהול וגיבוי':'Управление и копия','הקוד המשפחתי שלכם:':'Ваш семейный код:','החלפת קוד משפחתי':'Сменить семейный код','גיבוי ושיתוף:':'Резервная копия и отправка:','⬇️ גיבוי הרשימה (JSON)':'⬇️ Копия списка (JSON)','📲 שיתוף הרשימה בוואטסאפ':'📲 Отправить список в WhatsApp','התראות על מבצעים ברשימה':'Уведомления об акциях на ваш список','לא להציג שוב':'Больше не показывать','אפשר לנסות שוב עכשיו':'Можно попробовать снова','⚠️ מחירי הרשתות לא נטענו. בדקו את החיבור ונסו שוב.':'⚠️ Цены магазинов не загрузились. Проверьте связь и попробуйте снова.','🔄 ניסיון נוסף לטעון מחירים':'🔄 Загрузить цены снова','⚠️ מחירי הרשתות לא נטענו. בדקו את החיבור — ננסה שוב אוטומטית, או רעננו את הדף.':'⚠️ Цены магазинов не загрузились. Проверьте связь — попробуем снова автоматически, или обновите страницу.','📈 היסטוריית המחירים לא נטענה. בדקו את החיבור ונסו שוב.':'📈 История цен не загрузилась. Проверьте связь и попробуйте снова.','🔄 ניסיון נוסף':'🔄 Попробовать снова','החלפת הקוד':'Сменить код','ביטול':'Отмена','מחליף…':'Меняем…','החלפת קוד תהיה זמינה בקרוב. בינתיים הקוד הנוכחי ממשיך לעבוד כרגיל, ולא השתנה כלום.':'Смена кода скоро будет доступна. Пока текущий код работает как обычно, и ничего не изменилось.','ההחלפה נכשלה, והקוד הנוכחי ממשיך לעבוד כרגיל. נסו שוב בעוד רגע.':'Смена не удалась, текущий код работает как обычно. Попробуйте через минуту.','הקוד הוחלף!':'Код изменён!','סגירה וחיבור מחדש':'Закрыть и переподключиться','הגיבוי הורד (בלי הקוד המשפחתי)':'Копия скачана (без семейного кода)','ההורדה נכשלה, נסו שוב':'Скачивание не удалось, попробуйте снова','אין מה לשתף':'Нечего отправлять','📲 להתקין את ״תביא גם״ במסך הבית?':'📲 Установить «Тави Гам» на главный экран?','ככה הרשימה נפתחת בלחיצה אחת, כמו אפליקציה רגילה — גם בלי קליטה בסופר.':'Список открывается в один тап, как обычное приложение — даже без связи в магазине.','באייפון: לוחצים על כפתור השיתוף ⬆️ בדפדפן, ואז ״הוספה למסך הבית״.':'На iPhone: нажмите кнопку «Поделиться» ⬆️ в браузере, затем «На экран „Домой“».','התקנה':'Установить','לא עכשיו':'Не сейчас','🚗 שווה רק אם ממילא עוברים ליד שתי הרשתות — נסיעה נוספת עלולה למחוק את החיסכון.':'🚗 Имеет смысл, только если вы и так проезжаете мимо обоих магазинов — лишняя поездка может съесть экономию.'});
 Object.assign(TX.ar,{'הזמנת בני בית':'دعوة أفراد البيت','המשפחה שלי':'عائلتي','ניהול וגיבוי':'إدارة ونسخ احتياطي','הקוד המשפחתי שלכם:':'رمز عائلتكم:','החלפת קוד משפחתי':'تغيير رمز العائلة','גיבוי ושיתוף:':'نسخ احتياطي ومشاركة:','⬇️ גיבוי הרשימה (JSON)':'⬇️ نسخة القائمة (JSON)','📲 שיתוף הרשימה בוואטסאפ':'📲 مشاركة القائمة عبر واتساب','התראות על מבצעים ברשימה':'تنبيهات العروض على قائمتكم','לא להציג שוב':'لا تُظهر مجددًا','אפשר לנסות שוב עכשיו':'يمكنكم المحاولة الآن','⚠️ מחירי הרשתות לא נטענו. בדקו את החיבור ונסו שוב.':'⚠️ لم تُحمَّل أسعار المتاجر. تحققوا من الاتصال وحاولوا مجددًا.','🔄 ניסיון נוסף לטעון מחירים':'🔄 محاولة تحميل الأسعار مجددًا','⚠️ מחירי הרשתות לא נטענו. בדקו את החיבור — ננסה שוב אוטומטית, או רעננו את הדף.':'⚠️ لم تُحمَّل أسعار المتاجر. تحققوا من الاتصال — سنحاول تلقائيًا مجددًا، أو حدّثوا الصفحة.','📈 היסטוריית המחירים לא נטענה. בדקו את החיבור ונסו שוב.':'📈 لم يُحمَّل سجل الأسعار. تحققوا من الاتصال وحاولوا مجددًا.','🔄 ניסיון נוסף':'🔄 محاولة أخرى','החלפת הקוד':'تغيير الرمز','ביטול':'إلغاء','מחליף…':'جارٍ التغيير…','החלפת קוד תהיה זמינה בקרוב. בינתיים הקוד הנוכחי ממשיך לעבוד כרגיל, ולא השתנה כלום.':'تغيير الرمز سيكون متاحًا قريبًا. في هذه الأثناء يعمل رمزكم الحالي كالمعتاد، ولم يتغيّر شيء.','ההחלפה נכשלה, והקוד הנוכחי ממשיך לעבוד כרגיל. נסו שוב בעוד רגע.':'فشل التغيير، ورمزكم الحالي يعمل كالمعتاد. حاولوا بعد لحظة.','הקוד הוחלף!':'تم تغيير الرمز!','סגירה וחיבור מחדש':'إغلاق وإعادة الاتصال','הגיבוי הורד (בלי הקוד המשפחתי)':'تم تنزيل النسخة (بدون رمز العائلة)','ההורדה נכשלה, נסו שוב':'فشل التنزيل، حاولوا مجددًا','אין מה לשתף':'لا شيء للمشاركة','📲 להתקין את ״תביא גם״ במסך הבית?':'📲 تثبيت «تافي غام» على الشاشة الرئيسية؟','ככה הרשימה נפתחת בלחיצה אחת, כמו אפליקציה רגילה — גם בלי קליטה בסופר.':'تُفتح القائمة بنقرة واحدة، كتطبيق عادي — حتى بدون إشارة في المتجر.','באייפון: לוחצים על כפתור השיתוף ⬆️ בדפדפן, ואז ״הוספה למסך הבית״.':'على آيفون: اضغطوا زر المشاركة ⬆️ في المتصفح، ثم «إضافة إلى الشاشة الرئيسية».','התקנה':'تثبيت','לא עכשיו':'ليس الآن','🚗 שווה רק אם ממילא עוברים ליד שתי הרשתות — נסיעה נוספת עלולה למחוק את החיסכון.':'🚗 يستحق فقط إذا كنتم تمرّون بكلا المتجرين أصلًا — رحلة إضافية قد تمحو التوفير.'});
@@ -1484,6 +1505,8 @@ const TXPAT=[
  [/^⚡ אין חיבור — עובדים במצב לא מקוון · (\d+) שינויים ממתינים לסנכרון$/,(m,d)=>d==TX.en?`⚡ No connection — working offline · ${m[1]} changes waiting to sync`:d==TX.ru?`⚡ Нет связи — работаем офлайн · ${m[1]} изменений ждут синхронизации`:`⚡ لا اتصال — العمل دون اتصال · ${m[1]} تغييرات بانتظار المزامنة`],
  [/^🏷️ מבצע ב(.+) על מה שברשימה:$/,(m,d)=>d==TX.en?`🏷️ Deal at ${m[1]} on your list:`:d==TX.ru?`🏷️ Акция в ${m[1]} на ваш список:`:`🏷️ عرض في ${m[1]} على قائمتكم:`],
  [/^🏷️ מבצע היום ב(.+)$/,(m,d)=>d==TX.en?`🏷️ Today's deal at ${m[1]}`:d==TX.ru?`🏷️ Акция дня: ${m[1]}`:`🏷️ عرض اليوم في ${m[1]}`],
+ [/^(\d+) פריטים בסל$/,(m,d)=>d==TX.en?`${m[1]} items in the basket`:d==TX.ru?`${m[1]} товаров в корзине`:`${m[1]} منتجًا في السلة`],
+ [/^(\d+) כבר בעגלה$/,(m,d)=>d==TX.en?`${m[1]} already in the cart`:d==TX.ru?`${m[1]} уже в корзине`:`${m[1]} في العربة أصلًا`],
  [/^חוסכים (.+)$/,(m,d)=>d==TX.en?`Save ${m[1]}`:d==TX.ru?`Экономия ${m[1]}`:`توفير ${m[1]}`],
  [/^(.+) ל־(\d+)$/,(m,d)=>d==TX.en?`${m[1]} for ${m[2]}`:d==TX.ru?`${m[1]} за ${m[2]}`:`${m[1]} مقابل ${m[2]}`]
 ];
@@ -1741,13 +1764,60 @@ function swipe(root,sel,onDone){
  root.addEventListener('click',e=>{const t=e.target.closest(sel);if(t&&t.dataset.swiped){e.stopPropagation();e.preventDefault()}},true);
 }
 swipe($('shopList'),'.srow',(b)=>{b.dataset.swiped='';b.click()});
+
+/* ---------- v117: filling basket (list fills up, shop mode empties) ---------- */
+function basketSVG(id){
+ return '<svg class="bsvg" viewBox="0 0 96 72" aria-hidden="true" focusable="false">'
+ +'<defs><clipPath id="bclip-'+id+'"><path d="M15 27h66l-5.6 34.2Q74.8 65 71 65H25q-3.8 0-4.4-3.8Z"/></clipPath></defs>'
+ +'<path d="M29 25Q48 1 67 25" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" opacity=".75"/>'
+ +'<g class="bprods">'
+ +'<rect class="bprod off" data-th=".14" x="21" y="12" width="9" height="16" rx="2" fill="#f2c94c"/>'
+ +'<circle class="bprod off" data-th=".32" cx="38" cy="19" r="7.5" fill="#e2574c"/><path class="bprod off" data-th=".32" d="M38 12q1-4 5-5-1 4-5 5" fill="#46b05a"/>'
+ +'<rect class="bprod off" data-th=".52" x="46" y="7" width="11" height="21" rx="2" fill="#eef6f7" stroke="#b9d6da"/><path class="bprod off" data-th=".52" d="M46 14h11" stroke="#14a3ad" stroke-width="3"/>'
+ +'<ellipse class="bprod off" data-th=".72" cx="67" cy="20" rx="10" ry="7" fill="#e8a33d"/>'
+ +'<circle class="bprod off" data-th=".9" cx="56" cy="15" r="6" fill="#46b05a"/>'
+ +'</g>'
+ +'<g clip-path="url(#bclip-'+id+')"><rect class="bfill" x="12" y="25" width="72" height="42" fill="currentColor" opacity=".82" style="transform:scaleY(0)"/></g>'
+ +'<path d="M15 27h66l-5.6 34.2Q74.8 65 71 65H25q-3.8 0-4.4-3.8Z" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round"/>'
+ +'<path d="M31 30l2.4 31M48 30v32M65 30l-2.4 31M18.5 43h59M20.5 54h55" stroke="currentColor" stroke-width="2.4" opacity=".45" fill="none"/>'
+ +'<rect x="10" y="21" width="76" height="8" rx="4" fill="currentColor"/></svg>';
+}
+function basketSet(root,ratio){
+ if(!root)return;const r=Math.max(0,Math.min(1,ratio||0));
+ const f=root.querySelector('.bfill');if(f)f.style.transform='scaleY('+r.toFixed(3)+')';
+ root.querySelectorAll('.bprod').forEach(el=>el.classList.toggle('off',r<(+el.dataset.th||0)));
+ root.dataset.ratio=r.toFixed(3);
+}
+function basketBump(el){if(!el)return;el.classList.remove('bump');void el.offsetWidth;el.classList.add('bump');clearTimeout(el._bt);el._bt=setTimeout(()=>el.classList.remove('bump'),560)}
+let _bPrev=null,_bShopPrev=null;
+function basketList(total,done){
+ const card=$('basketCard');if(!card)return;
+ if(!card.querySelector('.bsvg'))card.innerHTML=basketSVG('list')+'<div class="btext"><b></b><span></span></div><div class="bcount" aria-hidden="true"></div>';
+ const ratio=total?Math.min(1,Math.sqrt(total/24)):0;
+ basketSet(card,ratio);
+ const title=!total?'הסל ריק':ratio>=1?'הסל מלא!':total===1?'פריט אחד בסל':total+' פריטים בסל';
+ const sub=!total?'הוסיפו מוצר ראשון מהקטלוג':done===total?'הכול בעגלה!':done?done+' כבר בעגלה':'עוד משהו חסר בבית?';
+ card.querySelector('.btext b').textContent=title;
+ card.querySelector('.btext span').textContent=sub;
+ card.querySelector('.bcount').textContent=total;
+ card.setAttribute('aria-label',title+(sub?' · '+sub:''));
+ if(_bPrev!==null&&_bPrev!==total)basketBump(card);
+ _bPrev=total;
+}
+function basketShop(left,total){
+ const el=$('shopBasket');if(!el)return;
+ if(!el.querySelector('.bsvg'))el.innerHTML=basketSVG('shop');
+ basketSet(el,total?left/total:0);
+ if(_bShopPrev!==null&&_bShopPrev!==left)basketBump(el);
+ _bShopPrev=left;
+}
 /* ---------- render ---------- */
 function render(){try{applyGreeting()}catch(e){}try{quickBtn()}catch(e){}try{offlineBar()}catch(e){}try{if(navigator.clearAppBadge)navigator.clearAppBadge()}catch(e){}
  list().forEach(x=>{const[v,k]=resolve(x.n,x.c);ITEMS[x.id].p=v;ITEMS[x.id].src=k});
  const it=list(),done=it.filter(x=>x.d).length;
  $('count').textContent=it.length?`${done} מתוך ${it.length} בעגלה`:'';
  $('vCount').textContent=it.length-done||'';
- $('prog').style.width=it.length?(done/it.length*100)+'%':'0';
+ $('prog').style.width=it.length?(done/it.length*100)+'%':'0';try{basketList(it.length,done)}catch(e){}
  let h='';
  if(!it.length)h=LOADING?'<div class="empty" role="status">טוען את הרשימה שלכם…<div class="skel"></div><div class="skel"></div><div class="skel"></div></div>'
   :'<div class="empty">הרשימה ריקה. הוסיפו מוצר ראשון מהקטלוג.<button type="button" class="add" id="emptyGo">הוסיפו מוצר ראשון</button></div>';
@@ -2161,7 +2231,7 @@ function shopRender(){
  if(KNOWN){const nw=left.filter(x=>!KNOWN.has(x.id+':'+(x.bump||0))&&x.add!==ME);nw.forEach(x=>FRESH.add(x.id));if(nw.length)shopAlert(nw.map(x=>x.n));left.forEach(x=>KNOWN.add(x.id+':'+(x.bump||0)))}
  $('shopLeft').textContent=left.length?(left.length===1?'נשאר מוצר אחד':`נשארו ${left.length} מוצרים`):'הכול בעגלה!';
  $('shopCost').textContent=left.length?'בערך '+money(left.reduce((a,x)=>a+(+x.p||0)*x.q,0))+' לשאר':'';
- {const tot=list().length,done=tot-left.length;const bi=$('shopBarI'),bp=$('shopProg');if(bi)bi.style.width=(tot?Math.round(done/tot*100):0)+'%';if(bp)bp.textContent=tot?`נקנו ${done} מתוך ${tot}`:'';bp.setAttribute('aria-label',tot?`נקנו ${done} מתוך ${tot}`:'');}
+ {const tot=list().length,done=tot-left.length;const bi=$('shopBarI'),bp=$('shopProg');if(bi)bi.style.width=(tot?Math.round(done/tot*100):0)+'%';if(bp)bp.textContent=tot?`נקנו ${done} מתוך ${tot}`:'';bp.setAttribute('aria-label',tot?`נקנו ${done} מתוך ${tot}`:'');try{basketShop(left.length,tot)}catch(e){}}
  const row=(x,f)=>`<button type="button" class="srow${f?' fresh':''}${x.u&&!x.d?' urgent':''}${x.d?' doneRow':''}" aria-pressed="${!!x.d}" aria-label="${x.d?'לבטל סימון':'לסמן כנקנה'}: ${esc(x.n)}" data-id="${esc(x.id)}"><span class="box"></span>${x.add&&DB?`<span class="av" data-uid="${esc(x.add)}"></span>`:''}${PHOTOS[x.n]?`<img class="ph" src="${esc(PHOTOS[x.n])}" alt="">`:prodImg(x.n,'ph')}<span class="sn">${esc(x.n)}${ASKS[x.id]&&ASKS[x.id].ans?`<span class="askans">${esc(ansTxt(ASKS[x.id]))}</span>`:ASKS[x.id]?'<span class="askans" style="color:var(--mute)">⏳ מחכה לתשובה…</span>':''}${f?'<small>נוסף עכשיו · '+esc(AISLES[x.c])+'</small>':''}${x.add&&DB&&x.add!==ME?`<small class="adder" data-uid="${esc(x.add)}"></small>`:''}${x.note?`<small>״${esc(x.note)}״</small>`:''}</span><span class="sq">×${x.q||1}</span>${x.oos&&x.oos<SHOP_T0?'<small class="pill amber" style="margin:3px 0 0">⚠️ אזל בפעם שעברה</small>':''}${DB?`<span class="askb" data-more="${esc(x.id)}" role="button" aria-label="אפשרויות: אין במלאי, משהו אחר, אחר כך">⋯</span>`:''}${DB?`<span class="askb" data-ask="${esc(x.id)}" role="button" aria-label="לשאול בבית אם זה המוצר הנכון">📸</span>`:''}</button>`;
  const fr=left.filter(x=>FRESH.has(x.id));
  let h=fr.length?'<h2 class="hfresh">🔔 נוסף עכשיו</h2>'+fr.map(x=>row(x,1)).join(''):'';
