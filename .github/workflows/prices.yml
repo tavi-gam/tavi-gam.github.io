@@ -30,11 +30,15 @@ jobs:
         id: fresh
         run: |
           skip=no
+          soft=no
           chains="${{ github.event.inputs.chains }}"
           hour=$(date -u +%H)
           if [ "${{ github.event_name }}" = "schedule" ] && [ "$hour" -ge 6 ]; then
-            # morning retry: only the chains that fail overnight, never skip
-            chains="VICTORY_NEW_SOURCE MAHSANI_ASHUK_NEW_SOURCE YAYNO_BITAN_AND_CARREFOUR HAZI_HINAM OSHER_AD"
+            # morning retry: chains that fail overnight (publish their price file
+            # later in the morning), never skip. soft=yes so "nothing to fetch yet"
+            # is not a red failure.
+            chains="VICTORY_NEW_SOURCE MAHSANI_ASHUK_NEW_SOURCE YAYNO_BITAN_AND_CARREFOUR HAZI_HINAM OSHER_AD YOHANANOF TIV_TAAM SALACH_DABACH KESHET"
+            soft=yes
             echo "morning retry for: $chains"
           elif [ "${{ github.event_name }}" = "schedule" ] && [ -f prices.json ]; then
             now=$(date -u +%s)
@@ -43,6 +47,7 @@ jobs:
             if [ "$age" -lt 64800 ]; then echo "prices are $((age/3600))h old (<18h) — skipping"; skip=yes; fi
           fi
           echo "skip=$skip" >> "$GITHUB_OUTPUT"
+          echo "soft=$soft" >> "$GITHUB_OUTPUT"
           echo "chains=$chains" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-python@v5
         if: steps.fresh.outputs.skip != 'yes'
@@ -51,6 +56,8 @@ jobs:
         if: steps.fresh.outputs.skip != 'yes'
       - name: build prices.json
         if: steps.fresh.outputs.skip != 'yes'
+        env:
+          PRICES_SOFT: ${{ steps.fresh.outputs.soft }}
         run: python tools/prices.py ${{ steps.fresh.outputs.chains }}
       - name: commit
         if: steps.fresh.outputs.skip != 'yes'

@@ -293,6 +293,12 @@ def main():
             print(f'[{chain}] FAILED'); traceback.print_exc()
             failures[chain] = {'t': int(time.time()), 'why': f'{type(e).__name__}: {e}'[:300]}
     if refreshed == 0:
+        # Morning retry (PRICES_SOFT): the target chains simply have not published
+        # their price file yet — that is expected, not a failure. Exit 0 so the run
+        # is not marked red; the nightly data is left untouched either way.
+        if os.environ.get('PRICES_SOFT', '').lower() in ('1', 'yes', 'true'):
+            print('no chain refreshed yet (soft retry) — leaving prices.json untouched')
+            return
         print('ERROR: no chain refreshed; leaving prices.json untouched', file=sys.stderr)
         sys.exit(1)
     print(f'refreshed {refreshed}/{len(ONLY)} chains')
