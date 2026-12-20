@@ -326,6 +326,43 @@ body{padding-bottom:118px}
 @media(max-width:600px){.sug{left:0}.tick{width:40px}.qty button{width:42px;min-height:42px}.qty output{min-width:28px}.price{width:58px!important;padding:6px 5px}.del{width:40px}.edn{width:36px}.items li .rowin{gap:3px}.add{padding:0 14px}.row{grid-template-columns:6.5em minmax(0,1fr) 4.8em;font-size:14px}.price{width:68px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 
+/* v114 design: gentle animations, stronger typography, deal card */
+@keyframes viewIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.viewin{animation:viewIn .28s ease-out}
+.tile.pop{animation:pop .38s cubic-bezier(.3,1.4,.5,1)}
+.tile.pop .badge{animation:badgeBump .45s cubic-bezier(.3,1.4,.5,1)}
+@keyframes donePulse{0%{transform:scale(1)}40%{transform:scale(1.025)}100%{transform:scale(1)}}
+.srow.justdone{animation:donePulse .3s ease-out}
+.srow.doneRow .box{animation:tickpop .4s cubic-bezier(.3,1.5,.5,1)}
+@media(prefers-reduced-motion:reduce){.viewin,.tile.pop,.tile.pop .badge,.srow.justdone,.srow.doneRow .box{animation:none!important}}
+h3{font-size:19px;font-weight:800;letter-spacing:-.015em}
+.views button{font-size:17px}
+.aisle h2{font-size:17px;font-weight:800;color:var(--ink)}
+.shop h2{font-size:17px;font-weight:700;color:var(--ink)}
+.tile .tn{font-size:15px;font-weight:600}
+.tile .tp{font-size:14px;font-weight:800;color:light-dark(#0a5c64,#6fd6de)}
+.tile .tp.est{color:var(--mute);font-weight:600}
+.name{font-size:18px;font-weight:600}
+.total b{font-size:32px;font-weight:900;letter-spacing:-.02em}
+.cost b{font-size:30px;font-weight:900;letter-spacing:-.02em}
+.hs b{font-size:26px;font-weight:900}
+.row .v{font-weight:800}
+.srow .sq{font-weight:800}
+.sug .sname{font-weight:700}
+#dealCard{margin:0 0 14px}
+#dealCard[hidden]{display:none}
+.dealcard{display:flex;align-items:center;gap:14px;width:100%;text-align:start;border:0;cursor:pointer;color:#fff;background:linear-gradient(135deg,#0a5c64,#0e7c86 55%,#14a3ad);border-radius:26px;padding:14px 16px;box-shadow:0 10px 24px -12px rgba(14,124,134,.65);font:inherit}
+[data-theme=dark] .dealcard{box-shadow:0 0 20px rgba(20,163,173,.4)}
+.dealcard .dimg{width:64px;height:64px;flex:none;object-fit:contain;background:#eef6f7;border-radius:16px;padding:5px}
+.dealcard .dtx{flex:1;min-width:0}
+.dealcard .dk{display:block;font-size:12.5px;font-weight:800;letter-spacing:.04em;opacity:.85}
+.dealcard .dn2{display:block;font-size:20px;font-weight:900;line-height:1.2;letter-spacing:-.015em}
+.dealcard .dd{display:block;font-size:13.5px;opacity:.9;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dealcard .dp{flex:none;text-align:center}
+.dealcard .dp b{display:block;font-size:24px;font-weight:900;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.dealcard .dp s{display:block;font-size:13px;opacity:.75;font-variant-numeric:tabular-nums}
+.dealcard .dp .dsv{display:inline-block;margin-top:3px;background:#fff;color:#0a5c64;border-radius:99px;padding:1px 9px;font-size:12.5px;font-weight:800}
+
 /* Loading splash: products jumping into the basket (design option 2) */
 #splash{position:fixed;inset:0;z-index:60;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:30px 22px;text-align:center;transition:opacity .45s ease}
 #splash.hide{opacity:0;pointer-events:none}
@@ -761,6 +798,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       <button type="button" role="tab" id="vHist" aria-selected="false" data-i18n="history">היסטוריה</button>
     </nav>
     <div id="catView">
+    <div id="dealCard" hidden></div>
     <div class="tabs scroll" id="tabs" role="tablist" aria-label="קטגוריות"></div>
     <form id="f" autocomplete="off">
       <input type="text" id="inp" placeholder="חיפוש או הוספת מוצר" data-i18n-ph="search" aria-label="חיפוש או הוספה" role="combobox" aria-expanded="false" aria-controls="sug">
@@ -828,7 +866,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   <button type="button" class="repbtn" id="repbtn">🐞 דיווח על תקלה או הצעת שיפור</button>
   <button type="button" class="famleave" onclick="window.__shopLeave(this)">יציאה מהרשימה במכשיר הזה</button>
   <p class="note">תמונות המוצרים: Open Food Facts ו־Open Products Facts ו־Wikimedia Commons, ברישיון CC BY-SA (לבן: Biegel; חוואייג׳: Myigamel; חלב בשקית: Ilan Costica).</p>
-  <p class="note" dir="ltr">v113</p>
+  <p class="note" dir="ltr">v114</p>
   </section>
 </div>
 <div class="sheet" id="psheet" hidden><form class="sheetin" id="pform" role="dialog" aria-modal="true" aria-labelledby="pn">
@@ -1422,7 +1460,10 @@ const TXPAT=[
  [/^נשארו (\d+) מוצרים ·/,(m,d)=>null],
  [/^⏳ יותר מדי ניסיונות כניסה\. נסו שוב בעוד (.+)\.$/,(m,d)=>d==TX.en?`⏳ Too many sign-in attempts. Try again in ${m[1]}.`:d==TX.ru?`⏳ Слишком много попыток входа. Попробуйте снова через ${m[1]}.`:`⏳ محاولات دخول كثيرة جدًا. حاولوا مجددًا بعد ${m[1]}.`],
  [/^⚡ אין חיבור — עובדים במצב לא מקוון · (\d+) שינויים ממתינים לסנכרון$/,(m,d)=>d==TX.en?`⚡ No connection — working offline · ${m[1]} changes waiting to sync`:d==TX.ru?`⚡ Нет связи — работаем офлайн · ${m[1]} изменений ждут синхронизации`:`⚡ لا اتصال — العمل دون اتصال · ${m[1]} تغييرات بانتظار المزامنة`],
- [/^🏷️ מבצע ב(.+) על מה שברשימה:$/,(m,d)=>d==TX.en?`🏷️ Deal at ${m[1]} on your list:`:d==TX.ru?`🏷️ Акция в ${m[1]} на ваш список:`:`🏷️ عرض في ${m[1]} على قائمتكم:`]
+ [/^🏷️ מבצע ב(.+) על מה שברשימה:$/,(m,d)=>d==TX.en?`🏷️ Deal at ${m[1]} on your list:`:d==TX.ru?`🏷️ Акция в ${m[1]} на ваш список:`:`🏷️ عرض في ${m[1]} على قائمتكم:`],
+ [/^🏷️ מבצע היום ב(.+)$/,(m,d)=>d==TX.en?`🏷️ Today's deal at ${m[1]}`:d==TX.ru?`🏷️ Акция дня: ${m[1]}`:`🏷️ عرض اليوم في ${m[1]}`],
+ [/^חוסכים (.+)$/,(m,d)=>d==TX.en?`Save ${m[1]}`:d==TX.ru?`Экономия ${m[1]}`:`توفير ${m[1]}`],
+ [/^(.+) ל־(\d+)$/,(m,d)=>d==TX.en?`${m[1]} for ${m[2]}`:d==TX.ru?`${m[1]} за ${m[2]}`:`${m[1]} مقابل ${m[2]}`]
 ];
 function applyI18n(){const d=I18N[LANG]||I18N.he;document.querySelectorAll('[data-i18n]').forEach(e=>{const t=d[e.dataset.i18n];if(t!=null)e.textContent=t});document.querySelectorAll('[data-i18n-ph]').forEach(e=>{const t=d[e.dataset.i18nPh];if(t!=null)e.placeholder=t})}
 /* full DOM translation layer: translates any Hebrew string present in TX (product names, not in TX, stay Hebrew) */
@@ -1582,8 +1623,9 @@ function grid(){
  else if(!names.length&&!rtiles)h=`<div class="gempty">לא מצאנו "${esc(rawq)}" בקטלוג. אפשר להוסיף אותו בלחיצה על האריח ➕ שלמטה — הוא ייכנס לקטלוג של כל המשפחה וגם לרשימה.</div>`+h;
  $('grid').innerHTML=h;
 }
-function setView(v){VIEW=v;setTimeout(cost);$('catView').hidden=v!=='cat';$('listView').hidden=v!=='list';$('histView').hidden=v!=='hist';
- $('vCat').setAttribute('aria-selected',v==='cat');$('vList').setAttribute('aria-selected',v==='list');$('vHist').setAttribute('aria-selected',v==='hist');if(v==='hist')hist()}
+function setView(v){const ch=VIEW!==v;VIEW=v;setTimeout(cost);$('catView').hidden=v!=='cat';$('listView').hidden=v!=='list';$('histView').hidden=v!=='hist';
+ $('vCat').setAttribute('aria-selected',v==='cat');$('vList').setAttribute('aria-selected',v==='list');$('vHist').setAttribute('aria-selected',v==='hist');if(v==='hist')hist();
+ if(ch){const el=v==='cat'?$('catView'):v==='list'?$('listView'):$('histView');el.classList.remove('viewin');void el.offsetWidth;el.classList.add('viewin')}}
 $('vCat').addEventListener('click',()=>setView('cat'));
 $('cost').addEventListener('click',e=>{if(e.target.id==='toList')setView('list')});
 $('vList').addEventListener('click',()=>setView('list'));
@@ -1718,7 +1760,7 @@ function render(){try{applyGreeting()}catch(e){}try{quickBtn()}catch(e){}try{off
  $('chips').innerHTML='<b>סלים מוכנים:'+lockBadge()+'</b>'+Object.keys(PRESETS).map(k=>`<button class="chip pre" type="button" data-pre="${esc(k)}"${isDemo()?` aria-label="${esc(k)} — נעול בדמו, זמין ברשימה אמיתית"`:''}>+ ${esc(k)}${lockBadge()}</button>`).join('')
   +(fr.length?'<b style="margin-top:6px">קונים בדרך כלל:</b>'+fr.map(([n])=>`<button class="chip" type="button" data-n="${esc(n)}">+ ${esc(n)}</button>`).join(''):'');
  if($('chain').value!==CHAIN)$('chain').value=CHAIN;
- totals();grid();shopRender();presBanner();try{pupdRender()}catch(e){}
+ totals();grid();shopRender();presBanner();try{pupdRender()}catch(e){}try{dealCardRender()}catch(e){}
  if(LANG!=='he')try{translateDOM($('list'));translateDOM($('grid'));translateDOM(document.getElementById('pupd'))}catch(e){}
 }
 function promoOf(n,ch){const o=offChain(ch);const m=o&&o.items&&o.items[n];return m&&m.s?m.s:null}
@@ -1878,6 +1920,42 @@ function promoRender(){const card=$('promoCard');if(!card)return;if(isDemo()){ca
   hits.sort((a,b)=>(a.ch===myCh?-1:b.ch===myCh?1:a.s.p/a.s.q-b.s.p/b.s.q));
   rows.push(`<div style="padding:8px 0;border-top:1px solid var(--line)"><b>${esc(x.n)}</b>`+hits.slice(0,4).map(h=>`<div style="font-size:14px;margin-top:3px${h.ch===myCh?';font-weight:700;color:#0e7c86':''}">${esc(h.ch)}: ${h.s.cl?'👑 ':''}${esc(h.s.d)}${h.s.e?` <span style="opacity:.7">· עד ${pdate(h.s.e)}</span>`:''}</div>`).join('')+'</div>')});
  card.hidden=!rows.length;$('promoBody').innerHTML=rows.join('');try{dealBanner()}catch(e){}}
+/* v114 deal card at the top of the catalog: the strongest real promotion at the
+   chosen chain, from the chains' own promo files (OFF). Hidden when there is no
+   genuine saving to show — never invents a deal. Demo keeps deals locked. */
+let _dealSig='';
+function dealCardRender(){
+ const box=document.getElementById('dealCard');if(!box)return;
+ if(isDemo()){box.hidden=true;_dealSig='';return}
+ const o=offChain(CHAIN);let best=null;
+ if(o&&o.items){
+  const inList=new Set(list().filter(x=>!x.d).map(x=>x.n));
+  for(const[n,m]of Object.entries(o.items)){
+   if(!m||!m.s||!(m.p>0)||!(m.s.p>0)||!(m.s.q>=1))continue;
+   const unit=m.s.p/m.s.q,save=m.p-unit;
+   if(!(save>=0.5)||unit>=m.p)continue;
+   const score=save+(inList.has(n)?1000:0);
+   if(!best||score>best.score)best={n,s:m.s,reg:m.p,unit,save,score};
+  }
+ }
+ if(!best){ /* fall back to a family-entered sale with a real regular price */
+  for(const n of Object.keys(CP[CHAIN]||{})){const e=saleOf(n);if(e&&e.p>e.s&&e.p-e.s>=0.5){best={n,s:{d:'מבצע עד '+dshort(e.u),p:e.s,q:1},reg:e.p,unit:e.s,save:e.p-e.s,score:e.p-e.s};break}}
+ }
+ if(!best){box.hidden=true;_dealSig='';return}
+ const sig=CHAIN+'|'+best.n+'|'+best.s.d+'|'+best.unit;
+ if(sig===_dealSig&&!box.hidden)return;
+ _dealSig=sig;
+ const per=best.s.q>1?money(best.s.p)+' ל־'+best.s.q:money(best.unit);
+ box.innerHTML=`<button type="button" class="dealcard" id="dealCardBtn" aria-label="הוסף ${esc(best.n)} לרשימה">
+  ${prodImg(best.n,'dimg')}
+  <span class="dtx"><span class="dk">🏷️ מבצע היום ב${esc(CHAIN)}</span><span class="dn2">${esc(best.n)}</span><span class="dd">${esc(best.s.d||'')}${best.s.cl?' · 👑 לחברי מועדון':''}${best.s.e?' · עד '+pdate(best.s.e):''}</span></span>
+  <span class="dp"><b>${per}</b><s>${money(best.reg)}</s><span class="dsv">חוסכים ${money(best.save)}</span></span>
+ </button>`;
+ box.hidden=false;
+ const btn=box.querySelector('#dealCardBtn');
+ if(btn)btn.onclick=()=>{try{flyToList(btn,best.n)}catch(_e){}add(best.n);render();toast(`נוסף: ${best.n}`)};
+ if(LANG!=='he')try{translateDOM(box)}catch(e){}
+}
 function sub(x){
  const r=REF[x.n],bits=[];
  const U=(r&&r[1])||(typeof EST!=='undefined'&&EST[x.n]&&EST[x.n][1])||'';
@@ -2097,7 +2175,7 @@ $('shopList').addEventListener('click',e=>{
  if(e.target.closest('[data-more],[data-ask]'))return;
  FRESH.delete(id);
  if(x.d){x.d=false;x.by='';SESS=SESS.filter(y=>y.n!==x.n);push(id);render();toast(`↩️ ${x.n} חזר לרשימה`);return}
- b.classList.add('gone');sessRec(x);x.d=true;x.by=ME;push(id);try{navigator.vibrate&&navigator.vibrate(18)}catch(_e){}
+ b.classList.add('justdone');setTimeout(()=>b.classList.add('gone'),110);sessRec(x);x.d=true;x.by=ME;push(id);try{navigator.vibrate&&navigator.vibrate(18)}catch(_e){}
  setTimeout(()=>{render();toast(`✓ ${x.n}`,()=>{SESS=SESS.filter(y=>y.n!==x.n);if(ITEMS[id]){ITEMS[id].d=false;ITEMS[id].by='';push(id);render()}})},260)});
 /* ---------- shop-mode item actions: out of stock / substitute / later ---------- */
 document.addEventListener('click',e=>{const b=e.target.closest('[data-more]');if(!b)return;e.preventDefault();e.stopPropagation();moreSheet(b.dataset.more)},true);
