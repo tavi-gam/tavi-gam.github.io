@@ -841,7 +841,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   <section class="card" aria-labelledby="cmpT">
     <h3 id="cmpT">כמה הסל שלך היה עולה ברשת אחרת?</h3>
     <div id="cmpBody"></div>
-    <p class="src">המחירים מתעדכנים כל בוקר מקובצי המחירים שהרשתות מפרסמות לפי חוק (סניף אחד בכל רשת). (3/5) = נמצאו 3 מתוך 5 מוצרים, ולשאר נלקח המחיר שברשימה. ויקטורי, קרפור, מחסני השוק וחצי חינם עדיין לא זמינות להשוואה, ולכן לא מופיעות כאן.</p>
+    <p class="src">המחירים מתעדכנים כל בוקר מקובצי המחירים שהרשתות מפרסמות לפי חוק (סניף אחד בכל רשת). (3/5) = נמצאו 3 מתוך 5 מוצרים, ולשאר נלקח המחיר שברשימה. מוצגות רק רשתות שיש להן מחירים אמיתיים בקובצי השקיפות.</p>
   </section>
 
   <section class="card" id="promoCard" hidden aria-labelledby="promoT">
@@ -879,7 +879,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   <button type="button" class="repbtn" id="repbtn">🐞 דיווח על תקלה או הצעת שיפור</button>
   <button type="button" class="famleave" onclick="window.__shopLeave(this)">יציאה מהרשימה במכשיר הזה</button>
   <p class="note">תמונות המוצרים: Open Food Facts ו־Open Products Facts ו־Wikimedia Commons, ברישיון CC BY-SA (לבן: Biegel; חוואייג׳: Myigamel; חלב בשקית: Ilan Costica).</p>
-  <p class="note" dir="ltr">v115</p>
+  <p class="note" dir="ltr">v116</p>
   </section>
 </div>
 <div class="sheet" id="psheet" hidden><form class="sheetin" id="pform" role="dialog" aria-modal="true" aria-labelledby="pn">
@@ -1031,9 +1031,18 @@ function applyGlobalCat(arr){
 async function loadGlobalCat(){try{
  const r=await fetch('https://iqspnyespxskqrznpvcz.supabase.co/rest/v1/rpc/shop_global_cat',{method:'POST',headers:{apikey:'sb_publishable_XZF0tC5GMduD2LHvZ70D5g_9eUZs9vi',Authorization:'Bearer sb_publishable_XZF0tC5GMduD2LHvZ70D5g_9eUZs9vi','Content-Type':'application/json'},body:'{}'});
  if(!r.ok)return;const j=await r.json();if(Array.isArray(j)){applyGlobalCat(cleanCat(j));try{render()}catch(e){}try{grid()}catch(e){}}}catch(e){}}
-/* basket totals, ILS, same 110-product basket, Institute for Retail Research via Pricez, Aug 2026 */
-const CHAINS=[['רמי לוי',1667.53],['אושר עד',1667.53*3151.83/3127.49,1],['נטו חסכון',1667.53*3157.17/3127.49,1],['יוחננוף',1729.20],['קרפור היפר',1743.70],['מחסני השוק',1797.21],['סלאח דבאח',1868.41],['ויקטורי',1875.18],['קשת טעמים',1955.53],['יוניברס',1987.87],['שופרסל דיל',2038.18],['טיב טעם',2243.04]];
-const OTHER=['שופרסל שלי','יש חסד','חצי חינם','קרפור מרקט','קינג סטור','סופר שכונתי','רשת אחרת'];
+/* Only chains with real prices in prices.json (nightly transparency files) are
+   offered — Liam, 2026-12-20: remove supermarkets without real prices.
+   Removed from the UI: נטו חסכון, קרפור היפר/מרקט, מחסני השוק, ויקטורי, יוניברס,
+   יש חסד, חצי חינם, סופר שכונתי, רשת אחרת (no price file); שופרסל שלי merged into
+   שופרסל דיל. קינג סטור has real prices, so it moved up from "additional chains".
+   Basket totals: ILS, same 110-product basket, Institute for Retail Research via
+   Pricez, Aug 2026 (null = no survey total). Historical data files are untouched. */
+const CHAINS=[['רמי לוי',1667.53],['אושר עד',1667.53*3151.83/3127.49,1],['יוחננוף',1729.20],['סלאח דבאח',1868.41],['קשת טעמים',1955.53],['שופרסל דיל',2038.18],['טיב טעם',2243.04],['קינג סטור',null]];
+const OTHER=[];
+/* a saved chain that was removed migrates to a chain with real prices */
+const CHAIN_FIX={'שופרסל שלי':'שופרסל דיל'};
+const fixChain=ch=>CHAINS.some(c=>c[0]===ch)?ch:(CHAIN_FIX[ch]||'רמי לוי');
 const PRESETS={'סל שבועי בסיסי':['חלב 3%','לחם פרוס','ביצים L','קוטג׳','גבינה צהובה','עגבניות','מלפפונים','בננות','חזה עוף','אורז לבן','נייר טואלט'],
  'ארוחת שישי':['חלה','עוף שלם','תפוחי אדמה','סלט חצילים','חומוס','מטבוחה','מיץ ענבים לקידוש','נרות שבת','עוגה','שמיר'],
  'ארוחות בוקר':['ביצים L','גבינה לבנה 5%','לחם מלא','עגבניות','מלפפונים','זיתים','קפה נמס','יוגורט','שיבולת שועל']};
@@ -1118,7 +1127,7 @@ if(local&&+local.budget>0)BUDGET=+local.budget;
 if(local&&Array.isArray(local.staples))STAPLES=local.staples;
 if(local&&Array.isArray(local.hist))HIST=local.hist;
 const LOCALREC=local&&Array.isArray(local.myrec)?local.myrec:[];
-if(local&&local.items){SEEDITEMS=local.items;CHAIN=local.chain||CHAIN;FREQ=local.freq||{};if(!HASCODE)ITEMS=local.items}
+if(local&&local.items){SEEDITEMS=local.items;CHAIN=fixChain(local.chain||CHAIN);FREQ=local.freq||{};if(!HASCODE)ITEMS=local.items}
 else if(!HASCODE){
  [['חלב 3%',2,4],['עגבניות',1,0],['חלה',1,1],['ביצים L',1,4],['חזה עוף',1,3],['קפה טורקי',1,6],['נייר טואלט',1,10]]
   .forEach(([n,q,c])=>{const id=uid();ITEMS[id]={n,q,c,d:false,p:REF[n]?REF[n][0]:'',src:REF[n]?'ref':''}});
@@ -1315,7 +1324,7 @@ function prodArt(n){for(const[k,t,c,s,x]of PRODMAP)if(n.includes(k)&&PROD[t])ret
 const saleOf=(n,ch)=>{const e=CP[ch||CHAIN]&&CP[ch||CHAIN][n];return e&&e.s>0&&e.u>=Date.now()?e:null};
 const otherChain=n=>{for(const[ch,o]of Object.entries(CP))if(ch!==CHAIN&&o[n]&&o[n].p>0)return[o[n].p,ch];return null};
 /* real prices from the chains' transparency files (nightly prices.json) */
-let OFF={},OFFT=0,OFFCHG=null;const OFFMAP={'שופרסל שלי':'שופרסל דיל','קרפור מרקט':'קרפור היפר'};
+let OFF={},OFFT=0,OFFCHG=null;const OFFMAP={'שופרסל שלי':'שופרסל דיל'};
 const offChain=ch=>OFF[OFFMAP[ch]||ch];
 const STALE_DAYS=3;
 function chainDays(ch){const o=offChain(ch),t=o&&o.t;if(!t)return 0;const a=new Date(t*1000);a.setHours(0,0,0,0);const b=new Date();b.setHours(0,0,0,0);return Math.max(0,Math.round((b-a)/864e5))}
@@ -2278,7 +2287,7 @@ $('cmpGo').addEventListener('click',()=>{if(demoLock('compare'))return;const{ope
   splitSecHTML(smartSplit())+
   `<p class="hint" style="font-size:12px;margin-top:10px">לחיצה על רשת מעבירה אליה את המחירים ברשימה. ההתאמה בין המוצרים לקטלוג נעשית לפי השם, ולכן לפעמים היא לא מדויקת.</p><button type="button" class="ghost" id="cmpX" style="width:100%">סגירה</button></div>`;
  el.hidden=false;el.onclick=e=>{if(e.target===el||e.target.id==='cmpX'){el.hidden=true;return}const b=e.target.closest('[data-ch]');if(!b)return;
-  const ch=b.dataset.ch;if(CHAINS.some(c=>c[0]===ch)||OTHER.includes(ch)){CHAIN=ch;$('chain').value=CHAIN;pushChain();render();toast('מציג מחירים של '+CHAIN)}el.hidden=true}});
+  const ch=b.dataset.ch;if(CHAINS.some(c=>c[0]===ch)){CHAIN=ch;$('chain').value=CHAIN;pushChain();render();toast('מציג מחירים של '+CHAIN)}el.hidden=true}});
 function quickBtn(){try{cmpBtn()}catch(e){}const n=list().filter(x=>!x.d).length,b=$('quickGo');if(!b)return;b.hidden=!(n>=1&&n<=5);b.textContent=`⚡ רק ${n} ${n===1?'מוצר':'מוצרים'}? מצאו סופר פתוח קרוב`}
 $('nearGo').addEventListener('click',()=>$('quickGo').click());
 $('quickGo').addEventListener('click',()=>{if(!navigator.geolocation){toast('הטלפון לא תומך במיקום');return}
@@ -2784,7 +2793,7 @@ $('copy').addEventListener('click',async()=>{
  AISLES.forEach((a,ci)=>{const g=left.filter(x=>x.c===ci);if(g.length)t+=`\n${a}:\n`+g.map(x=>`• ${x.n}${x.q>1?' ×'+x.q:''}${x.note?` (${x.note})`:''}`).join('\n')+'\n'});
  try{await navigator.clipboard.writeText(t);toast('הועתק! אפשר להדביק בוואטסאפ')}catch(e){toast('הדפדפן חסם את ההעתקה')}
 });
-$('chain').innerHTML='<optgroup label="עם נתוני השוואה">'+CHAINS.map(c=>`<option>${c[0]}</option>`).join('')+'</optgroup><optgroup label="רשתות נוספות">'+OTHER.map(c=>`<option>${c}</option>`).join('')+'</optgroup>';
+$('chain').innerHTML='<optgroup label="רשתות עם מחירים אמיתיים">'+CHAINS.map(c=>`<option>${c[0]}</option>`).join('')+'</optgroup>';
 $('chain').value=CHAIN;
 render();status('מתחבר לרשימה המשותפת…');
 /* ---------- live shared list ---------- */
@@ -2815,7 +2824,7 @@ render();status('מתחבר לרשימה המשותפת…');
  db.doc('settings/main').onSnapshot(d=>{const v=d.exists?d.data():null;
   if(v&&+v.budget>=0&&+v.budget<100000){BUDGET=+v.budget;$('budget').value=BUDGET||''}
   if(v&&Array.isArray(v.staples))STAPLES=v.staples.filter(x=>typeof x==='string').map(x=>x.slice(0,60)).slice(0,80);
-  if(v&&typeof v.chain==='string'&&(CHAINS.some(c=>c[0]===v.chain)||OTHER.includes(v.chain))){CHAIN=v.chain;$('chain').value=CHAIN}
+  if(v&&typeof v.chain==='string'&&v.chain){CHAIN=fixChain(v.chain);$('chain').value=CHAIN}
   render();
   totals()},()=>{});
  db.doc('settings/prices').onSnapshot(d=>{const v=d.exists?d.data():null;if(!v||typeof v.m!=='object'||!v.m)return;
