@@ -7,9 +7,16 @@ on:
         required: false
         default: ''
   # Primary trigger is Supabase pg_cron (reliable, dispatches at 02:30 UTC).
-  # This schedule is only a backup in case Supabase is down; the job skips if already fresh.
+  # The 04:07 UTC schedule is only a backup in case Supabase is down; the job
+  # skips if already fresh.
+  # The 06:30 UTC schedule (08:30 IL) is a morning retry for chains whose
+  # price catalog is empty overnight: laibcatalog (Victory, Mahsani A'Shuk)
+  # returns [] between midnight and the ~08:00 IL republish, so the 04:30 IL
+  # nightly can never see their files. Carrefour / Hazi Hinam / Osher Ad have
+  # also not been refreshing at night, so they retry in the morning too.
   schedule:
     - cron: '7 4 * * *'
+    - cron: '30 6 * * *'
 permissions:
   contents: write
 concurrency: prices
@@ -19,17 +26,24 @@ jobs:
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
-      - name: skip if already updated today
+      - name: decide chains / skip if already updated today
         id: fresh
         run: |
           skip=no
-          if [ "${{ github.event_name }}" = "schedule" ] && [ -f prices.json ]; then
+          chains="${{ github.event.inputs.chains }}"
+          hour=$(date -u +%H)
+          if [ "${{ github.event_name }}" = "schedule" ] && [ "$hour" -ge 6 ]; then
+            # morning retry: only the chains that fail overnight, never skip
+            chains="VICTORY_NEW_SOURCE MAHSANI_ASHUK_NEW_SOURCE YAYNO_BITAN_AND_CARREFOUR HAZI_HINAM OSHER_AD"
+            echo "morning retry for: $chains"
+          elif [ "${{ github.event_name }}" = "schedule" ] && [ -f prices.json ]; then
             now=$(date -u +%s)
             upd=$(python3 -c "import json;print(int(json.load(open('prices.json'))['updated']))" 2>/dev/null || echo 0)
             age=$(( now - upd ))
             if [ "$age" -lt 64800 ]; then echo "prices are $((age/3600))h old (<18h) — skipping"; skip=yes; fi
           fi
           echo "skip=$skip" >> "$GITHUB_OUTPUT"
+          echo "chains=$chains" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-python@v5
         if: steps.fresh.outputs.skip != 'yes'
         with: { python-version: '3.11' }
@@ -37,7 +51,7 @@ jobs:
         if: steps.fresh.outputs.skip != 'yes'
       - name: build prices.json
         if: steps.fresh.outputs.skip != 'yes'
-        run: python tools/prices.py ${{ github.event.inputs.chains }}
+        run: python tools/prices.py ${{ steps.fresh.outputs.chains }}
       - name: commit
         if: steps.fresh.outputs.skip != 'yes'
         run: |

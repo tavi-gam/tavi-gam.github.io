@@ -235,17 +235,26 @@ def main():
             prev = {}
     res = dict(prev)
     refreshed = 0
+    # Per-chain failure reasons, written into prices.json so a chain that
+    # silently stops refreshing (e.g. laibcatalog chains, whose catalog is
+    # empty between midnight and the ~08:00 IL republish — our nightly runs
+    # 04:30 IL) is diagnosable from the committed file, not only CI logs.
+    failures = dict(prevdoc.get('failures', {})) if isinstance(prevdoc.get('failures'), dict) else {}
     for chain in ONLY:
         scr = CHAINS[chain]
         t0 = time.time()
         try:
             files = fetch(chain, scr)
             if not files:
-                print(f'[{chain}] no files'); continue
+                print(f'[{chain}] no files')
+                failures[chain] = {'t': int(time.time()), 'why': 'no files returned by scraper'}
+                continue
             items, store = parse(files[0])
             print(f'[{chain}] file={os.path.basename(files[0])} items={len(items)} store={store}')
             if len(items) < 500:
-                print(f'[{chain}] too few items, keeping previous'); continue
+                print(f'[{chain}] too few items, keeping previous')
+                failures[chain] = {'t': int(time.time()), 'why': f'too few items ({len(items)}) in {os.path.basename(files[0])}'}
+                continue
             got = {}
             for row in CAT['items']:
                 m = best_price(row['n'], row['c'], items)
@@ -275,12 +284,14 @@ def main():
             for m in got.values():
                 m.pop('_ks', None)
             refreshed += 1
+            failures.pop(chain, None)
             res[chain] = {'store': store, 'file': os.path.basename(files[0]), 't': int(time.time()), 'items': got}
             print(f'[{chain}] matched {len(got)}/{len(CAT["items"])} in {time.time()-t0:.0f}s')
             for k in list(got)[:8]:
                 print('   ', k, '->', got[k]['n'], got[k]['p'])
-        except Exception:
+        except Exception as e:
             print(f'[{chain}] FAILED'); traceback.print_exc()
+            failures[chain] = {'t': int(time.time()), 'why': f'{type(e).__name__}: {e}'[:300]}
     if refreshed == 0:
         print('ERROR: no chain refreshed; leaving prices.json untouched', file=sys.stderr)
         sys.exit(1)
@@ -304,25 +315,33 @@ def main():
     if changes:
         hist.insert(0, {'t': now, 'list': changes[:300]})
     print(f'changes: {len(changes)}')
-    json.dump({'updated': now, 'changes': {'t': now, 'count': len(changes), 'list': changes[:300]}, 'history': hist[:30], 'chains': res},
+    json.dump({'updated': now, 'changes': {'t': now, 'count': len(changes), 'list': changes[:300]}, 'history': hist[:30], 'failures': failures, 'chains': res},
               open(OUT, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
 
     # --- per-product daily price history (separate file, kept lean) ---
     # Today's cheapest price per catalog product, taken across chains that are fresh
     # (updated within ~2 days), so stale chains don't pollute the series.
+    # The chain that offered that cheapest price is recorded alongside it in a
+    # parallel top-level 'chains' map: {product: [[date, chain], ...]}.
+    # 'series' keeps its exact legacy shape ({product: [[date, price], ...]}), so
+    # existing clients (trendOf reads 'series') ignore 'chains' entirely.
+    # Days recorded before this change simply have no 'chains' entry: the chain
+    # for a past day is unknown and is never backfilled or guessed.
     try:
         today = time.strftime('%Y-%m-%d', time.gmtime(now))
         fresh_cut = now - 2 * 86400
-        today_min = {}
-        for chain, cur in res.items():
+        today_min = {}  # product -> (cheapest price, chain offering it)
+        for chain in sorted(res):  # sorted: deterministic winner on exact price ties
+            cur = res[chain]
             if not cur or cur.get('t', 0) < fresh_cut:
                 continue
             for n, v in cur.get('items', {}).items():
                 p = v.get('p')
                 if not p:
                     continue
-                if n not in today_min or p < today_min[n]:
-                    today_min[n] = round(float(p), 2)
+                p = round(float(p), 2)
+                if n not in today_min or p < today_min[n][0]:
+                    today_min[n] = (p, chain)
         hdoc = {}
         if os.path.exists(HIST_OUT):
             try:
@@ -330,16 +349,36 @@ def main():
             except Exception:
                 hdoc = {}
         series = hdoc.get('series', {})
-        for n, p in today_min.items():
+        chains = hdoc.get('chains', {})
+        if not isinstance(chains, dict):
+            chains = {}
+        for n, (p, chain) in today_min.items():
             s = series.get(n, [])
+            c = chains.get(n, [])
+            if not isinstance(c, list):
+                c = []
             if s and s[-1][0] == today:
-                s[-1][1] = min(s[-1][1], p)  # same-day re-run: keep cheapest
+                # Same-day re-run: keep cheapest. Only claim this run's chain when
+                # its price is the stored minimum (<=); if an earlier run today was
+                # cheaper, its chain (if recorded) stands, otherwise stay unknown.
+                if p <= s[-1][1]:
+                    s[-1][1] = p
+                    if c and c[-1][0] == today:
+                        c[-1][1] = chain
+                    else:
+                        c.append([today, chain])
             else:
                 s.append([today, p])
+                if c and c[-1][0] == today:
+                    c[-1][1] = chain
+                else:
+                    c.append([today, chain])
             series[n] = s[-60:]  # keep ~2 months
+            chains[n] = c[-60:]
         # drop products not seen for a long while to keep the file small
         series = {n: s for n, s in series.items() if s and (now - time.mktime(time.strptime(s[-1][0], '%Y-%m-%d'))) < 75 * 86400}
-        json.dump({'updated': now, 'series': series},
+        chains = {n: c for n, c in chains.items() if n in series and c}
+        json.dump({'updated': now, 'series': series, 'chains': chains},
                   open(HIST_OUT, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
         print(f'history: {len(series)} products, {len(today_min)} priced today')
     except Exception:
