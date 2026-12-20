@@ -90,6 +90,15 @@ textarea{resize:vertical}
 .pbar{height:8px;background:var(--chip);border-radius:99px;overflow:hidden;min-width:90px}
 .pbar i{display:block;height:100%;background:var(--ok)}
 .setgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.todaygrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+.todaybox{border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--bg);text-align:start;width:100%;color:inherit}
+.todaybox b{font-size:24px;display:block}.todaybox.alert{border-color:#b3261e;border-width:2px}.todaybox.warn{border-color:#c27a00;border-width:2px}
+.sel{width:24px;height:24px;flex:none;accent-color:var(--acc)}
+.bulkbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;background:var(--chip);border:1px solid var(--line);border-radius:14px;padding:10px;margin:8px 0}
+.bulkbar input{width:auto;flex:1;min-width:140px;min-height:40px}
+select.ctl{min-height:40px;padding:6px 10px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:inherit;font:inherit}
+.flagrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 0;border-top:1px dashed var(--line)}
+.flagrow input[type=checkbox]{width:26px;height:26px;flex:none;accent-color:var(--acc)}
 .tblwrap{overflow-x:auto}
 .errbox{color:#b3261e;font-weight:600;background:color-mix(in srgb,#b3261e 8%,transparent);border-radius:10px;padding:8px 10px}
 @media(max-width:760px){.setgrid{grid-template-columns:1fr}}
@@ -140,17 +149,22 @@ textarea{resize:vertical}
 
     <section class="view" data-view="dashboard">
      <div class="mut" id="upd"></div>
+     <div class="card" id="todayCard"><h2>☀️ היום</h2><div id="todayBody"><div class="mut">טוען…</div></div></div>
      <div class="stats" id="stats"></div>
      <div class="stats" id="dashCounts"></div>
      <div class="card" id="biz" hidden></div>
      <div class="card" id="health" hidden style="border-width:2px"></div>
      <div class="card" id="renew" hidden style="border:2px solid #c27a00"></div>
      <div class="card" id="fuCard" hidden></div>
-    <div class="card" id="chartCard"><h2>📈 מגמות · 30 ימים אחרונים</h2><div id="charts"><div class="mut">טוען…</div></div></div>
+    <div class="card" id="chartCard"><h2 id="chartTitle">📈 מגמות · 30 ימים אחרונים</h2><div class="toolbar" role="group" aria-label="טווח זמן לגרפים"><button class="ghost" data-days="7" aria-pressed="false">7 ימים</button><button class="ghost" data-days="30" aria-pressed="true">30 יום</button><button class="ghost" data-days="90" aria-pressed="false">90 יום</button></div><div id="charts"><div class="mut">טוען…</div></div></div>
     </section>
 
     <section class="view" data-view="crm" hidden>
-     <div class="toolbar"><button class="ghost" id="fAll" aria-pressed="true">👨‍👩‍👧 כל המשפחות</button><button class="ghost" id="fOn" aria-pressed="false">🟢 מחוברים עכשיו</button></div>
+     <div class="toolbar"><button class="ghost" id="fAll" aria-pressed="true">👨‍👩‍👧 כל המשפחות</button><button class="ghost" id="fOn" aria-pressed="false">🟢 מחוברים עכשיו</button>
+      <label class="mut" for="famSort">מיון</label><select class="ctl" id="famSort"><option value="active">פעילות אחרונה</option><option value="renew">חידוש קרוב</option><option value="inactive">אי־פעילות ארוכה</option><option value="size">גודל משפחה</option><option value="name">שם</option></select>
+      <label class="mut" for="famAct">פעילות</label><select class="ctl" id="famAct"><option value="">הכול</option><option value="7">פעילות ב־7 ימים</option><option value="i14">לא פעילות 14+ יום</option><option value="i30">לא פעילות 30+ יום</option><option value="never">בלי פעילות ידועה</option></select>
+      <label class="mut" for="famState">מנוי</label><select class="ctl" id="famState"><option value="">הכול</option><option value="trial">בניסיון</option><option value="paid">משלמים</option><option value="expired">נגמר</option></select></div>
+     <div class="bulkbar" id="bulkBar"><b id="bulkN">נבחרו 0</b><button class="ghost" id="bulkVisible">בחירת המוצגות</button><button class="ghost" id="bulkClear">ניקוי</button><button class="ghost" id="bulkTrial">⏳ +7 ימי ניסיון לנבחרות</button><input id="bulkTag" maxlength="40" placeholder="תגית להוספה לנבחרות"><button class="ghost" id="bulkTagBtn">🏷️ הוספת תגית</button></div>
      <div class="card" id="custCard" hidden></div>
      <div id="fams"></div>
     </section>
@@ -171,7 +185,7 @@ textarea{resize:vertical}
 
     <section class="view" data-view="support" hidden>
      <div class="card" id="repCard"><h2>🎫 תמיכה · כרטיסי תקלות והצעות</h2>
-      <div class="mut" style="font-size:13px;margin:4px 0 12px">מה שמשתמשים דיווחו מתוך האפליקציה. ניתן לסנן, לשנות סטטוס, להוסיף הערה פנימית ולראות היסטוריה.</div>
+      <div class="mut" style="font-size:13px;margin:4px 0 12px">מה שמשתמשים דיווחו מתוך האפליקציה. ניתן לסנן, לשנות סטטוס, להוסיף הערה פנימית ולראות היסטוריה. מעבר ל״טופל״ מוחק את הבקשה אוטומטית, אחרי אישור.</div>
       <div class="toolbar">
        <span class="mut">סטטוס:</span>
        <button class="ghost" id="rfAll" aria-pressed="true">הכול</button>
@@ -237,6 +251,7 @@ textarea{resize:vertical}
      <div class="card" id="prCard"><h2>📊 מחירים אמיתיים לפי רשת</h2><div class="mut" id="prUpd" style="margin-bottom:8px"></div>
       <div class="toolbar"><label class="mut" for="prSearch">חיפוש רשת</label><input id="prSearch" type="search" placeholder="שם רשת…" style="max-width:220px"><label class="mut" for="prStatus">סטטוס</label><select id="prStatus" style="min-height:40px;padding:6px 10px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:inherit"><option value="">הכול</option><option value="ok">פעיל</option><option value="old">ישן</option><option value="off">לא נגיש</option></select><label class="mut" for="prSort">מיון</label><select id="prSort" style="min-height:40px;padding:6px 10px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:inherit"><option value="k">כיסוי גבוה תחילה</option><option value="name">שם</option><option value="t">עודכן לאחרונה</option></select></div>
       <div class="tblwrap"><table style="width:100%;border-collapse:collapse;font-size:15px"><thead><tr style="text-align:start;color:var(--mut)"><th style="text-align:start;padding:6px">רשת</th><th style="text-align:start;padding:6px">מוצרים עם מחיר</th><th style="text-align:start;padding:6px">כיסוי</th><th style="text-align:start;padding:6px">סניף</th><th style="text-align:start;padding:6px">עודכן</th><th style="text-align:start;padding:6px">סטטוס</th></tr></thead><tbody id="prBody"></tbody></table></div>
+      <div id="prAlerts" style="margin-top:12px"></div>
       <p class="mut" style="font-size:13px;margin-top:8px">מתעדכן לבד כל לילה מקובצי שקיפות המחירים של הרשתות. אותם נתונים שהאפליקציה משתמשת בהם.</p>
       <h2 style="margin-top:18px">📈 שינויים במחירים · 30 ימים אחרונים</h2><div id="prChg" class="mut"></div></div>
     </section>
@@ -261,6 +276,9 @@ textarea{resize:vertical}
       <div class="setgrid"><div><label class="mut" for="sPrice">מחיר חודשי (מספר בשקלים)</label><input id="sPrice" maxlength="60" inputmode="decimal" placeholder="למשל 15"></div><div><label class="mut" for="sYear">מחיר שנתי (מספר בשקלים)</label><input id="sYear" maxlength="60" inputmode="decimal" placeholder="למשל 150"></div></div>
       <label class="mut" for="sPay" style="display:block;margin-top:10px">הסבר איך משלמים (מספר ביט / פייבוקס וכו׳)</label><textarea id="sPay" maxlength="600" style="width:100%;min-height:90px;border:2px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--bg);color:inherit;font:inherit"></textarea>
       <div class="notecard" id="sPreview" style="margin-top:12px" aria-live="polite"></div><div style="display:flex;gap:10px;align-items:center;margin-top:10px;flex-wrap:wrap"><button id="sSave">שמירה</button><span class="mut" id="sDirty" hidden>● יש שינויים שלא נשמרו</span></div></div>
+     <div class="card" id="flagsCard"><h2>🚩 דגלי פיצ׳רים מרחוק</h2>
+      <div class="mut" style="font-size:13px;margin:4px 0 8px">מתגים שנשמרים בשרת בלי פרסום גרסה. עד שה־SQL מותקן ב־Supabase והאפליקציה קוראת את הדגלים, השינויים כאן לא משפיעים על המשפחות.</div>
+      <div id="flagsBody"><div class="mut">טוען…</div></div></div>
      <div class="card" id="auditCard"><h2>🛡️ יומן פעולות</h2>
       <div class="mut" style="font-size:13px;margin:4px 0 10px">פעולות המנהל האחרונות במערכת (עד 200).</div>
       <div class="toolbar"><label class="mut" for="auditSearch">חיפוש ביומן</label><input id="auditSearch" type="search" placeholder="פעולה, משפחה, פרט…" style="max-width:280px"></div><div id="auditBody"><div class="mut">טוען…</div></div><button class="ghost" id="auditMore" hidden style="margin-top:10px">הצג עוד</button></div>
@@ -277,6 +295,49 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const toast=t=>{const d=document.createElement('div');d.className='toast';d.setAttribute('role','status');d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2200)};
 let PASS='',DATA=null,timer=null,MODE='all';
 const ago=t=>{if(!t)return'—';const ms=Date.now()-new Date(t).getTime();const m=Math.round(ms/60000);if(m<1)return'עכשיו';if(m<60)return`לפני ${m} דק׳`;const h=Math.round(m/60);if(h<24)return`לפני ${h} שע׳`;const d=Math.round(h/24);return`לפני ${d} ימים`};
+let TODAY={reps:null,newReps:null,tasks:null,cat:null,errors:null,fu:[],priceAlerts:null,priceNote:''};
+let PRICE_ALERTS=[];
+const famLastSeen=f=>{let t=0;(f.members||[]).forEach(m=>{const x=m.seen?new Date(m.seen).getTime():0;if(x>t)t=x});if(f.presence&&f.presence.t)t=Math.max(t,+f.presence.t||0);return t};
+const famRenewAt=f=>{if(f.state==='paid'){if(f.paid_until&&new Date(f.paid_until).getFullYear()>=2099)return Infinity;return f.paid_until?new Date(f.paid_until).getTime():Infinity}return f.trial_until?new Date(f.trial_until).getTime():Infinity};
+const famNameOf=f=>(f.members||[]).map(m=>m.name).filter(Boolean).slice(0,3).join(', ')||'משפחה ללא שמות';
+const famCreated=f=>{const v=f.created_at||f.joined_at||f.created||f.since||null;const t=v?new Date(v).getTime():0;return isNaN(t)?0:t};
+function renderToday(){const el=document.getElementById('todayBody');if(!el||!DATA)return;const F=DATA.families||[],now=Date.now(),day=864e5;
+ const soon=F.filter(f=>{const t=famRenewAt(f);return t!==Infinity&&t-now<7*day});
+ const inactive=F.filter(f=>{const t=famLastSeen(f);return t&&now-t>14*day});
+ const tdy=new Date();tdy.setHours(0,0,0,0);
+ const newToday=F.filter(f=>famCreated(f)>=tdy.getTime()).length;
+ const hasCreated=F.some(f=>famCreated(f)>0);
+ const payers=F.filter(f=>f.state==='paid'&&!(f.paid_until&&new Date(f.paid_until).getFullYear()>=2099));
+ const mp=parseFloat(String(DATA.price||'').replace(/[^\d.]/g,''))||0;
+ const fu=TODAY.fu||[],fuDue=fu.filter(x=>String(x.due||'').slice(0,10)<=isoToday()).length;
+ const broken=(TODAY.errors||0)+(PRICE_ALERTS.length||0);
+ const box=(cls,icon,title,val,sub,view)=>`<button type="button" class="todaybox ${cls}" data-goto="${view}"><span class="mut">${icon} ${title}</span><b>${val}</b><span class="mut" style="font-size:12.5px">${esc(sub)}</span></button>`;
+ el.innerHTML='<div class="todaygrid">'+
+  box(soon.length?'warn':'','⚠️','דחוף: חידוש/סיום קרוב',soon.length,soon.length?'משפחות שצריכות טיפול ב־7 ימים':'אין חידושים קרובים','subs')+
+  box(fuDue?'warn':'','📅','מעקבים להיום/באיחור',fuDue,fu.length?fu.length+' מעקבים פתוחים בסך הכול':'אין מעקבים פתוחים','dashboard')+
+  box(TODAY.newReps?'alert':'','🎫','בקשות חדשות',TODAY.newReps??'—',TODAY.reps!=null?TODAY.reps+' כרטיסים פתוחים':'טוען נתוני תמיכה','support')+
+  box(broken?'alert':'','🧯','מה נשבר',broken,(TODAY.errors!=null?TODAY.errors+' סוגי שגיאות (7 ימים)':'שגיאות טרם נטענו')+' · '+PRICE_ALERTS.length+' התראות מחירים','prices')+
+  box('','👨‍👩‍👧','משפחות',F.length,hasCreated?newToday+' הצטרפו היום · '+inactive.length+' לא פעילות 14+ יום':inactive.length+' לא פעילות 14+ יום','crm')+
+  box('','💰','הכנסה חודשית משוערת',mp?'₪'+Math.round(payers.length*mp).toLocaleString('he-IL'):'—',payers.length+' מנויים משלמים','subs')+
+ '</div>'+(PRICE_ALERTS.length?'<div class="notecard" style="margin-top:10px">🏷️ '+esc(PRICE_ALERTS[0].txt)+(PRICE_ALERTS.length>1?' ועוד '+(PRICE_ALERTS.length-1)+' התראות במדור המחירים.':'')+'</div>':'')}
+const isoToday=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+/* Price QC from prices.json: stale/missing chains + extreme jumps in recent history. */
+function priceQC(j){const ch=j.chains||{},now=Date.now()/1000,alerts=[];
+ const ALL=['רמי לוי','שופרסל דיל','אושר עד','יוחננוף','טיב טעם','סלאח דבאח','קשת טעמים','קינג סטור'];/* only chains shown in the app (v116); removed chains would alert forever */
+ ALL.forEach(n=>{const v=ch[n],k=v?Object.keys(v.items||{}).length:0;
+  if(!v||!k)alerts.push({sev:2,txt:'אין מחירים אמיתיים ל'+n});
+  else if(now-(v.t||0)>3*86400)alerts.push({sev:2,txt:n+' לא התעדכנה כבר '+Math.floor((now-v.t)/86400)+' ימים'});
+  else if(now-(v.t||0)>28*3600)alerts.push({sev:1,txt:n+' לא התרעננה היום'});
+  else if(k<150)alerts.push({sev:1,txt:'כיסוי נמוך ב'+n+': רק '+k+' מוצרים עם מחיר'})});
+ if(j.failures&&typeof j.failures==='object')Object.entries(j.failures).forEach(([n,r])=>alerts.push({sev:2,txt:'עדכון המחירים של '+n+' נכשל'+(r?': '+String(r).slice(0,80):'')}));
+ const jumps=[];
+ (j.history||[]).filter(h=>now-(h.t||0)<7*86400).forEach(h=>(h.list||[]).forEach(c=>{const o=+c.old,n=+c.new;if(o>0&&n>0){const pct=(n-o)/o*100;if(Math.abs(pct)>=40&&Math.abs(n-o)>=3)jumps.push({c,pct,t:h.t})}}));
+ jumps.sort((a,b)=>Math.abs(b.pct)-Math.abs(a.pct));
+ jumps.slice(0,12).forEach(({c,pct})=>alerts.push({sev:Math.abs(pct)>=80?2:1,txt:'קפיצת מחיר חריגה: '+c.n+' ב'+c.ch+' ₪'+c.old+' ← ₪'+c.new+' ('+(pct>0?'+':'')+Math.round(pct)+'%)'}));
+ if(jumps.length>12)alerts.push({sev:1,txt:'עוד '+(jumps.length-12)+' קפיצות מחיר חריגות ב־7 הימים האחרונים'});
+ alerts.sort((a,b)=>b.sev-a.sev);return alerts}
+function renderPriceAlerts(){const el=document.getElementById('prAlerts');if(!el)return;
+ el.innerHTML='<h2>🚨 בקרת איכות מחירים</h2>'+(PRICE_ALERTS.length?PRICE_ALERTS.map(a=>`<div class="tkt" style="color:${a.sev>1?'#b3261e':'#c27a00'};font-weight:600">${a.sev>1?'🔴':'🟡'} ${esc(a.txt)}</div>`).join(''):'<div class="mut">אין התראות: כל הרשתות מעודכנות ואין קפיצות חריגות ב־7 הימים האחרונים ✅</div>')}
 const AVC=['#d8452e','#1f5fbf','#1f8a4c','#8a3fbf','#c27a00','#0f8a8a','#b8326e','#4d5b70'];
 const col=s=>{let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))|0;return AVC[Math.abs(h)%AVC.length]};
 const H=()=>({apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Content-Type':'application/json'});
@@ -334,18 +395,27 @@ function draw(){
  $('fAll').textContent=`👨‍👩‍👧 כל המשפחות (${F.length})`;
  $('fOn').textContent=`🟢 מחוברים עכשיו (${active})`;
  const dl=$('famCodes');if(dl)dl.innerHTML=F.filter(f=>f.code).map(f=>`<option value="${esc(f.code)}">${esc((f.members||[]).map(m=>m.name).filter(Boolean).join(', '))}</option>`).join('');
- const list=F.filter(f=>MODE==='all'||(f.members||[]).some(isOn)).filter(f=>!q||String(f.code||'').includes(q)||(f.members||[]).some(m=>String(m.name||'').toLowerCase().includes(q)));
+ let list=F.filter(f=>MODE==='all'||(f.members||[]).some(isOn)).filter(f=>!q||String(f.code||'').includes(q)||(f.members||[]).some(m=>String(m.name||'').toLowerCase().includes(q)));
+ {const act=($('famAct')||{}).value||'',st=($('famState')||{}).value||'',so=($('famSort')||{}).value||'active';
+  if(st)list=list.filter(f=>f.state===st);
+  if(act==='7')list=list.filter(f=>now-famLastSeen(f)<7*day);
+  else if(act==='i14')list=list.filter(f=>{const t=famLastSeen(f);return t&&now-t>=14*day});
+  else if(act==='i30')list=list.filter(f=>{const t=famLastSeen(f);return t&&now-t>=30*day});
+  else if(act==='never')list=list.filter(f=>!famLastSeen(f));
+  list.sort((a,b)=>so==='renew'?famRenewAt(a)-famRenewAt(b):so==='inactive'?famLastSeen(a)-famLastSeen(b):so==='size'?(b.members||[]).length-(a.members||[]).length:so==='name'?famNameOf(a).localeCompare(famNameOf(b),'he'):famLastSeen(b)-famLastSeen(a));
+  window.__visibleFids=list.map(f=>String(f.fid));}
  $('fams').innerHTML=list.map(f=>{
   const p=f.presence,inStore=p&&p.on&&now-p.t<3*3600e3,who=inStore?(f.members||[]).find(m=>m.id===p.by):null;
   const ms=(f.members||[]).filter(m=>MODE==='all'||isOn(m)).map(m=>{const on=isOn(m);const nm=m.name||'ללא שם',seen=m.seen;
    return `<div class="mem"><span class="av" style="background:${m.emo?'var(--paper)':col(nm)}">${m.emo?esc(m.emo):esc([...nm].slice(0,2).join(''))}</span><div><b>${esc(nm)}</b><small><span class="dot${on?' on':''}"></span>${on?'מחובר/ת':'לא מחובר/ת'}</small></div></div>`}).join('')||'<span class="mut">אין משתמשים רשומים</span>';
   const famName=(f.members||[]).map(m=>m.name).filter(Boolean).slice(0,3).join(', ')||'משפחה ללא שמות';
-  return `<div class="card fam"><div class="famh"><div><b style="font-size:19px">${esc(famName)}</b><div style="margin-top:4px">${codeChip(f)}</div></div>
+  return `<div class="card fam"><div class="famh"><div style="display:flex;gap:10px;align-items:flex-start"><input type="checkbox" class="sel" data-bulk="${esc(f.fid)}" ${BULK.has(String(f.fid))?'checked':''} aria-label="בחירת המשפחה לפעולה מרובה"><div><b style="font-size:19px">${esc(famName)}</b><div style="margin-top:4px">${codeChip(f)}</div><div class="mut" style="font-size:12.5px;margin-top:4px">פעילות אחרונה: ${famLastSeen(f)?esc(ago(new Date(famLastSeen(f)).toISOString())):'לא ידועה'}</div></div></div>
    <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">${inStore?`<span class="pill live">🛒 מישהו בסופר עכשיו</span>`:`<span class="pill idle">לא בסופר</span>`}${f.admin?'<span class="pill">🔑 יש מנהל</span>':''}<button class="ghost" data-cust="${esc(f.fid)}" style="min-height:40px;padding:2px 10px;font-size:13px">👁️ כרטיס לקוח</button>${nihulBtn(f)}</div></div>
    <div class="members">${ms}</div>
    ${tagChips(f)}
    ${bill(f)}
    <div class="nums"><span>📝 ברשימה עכשיו: <b>${f.open_items||0}</b></span><span>📦 פריטים בסה״כ: <b>${f.items||0}</b></span><span>⭐ מוצרים שנוספו: <b>${f.catalog||0}</b></span><span class="mut">מזהה: ${esc(f.id)}</span></div></div>`}).join('')||(MODE==='all'?'<div class="card mut">אין משפחות</div>':`<div class="card mut" style="text-align:center;padding:30px">😴 אף אחד לא מחובר כרגע (0 מתוך ${F.length} משפחות).<br>לצפייה בכל המשפחות עברו ל״כל המשפחות״.</div>`);
+ renderToday();bulkUI();
  if(curView==='subs')renderSubs();
  if(CUST&&!$('custCard').hidden){const ni=$('custNoteIn');if(!(ni&&(ni.value||document.activeElement===ni)))openCust(CUST,false)}
 }
@@ -411,9 +481,23 @@ $('fams').addEventListener('click',onBill);$('renew').addEventListener('click',o
 $('fams').addEventListener('click',e=>{const b=e.target.closest('[data-cust]');if(b)openCust(b.dataset.cust,true)});
 const mode=m=>{MODE=m;$('fOn').setAttribute('aria-pressed',m==='on');$('fAll').setAttribute('aria-pressed',m==='all');DATA&&draw()};
 $('fOn').onclick=()=>mode('on');$('fAll').onclick=()=>mode('all');
+['famSort','famAct','famState'].forEach(id=>$(id).addEventListener('change',()=>DATA&&draw()));
+/* bulk actions over selected families (loop over existing single-family RPCs) */
+const BULK=new Set();
+function bulkUI(){const n=$('bulkN');if(n)n.textContent='נבחרו '+BULK.size}
+$('fams').addEventListener('change',e=>{const c=e.target.closest('[data-bulk]');if(!c)return;if(c.checked)BULK.add(c.dataset.bulk);else BULK.delete(c.dataset.bulk);bulkUI()});
+$('bulkVisible').onclick=()=>{(window.__visibleFids||[]).forEach(id=>BULK.add(id));DATA&&draw()};
+$('bulkClear').onclick=()=>{BULK.clear();DATA&&draw()};
+async function bulkRun(label,fn){const ids=[...BULK];if(!ids.length)return toast('לא נבחרו משפחות');
+ if(!confirm(label+' ל־'+ids.length+' משפחות?'))return;
+ let ok=0,fail=0;for(const fid of ids){try{if(await fn(fid))ok++;else fail++}catch(_){fail++}}
+ toast('בוצע ל־'+ok+' משפחות'+(fail?' · נכשל ל־'+fail:''));BULK.clear();load();if(label.includes('תגית'))loadTags()}
+$('bulkTrial').onclick=()=>bulkRun('להוסיף 7 ימי ניסיון',async fid=>{const r=await fetch(SB_URL+'/rest/v1/rpc/shop_super_bill',{method:'POST',headers:H(),body:JSON.stringify({pass:PASS,fid,action:'trial',days:7})});return r.ok&&await r.json()});
+$('bulkTagBtn').onclick=()=>{const tag=$('bulkTag').value.trim().slice(0,40);if(!tag)return toast('כתבו תגית');
+ bulkRun('להוסיף תגית ״'+tag+'״',async fid=>{const f=famByFid(fid);if(!f)return false;await rpc('shop_super_tag_set',{p_family:famKey(f),p_tag:tag,p_on:true});return true})};
 const PR_ALL=['רמי לוי','שופרסל דיל','אושר עד','יוחננוף','טיב טעם','סלאח דבאח','קשת טעמים','קינג סטור','ויקטורי','קרפור היפר','מחסני השוק','חצי חינם'];
 async function loadHealth(){const el=$('health');
- try{const j=await(await fetch('prices.json?t='+Date.now())).json();const ch=j.chains||{},now=Date.now()/1000;
+ try{const j=await(await fetch('prices.json?t='+Date.now())).json();PRICE_ALERTS=priceQC(j);renderPriceAlerts();renderToday();const ch=j.chains||{},now=Date.now()/1000;
   const pres=Object.keys(ch).filter(n=>Object.keys(ch[n].items||{}).length>0);
   const fresh=pres.filter(n=>now-(ch[n].t||0)<28*3600);
   const hrs=j.updated?Math.round((now-j.updated)/3600):999;
@@ -434,6 +518,7 @@ function renderPrRows(){const q=($('prSearch').value||'').trim(),st=$('prStatus'
 async function loadPr(){$('prBody').innerHTML='<tr><td class="mut" style="padding:6px">טוען…</td></tr>';
  try{const r=await fetch('prices.json?t='+Date.now());const j=await r.json(),ch=j.chains||{},tot=536;
   $('prUpd').textContent='עדכון אחרון: '+(j.updated?new Date(j.updated*1000).toLocaleString('he-IL'):'—');
+  PRICE_ALERTS=priceQC(j);renderPriceAlerts();renderToday();
   PRTOT=tot;PRROWS=PR_ALL.map(n=>{const v=ch[n];const k=v?Object.keys(v.items||{}).length:0;return{n,k,st:v?v.store:'',t:v?v.t:0,ok:!!v&&k>0,old:v&&Date.now()/1000-v.t>3*86400}});
   const HI=j.history||[];
   const byDate={};HI.forEach(h=>{const d=new Date(h.t*1000).toLocaleDateString('he-IL');(byDate[d]=byDate[d]||[]).push(...(h.list||[]))});
@@ -584,7 +669,15 @@ $('repBody').addEventListener('click',async e=>{
   }catch(_){box.textContent='שגיאה בטעינת היסטוריה'}return}
  const btn=e.target.closest('.rSave');if(!btn)return;const row=btn.closest('.catrow');if(!row)return;
  const id=row.dataset.id,status=row.querySelector('.rStat').value,note=row.querySelector('.rNote').value.trim();
- btn.disabled=true;try{if(await reportSet(id,status,note)){toast('נשמר');loadReports()}else{toast('נכשל');btn.disabled=false}}catch(err){toast('אין חיבור');btn.disabled=false}});
+ if(status==='done'&&!confirm('להעביר את הבקשה לטופל ולמחוק אותה אוטומטית מהרשימה?\nאי אפשר לשחזר בקשה שנמחקה.'))return;
+ btn.disabled=true;try{
+  if(!(await reportSet(id,status,note))){toast('נכשל');btn.disabled=false;return}
+  if(status==='done'){
+   let del=false;try{del=await rpc('shop_super_report_del',{p_id:id})}catch(_){}
+   if(del){toast('טופל ונמחק מהרשימה ✅');row.remove();dashCounts().catch(()=>{})}
+   else{toast('סומן כטופל, אבל המחיקה האוטומטית נכשלה');loadReports()}
+  }else{toast('נשמר');loadReports()}
+ }catch(err){toast('אין חיבור');btn.disabled=false}});
 const repFilter=s=>{REPF=s;const map={'':'rfAll',new:'rfNew',in_progress:'rfProg',waiting:'rfWait',done:'rfDone',closed:'rfClosed'};
  ['rfAll','rfNew','rfProg','rfWait','rfDone','rfClosed'].forEach(id=>$(id).setAttribute('aria-pressed',map[s]===id));loadReports()};
 $('rfAll').onclick=()=>repFilter('');$('rfNew').onclick=()=>repFilter('new');$('rfProg').onclick=()=>repFilter('in_progress');$('rfWait').onclick=()=>repFilter('waiting');$('rfDone').onclick=()=>repFilter('done');$('rfClosed').onclick=()=>repFilter('closed');
@@ -733,17 +826,22 @@ async function loadAudit(){const el=$('auditBody');if(!el)return;el.innerHTML='<
  try{const rows=await rpcTry('shop_super_audit',[{p_limit:200},{limit:200},{p_n:200},{n:200},{}]);AUDIT=Array.isArray(rows)?rows:[];AUDIT_N=50;renderAudit();
  }catch(e){el.innerHTML='<div class="mut">לא הצלחתי לטעון יומן פעולות</div>'}}
 /* ===== Dashboard trend charts + counts ===== */
+let CHART_DAYS=30;
 function spark(title,vals,color,days){const w=240,h=70,pad=6,n=vals.length,cur=n?vals[n-1]:0;
  const d0=days&&days[0]?dd(days[0]):'',d1=days&&days[n-1]?dd(days[n-1]):'';
  if(n<2)return `<div class="chartbox"><h3>${esc(title)}<span class="cv" style="color:${color}">${cur}</span></h3><div class="mut" style="font-size:12px">הנתונים יצטברו מדי יום${d1?' · צילום אחרון: '+esc(d1):''}</div></div>`;
  const mx=Math.max(...vals,1),mn=Math.min(...vals,0),rng=(mx-mn)||1;
- const pts=vals.map((v,i)=>{const x=pad+i*(w-2*pad)/(n-1);const y=h-pad-((v-mn)/rng)*(h-2*pad);return x.toFixed(1)+','+y.toFixed(1)}).join(' ');
+ const XY=vals.map((v,i)=>[pad+i*(w-2*pad)/(n-1),h-pad-((v-mn)/rng)*(h-2*pad)]);
+ const pts=XY.map(([x,y])=>x.toFixed(1)+','+y.toFixed(1)).join(' ');
+ const dots=XY.map(([x,y],i)=>`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3" fill="${color}"><title>${esc(dd(days&&days[i]))}: ${vals[i]}</title></circle>`).join('');
+ const delta=cur-vals[0];
  const summary=`${title}: מ־${vals[0]} ל־${cur}, מינימום ${mn}, מקסימום ${mx}, בין ${d0} ל־${d1}`;
- return `<div class="chartbox"><h3>${esc(title)}<span class="cv" style="font-size:17px;color:${color}">${cur}</span></h3><svg viewBox="0 0 ${w} ${h}" width="100%" height="70" preserveAspectRatio="none" role="img" aria-label="${esc(summary)}"><title>${esc(summary)}</title><polyline fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round" points="${pts}"/></svg><div class="mut" style="font-size:11.5px;display:flex;justify-content:space-between"><span>${esc(d0)} · ${vals[0]}</span><span>מינ׳ ${mn} · מקס׳ ${mx}</span><span>${esc(d1)} · ${cur}</span></div></div>`}
-async function loadChart(){const el=$('charts');if(!el)return;el.innerHTML='<div class="mut">טוען…</div>';
- try{const r=await fetch(SB_URL+'/rest/v1/rpc/shop_super_stats',{method:'POST',headers:H(),body:JSON.stringify({pass:PASS,p_days:30})});
+ return `<div class="chartbox"><h3>${esc(title)}<span class="cv" style="font-size:17px;color:${color}">${cur}</span></h3><svg viewBox="0 0 ${w} ${h}" width="100%" height="70" preserveAspectRatio="none" role="img" aria-label="${esc(summary)}"><title>${esc(summary)}</title><polyline fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round" points="${pts}"/>${dots}</svg><div class="mut" style="font-size:11.5px;display:flex;justify-content:space-between"><span>${esc(d0)} · ${vals[0]}</span><span>שינוי בתקופה: ${delta>0?'+':''}${delta} · מינ׳ ${mn} · מקס׳ ${mx}</span><span>${esc(d1)} · ${cur}</span></div></div>`}
+document.querySelectorAll('[data-days]').forEach(b=>b.onclick=()=>{CHART_DAYS=+b.dataset.days;document.querySelectorAll('[data-days]').forEach(x=>x.setAttribute('aria-pressed',x===b));loadChart()});
+async function loadChart(){const el=$('charts');if(!el)return;el.innerHTML='<div class="mut">טוען…</div>';$('chartTitle').textContent='📈 מגמות · '+CHART_DAYS+' ימים אחרונים';
+ try{const r=await fetch(SB_URL+'/rest/v1/rpc/shop_super_stats',{method:'POST',headers:H(),body:JSON.stringify({pass:PASS,p_days:CHART_DAYS})});
   if(!r.ok)throw new Error('net');let rows=await r.json();if(!Array.isArray(rows))rows=[];
-  rows.sort((a,b)=>String(a.day).localeCompare(String(b.day)));
+  rows.sort((a,b)=>String(a.day).localeCompare(String(b.day)));rows=rows.slice(-CHART_DAYS);
   if(!rows.length){el.innerHTML='<div class="notecard">אין עדיין נתוני מגמה. הנתונים יצטברו מדי יום ויופיעו כאן כגרף.</div>';return}
   const colv=k=>rows.map(x=>+x[k]||0);
   el.innerHTML='<div class="chartgrid">'+[
@@ -754,11 +852,12 @@ async function loadChart(){const el=$('charts');if(!el)return;el.innerHTML='<div
  }catch(e){el.innerHTML='<div class="notecard">לא הצלחתי לטעון נתוני מגמה כרגע.</div>'}}
 async function dashCounts(){const el=$('dashCounts');if(!el)return;
  const q=(n,b)=>fetch(SB_URL+'/rest/v1/rpc/'+n,{method:'POST',headers:H(),body:JSON.stringify(Object.assign({pass:PASS},b||{}))}).then(r=>r.ok?r.json():null).catch(()=>null);
- const [reps,tasks,cat]=await Promise.all([q('shop_super_reports',{}),q('shop_super_tasks',{}),q('shop_super_cat',{minfam:1})]);
+ const [reps,tasks,cat,errs]=await Promise.all([q('shop_super_reports',{}),q('shop_super_tasks',{}),q('shop_super_cat',{minfam:1}),q('shop_super_errors',{p_days:7})]);
  const openT=Array.isArray(reps)?reps.filter(x=>x.status&&!['done','closed'].includes(x.status)).length:0;
  const newR=Array.isArray(reps)?reps.filter(x=>x.status==='new').length:0;
  const openK=Array.isArray(tasks)?tasks.filter(x=>x.status&&x.status!=='done').length:0;
  const pend=Array.isArray(cat)?cat.length:0;
+ TODAY.reps=openT;TODAY.newReps=newR;TODAY.tasks=openK;TODAY.cat=pend;TODAY.errors=Array.isArray(errs)?errs.length:null;renderToday();
  el.innerHTML=[['🎫','כרטיסים פתוחים',openT,'support'],['🆕','דיווחים חדשים',newR,'support'],['✅','משימות פתוחות',openK,'tasks'],['🧩','ממתינים בקטלוג',pend,'catalog']].map(([i,t,v,g])=>`<button type="button" class="stat statbtn" data-goto="${g}" aria-label="${t}: ${v}. מעבר למדור"${v>0?' style="border-color:var(--acc);border-width:2px"':''}><span class="mut">${i} ${t}</span><b>${v}</b></button>`).join('');
 }
 /* ===== CRM extras: tags, summaries, follow-ups, canned replies ===== */
@@ -796,7 +895,7 @@ const nextSunday=()=>{const d=new Date();const n=(7-d.getDay())%7||7;return addD
 function fuRow(x,showFam){const t=todayS(),dv=String(x.due||'').slice(0,10),over=dv<t,tod=dv===t;
  return `<div class="tkt" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;${tod?'background:var(--paper);':''}"><div style="flex:1;min-width:180px">${showFam&&x.family?`<b>משפחה ••••••</b> · `:''}${esc(x.note||'')}</div><span class="pill" style="${over?'background:#b3261e;color:#fff':tod?'border:1.5px solid var(--acc)':''}">${over?'⏰ ':'📅 '}${esc(dd(dv))}${tod?' · היום':''}</span><button class="ghost" data-fudone="${esc(x.id)}" style="min-height:30px;padding:2px 10px;font-size:13px">✓ בוצע</button></div>`}
 async function loadFollowups(){const el=$('fuCard');if(!el)return;
- try{const rows=await rpc('shop_super_followups',{p_done:false});const a=Array.isArray(rows)?rows.filter(x=>x&&!x.done):[];
+ try{const rows=await rpc('shop_super_followups',{p_done:false});const a=Array.isArray(rows)?rows.filter(x=>x&&!x.done):[];TODAY.fu=a;renderToday();
   if(!a.length){el.hidden=true;return}
   const t=todayS(),od=a.filter(x=>String(x.due).slice(0,10)<t).length;el.hidden=false;
   el.innerHTML=`<h2>📅 מעקבים${od?` <span class="pill" style="background:#b3261e;color:#fff">${od} באיחור</span>`:''}</h2>`+a.map(x=>fuRow(x,true)).join('')}catch(_){el.hidden=true}}
@@ -905,7 +1004,7 @@ function showView(v){if(!VT[v])return;curView=v;
  else if(v==='tasks')loadTasks();
  else if(v==='prices')loadPr();
  else if(v==='catalog'){catCfgInit();loadCat()}
- else if(v==='settings'){fillSettings();loadAudit()}
+ else if(v==='settings'){fillSettings();loadAudit();loadFlags()}
 }
 $('nav').addEventListener('click',e=>{const b=e.target.closest('.navi[data-view]');if(b)showView(b.dataset.view)});
 $('burger').onclick=()=>{const o=$('sidebar').classList.toggle('open');$('burger').setAttribute('aria-expanded',o)};
@@ -945,6 +1044,25 @@ document.addEventListener('visibilitychange',()=>{if($('app').hidden)return;ntfS
 $('ntf').onclick=async()=>{NTF_ON=!NTF_ON;LSs('tg-ntf',NTF_ON?'1':'0');ntfUI();
  if(NTF_ON){try{if('Notification' in window&&Notification.permission==='default')await Notification.requestPermission()}catch(_){}beep();toast('התראות פעילות')}else toast('התראות מושתקות')};
 ntfUI();
+/* ===== Feature flags (needs sql/feature_flags.sql on the server) ===== */
+let FLAGS=null,FLAGS_OK=false;
+function renderFlags(note){const el=$('flagsBody');if(!el)return;const f=FLAGS||{maintenance_on:false,maintenance_text:'',trial_days:14,demo_locks:true};
+ el.innerHTML=(note?`<div class="notecard" style="margin-bottom:8px">${esc(note)}</div>`:'')+
+ `<label class="flagrow"><input type="checkbox" id="flMaint" ${f.maintenance_on?'checked':''}><span style="flex:1"><b>באנר תחזוקה</b><div class="mut" style="font-size:13px">הודעה בולטת לכל המשפחות באפליקציה</div></span></label>
+  <div style="margin:8px 0"><label class="mut" for="flMaintTxt">נוסח הבאנר</label><input id="flMaintTxt" maxlength="200" value="${esc(f.maintenance_text||'')}" placeholder="למשל: הערב ב־22:00 שדרוג קצר"></div>
+  <div class="flagrow"><span style="flex:1"><b>אורך תקופת ניסיון (ימים)</b><div class="mut" style="font-size:13px">למשפחות חדשות בלבד</div></span><input id="flTrial" type="number" min="1" max="90" value="${esc(f.trial_days??14)}" style="width:90px;min-height:42px"></div>
+  <label class="flagrow"><input type="checkbox" id="flDemo" ${f.demo_locks!==false?'checked':''}><span style="flex:1"><b>נעילות דמו</b><div class="mut" style="font-size:13px">פיצ׳רים מתקדמים נעולים בדמו בלי קוד</div></span></label>
+  <div style="display:flex;gap:10px;align-items:center;margin-top:12px;flex-wrap:wrap"><button id="flSave">שמירת דגלים</button><span class="mut" id="flState">${FLAGS_OK?'מחובר לשרת הדגלים ✅':'השרת עוד לא מותקן — יש להריץ sql/feature_flags.sql ב־Supabase'}</span></div>`;
+ $('flSave').onclick=saveFlags}
+async function loadFlags(){const el=$('flagsBody');if(!el)return;
+ try{const j=await rpc('shop_super_flags_get');if(j&&typeof j==='object'&&!Array.isArray(j)){FLAGS=j;FLAGS_OK=true;renderFlags();return}throw 0}
+ catch(_){FLAGS_OK=false;renderFlags('לא נמצאה פונקציית הדגלים בשרת. כדי להפעיל: להריץ את sql/feature_flags.sql ב־Supabase SQL Editor, ואז לרענן. בינתיים המתגים לא משפיעים על האפליקציה.')}}
+async function saveFlags(){const btn=$('flSave');const trial=Math.min(90,Math.max(1,parseInt($('flTrial').value,10)||14));
+ const flags={maintenance_on:$('flMaint').checked,maintenance_text:$('flMaintTxt').value.trim().slice(0,200),trial_days:trial,demo_locks:$('flDemo').checked};
+ btn.disabled=true;
+ try{const j=await rpc('shop_super_flags_set',{p_flags:flags});FLAGS=(j&&typeof j==='object')?j:flags;FLAGS_OK=true;renderFlags();toast('הדגלים נשמרו בשרת')}
+ catch(_){FLAGS_OK=false;renderFlags('השמירה נכשלה — כנראה שה־SQL עוד לא הורץ ב־Supabase (sql/feature_flags.sql). שום דבר לא השתנה באפליקציה.');toast('הדגלים לא נשמרו')}
+ btn.disabled=false}
 /* ===== Session / entry ===== */
 let lastInteract=0;
 ['pointerdown','keydown'].forEach(ev=>document.addEventListener(ev,()=>{lastInteract=Date.now()},{passive:true}));
@@ -970,7 +1088,7 @@ $('ref').onclick=async()=>{const btn=$('ref');btn.disabled=true;
   else if(curView==='tasks')loadTasks();
   else if(curView==='prices')loadPr();
   else if(curView==='catalog'){catCfgInit();loadCat()}
-  else if(curView==='settings'){fillSettings();loadAudit()}
+  else if(curView==='settings'){fillSettings();loadAudit();loadFlags()}
   toast('עודכן')}catch(e){toast('אין חיבור')}btn.disabled=false};
 $('out').onclick=()=>{try{sessionStorage.removeItem('tg-sup')}catch(e){}location.reload()};
 $('q').addEventListener('input',()=>DATA&&draw());
